@@ -381,8 +381,44 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     `);
 
 
-    // Ensure bookings table is permanently dropped
-    await this.pool.query(`DROP TABLE IF EXISTS \`bookings\`;`);
+    // Bookings table
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS \`bookings\` (
+        \`id\` VARCHAR(64) PRIMARY KEY,
+        \`booking_code\` VARCHAR(64) NOT NULL,
+        \`customer_id\` VARCHAR(64) NOT NULL,
+        \`customer_name\` VARCHAR(191) NOT NULL,
+        \`customer_email\` VARCHAR(191),
+        \`customer_phone\` VARCHAR(64),
+        \`vendor_id\` VARCHAR(64) NOT NULL,
+        \`vendor_name\` VARCHAR(191) NOT NULL,
+        \`vendor_image\` TEXT,
+        \`vendor_category\` VARCHAR(128),
+        \`service_title\` VARCHAR(191),
+        \`package_selected\` JSON,
+        \`event_date\` VARCHAR(64),
+        \`time_slot\` VARCHAR(64),
+        \`location\` VARCHAR(191),
+        \`guest_count\` INT DEFAULT 100,
+        \`special_requirements\` TEXT,
+        \`add_ons\` JSON,
+        \`base_price\` DECIMAL(12,2) DEFAULT 0,
+        \`add_on_total\` DECIMAL(12,2) DEFAULT 0,
+        \`tax\` DECIMAL(12,2) DEFAULT 0,
+        \`discount\` DECIMAL(12,2) DEFAULT 0,
+        \`total_amount\` DECIMAL(12,2) DEFAULT 0,
+        \`advance_paid\` DECIMAL(12,2) DEFAULT 0,
+        \`remaining_due\` DECIMAL(12,2) DEFAULT 0,
+        \`payment_status\` VARCHAR(64) DEFAULT 'pending',
+        \`booking_status\` VARCHAR(64) DEFAULT 'confirmed',
+        \`event_id\` VARCHAR(64),
+        \`event_name\` VARCHAR(191),
+        \`invoice_number\` VARCHAR(64),
+        \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX \`idx_bookings_customer\` (\`customer_id\`),
+        INDEX \`idx_bookings_vendor\` (\`vendor_id\`)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
 
     // Payment Transactions table
     await this.pool.query(`

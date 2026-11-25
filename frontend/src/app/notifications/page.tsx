@@ -109,7 +109,7 @@ export default function NotificationsPage() {
   const filtered = notifications.filter((n) => {
     if (filterType === 'all') return true;
     if (filterType === 'updates') {
-      return !['payment', 'reminder', 'offer', 'message'].includes(n.type);
+      return !['booking', 'payment', 'reminder', 'offer'].includes(n.type);
     }
     return n.type === filterType;
   });
@@ -118,6 +118,8 @@ export default function NotificationsPage() {
 
   const getIcon = (type: NotificationItem['type']) => {
     switch (type) {
+      case 'booking':
+        return <Calendar size={18} color="#059669" />;
       case 'payment':
         return <CreditCard size={18} color="#D97706" />;
       case 'offer':
@@ -229,6 +231,7 @@ export default function NotificationsPage() {
           {[
             { id: 'all', label: 'All' },
             { id: 'updates', label: 'Admin Updates' },
+            { id: 'booking', label: 'Bookings' },
             { id: 'payment', label: 'Payments' },
             { id: 'reminder', label: 'Reminders' },
             { id: 'offer', label: 'Offers' },
@@ -277,7 +280,7 @@ export default function NotificationsPage() {
               No Notifications
             </h3>
             <p style={{ fontSize: '13px', color: '#6E7B8D', marginBottom: '16px' }}>
-              Exclusive announcements, quotes, and updates will appear here.
+              Exclusive announcements, quotes, and booking alerts will appear here.
             </p>
             <Link href="/explore" style={{ color: '#722F37', fontSize: '13.5px', fontWeight: 700, textDecoration: 'none' }}>
               Explore Vendors & Services →

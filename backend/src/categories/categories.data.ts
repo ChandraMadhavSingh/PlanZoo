@@ -66,7 +66,7 @@ export const INITIAL_CATEGORIES_DATA: CategorySeedData[] = [
         icon: 'Home',
         image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80',
         displayOrder: 4,
-        popularTags: ['Group Stays', 'Private Villas', 'Service Apartments', 'Family Suites'],
+        popularTags: ['Group Bookings', 'Private Villas', 'Service Apartments', 'Family Suites'],
       },
       {
         id: 'sub-marriage-lawns',

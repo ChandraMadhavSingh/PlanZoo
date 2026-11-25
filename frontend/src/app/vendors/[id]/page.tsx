@@ -293,7 +293,7 @@ export default function VendorDetailsPage() {
           This Service is Currently Off Live
         </h2>
         <p style={{ color: '#64748B', fontSize: '15px', maxWidth: '480px', margin: '0 auto 28px auto', lineHeight: 1.6 }}>
-          The vendor has temporarily set this service to Off Live. It is currently not accepting new orders or inquiries on the PlanZoo user portal.
+          The vendor has temporarily set this service to Off Live. It is currently not accepting new bookings or inquiries on the PlanZoo user portal.
         </p>
         <Link
           href="/explore"
@@ -553,7 +553,7 @@ export default function VendorDetailsPage() {
             )}
         </div>
 
-        {/* 2-Column Content Layout: Left Details + Right Sticky Pricing Box */}
+        {/* 2-Column Content Layout: Left Details + Right Sticky Booking Box */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '48px' }} className="vendor-main-layout">
           
           {/* Left Column: Comprehensive Details */}
@@ -738,7 +738,7 @@ export default function VendorDetailsPage() {
             </section>
           </div>
 
-          {/* Right Column: Sticky Action & Pricing Card */}
+          {/* Right Column: Sticky Action & Booking Card */}
           <div style={{ position: 'relative' }}>
             <div
               style={{

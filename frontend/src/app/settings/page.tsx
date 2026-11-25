@@ -455,14 +455,14 @@ export default function SettingsPage() {
                   {[
                     {
                       title: 'Email Notifications',
-                      desc: 'Receive order invoices, receipts, and order confirmations via email.',
+                      desc: 'Receive order invoices, receipts, and booking confirmations via email.',
                       checked: emailNotifs,
                       toggle: () => setEmailNotifs(!emailNotifs),
                       icon: Mail,
                     },
                     {
                       title: 'WhatsApp Real-Time Alerts',
-                      desc: 'Instant chat messages from assigned vendors, project milestones, and payment reminders on WhatsApp.',
+                      desc: 'Instant chat messages from assigned vendors, booking milestones, and payment reminders on WhatsApp.',
                       checked: waNotifs,
                       toggle: () => setWaNotifs(!waNotifs),
                       icon: Smartphone,

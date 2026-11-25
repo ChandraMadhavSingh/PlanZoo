@@ -38,12 +38,22 @@ export class ReviewsService {
     const id = `rev-${Date.now()}`;
     const vendorId = data.vendorId || '';
     
-    // Use account holder name passed from customer portal, or fallback to Verified Client
+    // Use account holder name passed from customer portal, or fallback to booking customer
     let customerName = data.customerName?.trim();
     let customerAvatar = data.customerAvatar?.trim();
 
+    if (!customerName && data.bookingId) {
+      const bRows: any = await this.db.query(
+        'SELECT `customer_name` FROM `bookings` WHERE `id` = ? LIMIT 1',
+        [data.bookingId]
+      );
+      if (bRows.length > 0 && bRows[0].customer_name) {
+        customerName = bRows[0].customer_name;
+      }
+    }
+
     if (!customerName) {
-      customerName = 'Verified Client';
+      customerName = 'Customer';
     }
     if (!customerAvatar) {
       customerAvatar = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80';

@@ -533,13 +533,13 @@ export default function NotificationsTab({
                             backgroundColor:
                               n.type === 'alert'
                                 ? '#FEE2E2'
-                                : n.type === 'offer'
+                                : n.type === 'booking'
                                 ? '#DCFCE7'
                                 : '#F3F4F6',
                             color:
                               n.type === 'alert'
                                 ? '#B91C1C'
-                                : n.type === 'offer'
+                                : n.type === 'booking'
                                 ? '#15803D'
                                 : '#374151',
                             padding: '3px 9px',
@@ -706,7 +706,7 @@ export default function NotificationsTab({
                     style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #E8E0D5', fontSize: '13px' }}
                   >
                     <option value="info">Info / News</option>
-                    <option value="offer">Offer / Promotion</option>
+                    <option value="booking">Offer / Promotion</option>
                     <option value="alert">System Alert</option>
                   </select>
                 </div>

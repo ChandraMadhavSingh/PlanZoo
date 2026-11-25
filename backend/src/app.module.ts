@@ -3,6 +3,7 @@ import { DatabaseModule } from './database/database.module';
 import { CategoriesModule } from './categories/categories.module';
 import { VendorsModule } from './vendors/vendors.module';
 import { EventsModule } from './events/events.module';
+import { BookingsModule } from './bookings/bookings.module';
 import { PaymentsModule } from './payments/payments.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { ChatModule } from './chat/chat.module';
@@ -19,6 +20,7 @@ import { VendorQueriesModule } from './vendor-queries/vendor-queries.module';
     CategoriesModule,
     VendorsModule,
     EventsModule,
+    BookingsModule,
     PaymentsModule,
     ReviewsModule,
     ChatModule,

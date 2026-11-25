@@ -15,7 +15,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { Review, Vendor } from '@/lib/types';
+import { Review, Booking, Vendor } from '@/lib/types';
 import { useAuth } from '@/lib/auth';
 
 function ReviewsPageContent() {
@@ -25,7 +25,9 @@ function ReviewsPageContent() {
   const { user, isLoggedIn } = useAuth();
 
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [completedBookings, setCompletedBookings] = useState<Booking[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [selectedBookingId, setSelectedBookingId] = useState<string>('');
   const [selectedVendorId, setSelectedVendorId] = useState<string>(queryVendorId);
 
   // Rating dimensions
@@ -75,14 +77,22 @@ function ReviewsPageContent() {
   useEffect(() => {
     Promise.all([
       api.getReviews(),
+      api.getBookings('completed'),
       api.getVendors(),
-    ]).then(([revs, vList]) => {
+    ]).then(([revs, bkg, vList]) => {
       if (revs) setReviews(revs);
+      if (bkg && bkg.length > 0) {
+        setCompletedBookings(bkg);
+        if (!queryVendorId) {
+          setSelectedBookingId(bkg[0].id);
+          setSelectedVendorId(bkg[0].vendorId);
+        }
+      }
       if (vList && vList.length > 0) {
         setVendors(vList);
         if (queryVendorId) {
           setSelectedVendorId(queryVendorId);
-        } else {
+        } else if (!bkg || bkg.length === 0) {
           setSelectedVendorId(vList[0].id);
         }
       }
@@ -94,8 +104,8 @@ function ReviewsPageContent() {
     if (!comment.trim()) return;
     setSubmitting(true);
 
-    const targetVendor = vendors.find((v) => v.id === selectedVendorId) || vendors[0];
-    const targetVendorId = targetVendor?.id || 'ven-1';
+    const bkg = completedBookings.find((b) => b.id === selectedBookingId);
+    const targetVendorId = selectedVendorId || bkg?.vendorId || (vendors[0]?.id || 'ven-1');
 
     // Strict account holder resolution
     let resolvedName = accountHolder.name?.trim();
@@ -117,12 +127,13 @@ function ReviewsPageContent() {
     try {
       const created = await api.createReview({
         vendorId: targetVendorId,
+        bookingId: selectedBookingId || undefined,
         customerName: resolvedName,
         customerAvatar: resolvedAvatar,
         rating: overallRating,
         ratings: { quality, communication, value, punctuality, professionalism },
         comment,
-        eventType: targetVendor?.category || 'Celebration Service',
+        eventType: bkg?.serviceTitle || 'Celebration Service',
         photos: [
           'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=400&q=80',
         ],
@@ -265,23 +276,46 @@ function ReviewsPageContent() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-                {/* Select Vendor */}
-                <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>
-                    Select Vendor / Service
-                  </label>
-                  <select
-                    value={selectedVendorId}
-                    onChange={(e) => setSelectedVendorId(e.target.value)}
-                    style={{ width: '100%', fontSize: '13px', padding: '8px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }}
-                  >
-                    {vendors.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name} ({v.category})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {/* Select Celebration / Vendor */}
+                {completedBookings.length > 0 ? (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>
+                      Select Completed Celebration
+                    </label>
+                    <select
+                      value={selectedBookingId}
+                      onChange={(e) => {
+                        setSelectedBookingId(e.target.value);
+                        const b = completedBookings.find((item) => item.id === e.target.value);
+                        if (b) setSelectedVendorId(b.vendorId);
+                      }}
+                      style={{ width: '100%', fontSize: '13px', padding: '8px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }}
+                    >
+                      {completedBookings.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.vendorName} ({b.serviceTitle})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>
+                      Select Vendor / Service
+                    </label>
+                    <select
+                      value={selectedVendorId}
+                      onChange={(e) => setSelectedVendorId(e.target.value)}
+                      style={{ width: '100%', fontSize: '13px', padding: '8px 12px', borderRadius: '8px', border: '1px solid #CBD5E1' }}
+                    >
+                      {vendors.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.name} ({v.category})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '4px' }}>
@@ -384,7 +418,7 @@ function ReviewsPageContent() {
                           <h4 style={{ fontSize: '15px', fontWeight: 700, margin: 0 }}>{rev.customerName}</h4>
                           {rev.verifiedBooking && (
                             <span className="badge-verified" style={{ padding: '2px 8px', fontSize: '10px' }}>
-                              Verified Client
+                              Verified Booking
                             </span>
                           )}
                         </div>

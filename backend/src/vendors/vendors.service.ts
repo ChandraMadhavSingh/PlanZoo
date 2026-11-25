@@ -438,7 +438,7 @@ export class VendorsService {
     const services = Array.isArray(data.services) ? data.services : [];
     const packages = Array.isArray(data.packages) ? data.packages : [];
     const amenities = Array.isArray(data.amenities) ? data.amenities : [];
-    const policies = Array.isArray(data.policies) ? data.policies : ['50% advance on order confirmation', 'Free date rescheduling up to 14 days prior'];
+    const policies = Array.isArray(data.policies) ? data.policies : ['50% advance on booking confirmation', 'Free date rescheduling up to 14 days prior'];
     const faqs = Array.isArray(data.faqs) ? data.faqs : [];
     const rawVideos = Array.isArray(data.videos) ? data.videos : (data.video ? [data.video] : []);
     const portfolio = data.portfolio || {

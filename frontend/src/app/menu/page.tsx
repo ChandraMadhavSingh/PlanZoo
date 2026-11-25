@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Bell,
   Calendar,
+  CalendarCheck,
   ChevronRight,
   Compass,
   CreditCard,
@@ -85,7 +86,7 @@ export default function MenuPage() {
     {
       href: '/notifications',
       label: t('Notifications', 'Notifications'),
-      desc: 'Platform announcements, quotes & updates',
+      desc: 'Platform announcements, quotes & booking alerts',
       icon: Bell,
       accent: '#722F37',
       badge: unreadCount > 0 ? (unreadCount > 9 ? '9+' : String(unreadCount)) : undefined,
@@ -96,6 +97,7 @@ export default function MenuPage() {
   const accountLinks = [
     { href: '/profile', label: t('My Profile', 'My Profile'), icon: User },
     { href: '/dashboard', label: t('My Dashboard', 'My Dashboard'), icon: LayoutDashboard },
+    { href: '/bookings', label: t('My Bookings', 'My Bookings'), icon: CalendarCheck },
     { href: '/events', label: t('My Events & Checklist', 'My Events & Checklist'), icon: Calendar },
     { href: '/messages', label: t('My Chat', 'My Chat'), icon: MessageSquare },
     { href: '/payments', label: t('Payments & Coupons', 'Payments & Coupons'), icon: CreditCard },

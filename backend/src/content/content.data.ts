@@ -80,7 +80,7 @@ export const INITIAL_SITE_SECTIONS: SiteSectionItem[] = [
     id: 'sec-top-vendors',
     section_key: 'home_top_vendors',
     title: 'Explore Top Rated Vendors Near You',
-    subtitle: 'Handpicked, highly rated vendors with verified portfolios, transparent pricing, and verified quality.',
+    subtitle: 'Handpicked, highly rated vendors with verified portfolios, transparent pricing, and instant booking.',
     badge: 'Top Rated',
     image_url: null,
     metadata: {
