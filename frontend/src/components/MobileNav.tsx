@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Compass, CalendarCheck, MessageSquare, User } from 'lucide-react';
+import { Home, Compass, MessageSquare, User } from 'lucide-react';
 import { useLanguage } from '@/lib/language';
 
 export default function MobileNav() {
@@ -17,7 +17,6 @@ export default function MobileNav() {
   const tabs = [
     { name: 'Home', href: '/', icon: Home },
     { name: 'Explore', href: '/explore', icon: Compass },
-    { name: 'Bookings', href: '/bookings', icon: CalendarCheck },
     { name: 'Messages', href: '/messages', icon: MessageSquare },
     { name: 'Profile', href: '/profile', icon: User },
   ];
