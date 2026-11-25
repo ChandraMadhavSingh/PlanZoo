@@ -798,7 +798,7 @@ export default function CategoriesDirectoryPage() {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#6E7B8D' }}>
               <Check size={16} color="#722F37" strokeWidth={2.5} />
-              <span>100% Verified GST Vendors &bull; No Booking Commission</span>
+              <span>100% Verified GST Vendors &bull; Direct Connect &amp; 0% Commission</span>
             </div>
           </div>
         </section>

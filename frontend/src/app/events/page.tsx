@@ -252,14 +252,14 @@ export default function EventsPage() {
                 <span style={{ fontSize: '12px', color: '#D97706', fontWeight: 600, display: 'block', marginTop: '4px' }}>Due before D-day</span>
               </div>
 
-              {/* Metric 5: Vendors Booked */}
+              {/* Metric 5: Vendors Selected */}
               <div style={{ padding: '20px', backgroundColor: '#FFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-xs)' }}>
-                <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Vendors Booked</span>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Vendors Selected</span>
                 <h3 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '4px' }}>
                   {activeEvent.vendorsBooked} Confirmed
                 </h3>
-                <Link href="/bookings" style={{ fontSize: '12px', color: 'var(--brand-primary)', fontWeight: 600, display: 'block', marginTop: '4px' }}>
-                  View bookings →
+                <Link href="/explore" style={{ fontSize: '12px', color: 'var(--brand-primary)', fontWeight: 600, display: 'block', marginTop: '4px' }}>
+                  Explore vendors →
                 </Link>
               </div>
 

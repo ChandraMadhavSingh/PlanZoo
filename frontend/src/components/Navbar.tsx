@@ -1137,7 +1137,7 @@ export default function Navbar() {
                             No notifications yet
                           </div>
                           <div style={{ fontSize: '12px', color: '#6E7B8D', maxWidth: '260px', margin: '0 auto' }}>
-                            Exclusive announcements, offers, and booking notices sent by admin will appear here.
+                            Exclusive announcements, offers, and update notices sent by admin will appear here.
                           </div>
                         </div>
                       ) : (

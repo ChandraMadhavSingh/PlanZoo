@@ -152,16 +152,6 @@ const STATIC_CATALOG: SearchItem[] = [
   // 2. EXTRA PORTAL OPTIONS & PAGES
   // ==========================================
   {
-    id: 'opt-bookings',
-    type: 'page',
-    title: 'My Bookings & Orders',
-    subtitle: 'View confirmed vendor bookings, milestones, and receipts',
-    url: '/bookings',
-    keywords: ['bookings', 'orders', 'my bookings', 'reservations', 'booked vendors', 'receipt', 'invoice', 'status'],
-    icon: 'Calendar',
-    badge: 'Orders',
-  },
-  {
     id: 'opt-messages',
     type: 'page',
     title: 'Messages & Vendor Chat',
@@ -174,7 +164,7 @@ const STATIC_CATALOG: SearchItem[] = [
   {
     id: 'opt-cart',
     type: 'page',
-    title: 'Cart & Booking Inquiries',
+    title: 'Cart & Inquiries',
     subtitle: 'Review shortlisted vendor packages and send combined inquiries',
     url: '/cart',
     keywords: ['cart', 'quotes', 'inquiries', 'bag', 'checkout', 'shortlist', 'saved items'],
@@ -226,7 +216,7 @@ const STATIC_CATALOG: SearchItem[] = [
     id: 'opt-become-vendor',
     type: 'page',
     title: 'Become a Vendor / Partner Login',
-    subtitle: 'List your wedding business and receive high-value client bookings',
+    subtitle: 'List your wedding business and receive high-value client inquiries',
     url: '/vendor/login',
     keywords: ['become a vendor', 'vendor login', 'partner portal', 'join as vendor', 'business login', 'register vendor'],
     icon: 'Briefcase',

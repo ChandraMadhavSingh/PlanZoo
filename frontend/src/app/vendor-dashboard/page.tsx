@@ -172,7 +172,6 @@ export default function VendorDashboardPage() {
 
   // Backend Live Data
   const [vendorsList, setVendorsList] = useState<Vendor[]>([]);
-  const [bookingsList, setBookingsList] = useState<Booking[]>([]);
   const [isLoadingData, setIsLoadingData] = useState<boolean>(true);
   const [expandedVendorId, setExpandedVendorId] = useState<string | null>(null);
 
@@ -328,14 +327,12 @@ export default function VendorDashboardPage() {
   const loadBackendData = async () => {
     setIsLoadingData(true);
     try {
-      const [v, b, citiesData, categoriesData] = await Promise.all([
+      const [v, citiesData, categoriesData] = await Promise.all([
         api.getVendors({ liveOnly: false }).catch(() => []),
-        api.getBookings().catch(() => []),
         api.getCitiesList().catch(() => []),
         api.getCategories().catch(() => []),
       ]);
       setVendorsList(v);
-      setBookingsList(b);
       if (citiesData && citiesData.length > 0) {
         setDbCities(citiesData);
       }
@@ -3369,7 +3366,7 @@ export default function VendorDashboardPage() {
                     </div>
                   ) : (
                     <div style={{ textAlign: 'center', padding: '24px', color: '#64748B', fontSize: '13px' }}>
-                      No photos or videos added yet. Click &quot;Upload Images from Device&quot; or &quot;Upload Video from Device&quot; to showcase your service and attract bookings.
+                      No photos or videos added yet. Click &quot;Upload Images from Device&quot; or &quot;Upload Video from Device&quot; to showcase your service and attract clients.
                     </div>
                   )}
                 </div>
@@ -3914,7 +3911,7 @@ export default function VendorDashboardPage() {
                 </h3>
                 <p style={{ fontSize: '13.5px', color: '#64748B', lineHeight: 1.5, marginBottom: '20px' }}>
                   {myVendors.length === 0
-                    ? 'Register your business service and subservice packages to get verified client inquiries and bookings on PlanZoo.'
+                    ? 'Register your business service and subservice packages to get verified client inquiries on PlanZoo.'
                     : 'Try clearing your search query or category filter.'}
                 </p>
                 {myVendors.length === 0 ? (

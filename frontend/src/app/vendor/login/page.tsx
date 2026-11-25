@@ -384,7 +384,7 @@ function VendorLoginContent() {
           </div>
           {step !== 'register_form' && (
             <p style={{ fontSize: '12px', color: '#64748B', margin: 0, lineHeight: 1.5 }}>
-              Sign in to manage your services, bookings, and customer inquiries
+              Sign in to manage your services and customer inquiries
             </p>
           )}
         </div>

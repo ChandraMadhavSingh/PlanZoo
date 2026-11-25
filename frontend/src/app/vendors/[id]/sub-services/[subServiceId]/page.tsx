@@ -175,7 +175,7 @@ export default function SubServiceScreenViewPage() {
     const msg = encodeURIComponent(
       `Hi ${vendorName || 'there'}, I saw your '${pkgName || 'Sub Service'}' package (₹${Number(
         price || 0
-      ).toLocaleString()}) on PlanZoo and would like to inquire about date availability and booking details.`
+      ).toLocaleString()}) on PlanZoo and would like to inquire about date availability and service details.`
     );
     return `https://wa.me/${num}?text=${msg}`;
   };
@@ -291,7 +291,7 @@ export default function SubServiceScreenViewPage() {
           This Subservice is Currently Off Live
         </h2>
         <p style={{ color: '#64748B', fontSize: '15px', maxWidth: '480px', margin: '0 auto 28px auto', lineHeight: 1.6 }}>
-          The vendor has temporarily set this service to Off Live. It is currently not accepting bookings or inquiries on the PlanZoo user portal.
+          The vendor has temporarily set this service to Off Live. It is currently not accepting inquiries on the PlanZoo user portal.
         </p>
         <Link
           href="/explore"
@@ -915,7 +915,7 @@ export default function SubServiceScreenViewPage() {
               </div>
             )}
 
-            {/* 3. PRICING & BOOKING ACTION BOX */}
+            {/* 3. PRICING & INQUIRY ACTION BOX */}
             <div
               style={{
                 backgroundColor: '#FFFFFF',
@@ -1122,7 +1122,7 @@ export default function SubServiceScreenViewPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Clock size={16} color="#722F37" />
                   <h4 style={{ fontSize: '15.5px', fontWeight: 800, color: '#1E293B', margin: 0 }}>
-                    Booking Policies &amp; Reschedule Terms
+                    Service Policies &amp; Reschedule Terms
                   </h4>
                 </div>
                 <ul style={{ margin: 0, paddingLeft: '20px', color: '#475569', fontSize: '13px', lineHeight: 1.6 }}>
