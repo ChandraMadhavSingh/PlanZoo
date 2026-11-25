@@ -145,53 +145,11 @@ export interface EventItem {
   bookedVendorIds: string[];
 }
 
-export interface Booking {
-  id: string;
-  bookingCode: string;
-  customerId: string;
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
-  vendorId: string;
-  vendorName: string;
-  vendorImage: string;
-  vendorCategory: string;
-  serviceTitle: string;
-  packageSelected: VendorPackage;
-  eventDate: string;
-  timeSlot: string;
-  location: string;
-  guestCount: number;
-  specialRequirements: string;
-  addOns: { name: string; price: number }[];
-  basePrice: number;
-  addOnTotal: number;
-  tax: number;
-  discount: number;
-  totalAmount: number;
-  advancePaid: number;
-  remainingDue: number;
-  paymentStatus: 'pending' | 'advance_paid' | 'fully_paid' | 'refunded';
-  bookingStatus:
-    | 'inquiry'
-    | 'payment_pending'
-    | 'confirmed'
-    | 'in_progress'
-    | 'completed'
-    | 'cancelled'
-    | 'refunded'
-    | 'disputed';
-  createdAt: string;
-  eventId?: string;
-  eventName?: string;
-  invoiceNumber: string;
-}
-
 export interface PaymentTransaction {
   id: string;
   transactionId: string;
-  bookingId: string;
-  bookingCode: string;
+  bookingId?: string;
+  bookingCode?: string;
   vendorName: string;
   amount: number;
   method: 'card' | 'upi' | 'netbanking' | 'wallet';
@@ -206,7 +164,7 @@ export interface Review {
   vendorId: string;
   customerName: string;
   customerAvatar: string;
-  bookingId: string;
+  bookingId?: string;
   rating: number;
   ratings: {
     quality: number;
@@ -220,7 +178,7 @@ export interface Review {
   eventDate: string;
   photos: string[];
   createdAt: string;
-  verifiedBooking: boolean;
+  verifiedBooking?: boolean;
 }
 
 export interface ChatMessage {
@@ -237,7 +195,8 @@ export interface ChatMessage {
     features: string[];
   };
   paymentCard?: {
-    bookingId: string;
+    orderId?: string;
+    bookingId?: string;
     amount: number;
     reason: string;
     paid: boolean;
@@ -270,7 +229,7 @@ export interface NotificationItem {
   targetRole?: 'admin' | 'vendor' | 'customer' | 'all' | string;
   title: string;
   message: string;
-  type: 'booking' | 'payment' | 'message' | 'offer' | 'reminder' | 'info' | 'alert' | 'success' | string;
+  type: 'order' | 'payment' | 'message' | 'offer' | 'reminder' | 'info' | 'alert' | 'success' | string;
   timestamp: string;
   read: boolean;
   link?: string;

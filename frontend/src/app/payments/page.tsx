@@ -108,7 +108,7 @@ export default function PaymentsPage() {
               {summary?.loyaltyPoints?.toLocaleString() || '3,450'} <span style={{ fontSize: '14px', fontWeight: 600 }}>Coins</span>
             </h2>
             <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-              Worth ₹3,450 off future bookings (5% cash back earned)
+              Worth ₹3,450 off future orders (5% cash back earned)
             </p>
           </div>
 
@@ -142,9 +142,9 @@ export default function PaymentsPage() {
           <h3 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '16px' }}>Your Active Celebration Coupons</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '16px' }}>
             {[
-              { code: 'CELEBRATE5000', title: 'Wedding Season Special', value: '₹5,000 Flat Off', min: 'Min Booking ₹50,000' },
-              { code: 'PLANZOO10', title: 'First Booking Privilege', value: '10% Off (up to ₹15,000)', min: 'Min Booking ₹25,000' },
-              { code: 'FESTIVEFLORA', title: 'Decor & Styling Boost', value: '₹8,000 Flat Off', min: 'Min Booking ₹80,000' },
+              { code: 'CELEBRATE5000', title: 'Wedding Season Special', value: '₹5,000 Flat Off', min: 'Min Order ₹50,000' },
+              { code: 'PLANZOO10', title: 'First Order Privilege', value: '10% Off (up to ₹15,000)', min: 'Min Order ₹25,000' },
+              { code: 'FESTIVEFLORA', title: 'Decor & Styling Boost', value: '₹8,000 Flat Off', min: 'Min Order ₹80,000' },
             ].map((c) => (
               <div
                 key={c.code}
@@ -200,7 +200,7 @@ export default function PaymentsPage() {
               <thead>
                 <tr style={{ borderBottom: '2px solid var(--border-light)', textAlign: 'left', color: 'var(--text-muted)', textTransform: 'uppercase', fontSize: '11px' }}>
                   <th style={{ padding: '12px' }}>Transaction ID</th>
-                  <th style={{ padding: '12px' }}>Vendor & Booking</th>
+                  <th style={{ padding: '12px' }}>Vendor & Order</th>
                   <th style={{ padding: '12px' }}>Date</th>
                   <th style={{ padding: '12px' }}>Method</th>
                   <th style={{ padding: '12px', textAlign: 'right' }}>Amount</th>
@@ -214,7 +214,7 @@ export default function PaymentsPage() {
                     <td style={{ padding: '14px 12px', fontWeight: 600 }}>{txn.transactionId}</td>
                     <td style={{ padding: '14px 12px' }}>
                       <p style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{txn.vendorName}</p>
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Ref: {txn.bookingCode}</span>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Ref: {txn.transactionId}</span>
                     </td>
                     <td style={{ padding: '14px 12px', color: 'var(--text-secondary)' }}>
                       {new Date(txn.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}

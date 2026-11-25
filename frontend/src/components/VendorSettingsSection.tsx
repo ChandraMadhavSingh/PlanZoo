@@ -510,7 +510,7 @@ export default function VendorSettingsSection({
                 {[
                   {
                     title: 'Email Notifications',
-                    desc: 'Receive booking requests, payment settlements, and inquiry alerts via email.',
+                    desc: 'Receive client inquiries, payment settlements, and order alerts via email.',
                     checked: emailNotifs,
                     toggle: () => setEmailNotifs(!emailNotifs),
                     icon: Mail,
@@ -524,7 +524,7 @@ export default function VendorSettingsSection({
                   },
                   {
                     title: 'SMS Alerts',
-                    desc: 'Critical security alerts, OTP logins, and urgent event booking alerts.',
+                    desc: 'Critical security alerts, OTP logins, and urgent event notifications.',
                     checked: smsNotifs,
                     toggle: () => setSmsNotifs(!smsNotifs),
                     icon: Bell,

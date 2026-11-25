@@ -41,8 +41,8 @@ export class PaymentsService {
   }
 
   async processPayment(data: {
-    bookingId: string;
-    bookingCode: string;
+    bookingId?: string;
+    bookingCode?: string;
     vendorName: string;
     amount: number;
     method: 'card' | 'upi' | 'netbanking' | 'wallet';
@@ -56,7 +56,7 @@ export class PaymentsService {
 
     await this.db.query(
       'INSERT INTO `payment_transactions` (`id`, `transaction_id`, `booking_id`, `booking_code`, `vendor_name`, `amount`, `method`, `status`, `type`, `receipt_number`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [id, transactionId, data.bookingId, data.bookingCode, data.vendorName, data.amount, data.method, 'completed', type, receiptNumber]
+      [id, transactionId, data.bookingId || null, data.bookingCode || null, data.vendorName, data.amount, data.method, 'completed', type, receiptNumber]
     );
 
     // Payment transaction created successfully
@@ -120,7 +120,7 @@ export class PaymentsService {
     if (amount < coupon.minBooking) {
       return {
         valid: false,
-        message: `Minimum booking of ₹${coupon.minBooking.toLocaleString()} required for this coupon`,
+        message: `Minimum order of ₹${coupon.minBooking.toLocaleString()} required for this coupon`,
       };
     }
 

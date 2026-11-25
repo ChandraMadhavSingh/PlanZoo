@@ -49,7 +49,7 @@ export const ALL_CATEGORIES: CategoryServiceItem[] = [
     group: 'Venues & Accommodations',
     description: 'Group lodging, dedicated guest villas, serviced apartments, and homestays.',
     iconName: 'Home',
-    popularTags: ['Group Bookings', 'Private Villas', 'Service Apartments', 'Family Suites'],
+    popularTags: ['Group Stays', 'Private Villas', 'Service Apartments', 'Family Suites'],
   },
 
   // 2. Catering & Food
@@ -307,7 +307,7 @@ export const ALL_CATEGORIES: CategoryServiceItem[] = [
     group: 'Parties & Milestone Celebrations',
     description: 'Cocktail nights, pool parties, custom party favors, bar crawls, and glam setups.',
     iconName: 'Wine',
-    popularTags: ['Bride-To-Be Decor', 'Pool Party', 'Custom T-Shirts', 'Nightlife Booking'],
+    popularTags: ['Bride-To-Be Decor', 'Pool Party', 'Custom T-Shirts', 'Nightlife Passes'],
   },
   {
     id: 'housewarming-celebrations',
