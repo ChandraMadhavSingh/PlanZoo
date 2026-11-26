@@ -568,13 +568,12 @@ export default function Navbar() {
                     />
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={toggleUserMenu}
+                  <Link
+                    href="/login"
+                    onClick={() => setUserMenuOpen(false)}
                     className="notranslate customer-login-btn customer-navbar-user-btn"
                     data-no-translate="true"
-                    aria-label="Account and login menu"
-                    aria-expanded={userMenuOpen}
+                    aria-label="Account and login"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -585,6 +584,7 @@ export default function Navbar() {
                       padding: '7px 14px',
                       cursor: 'pointer',
                       border: 'none',
+                      textDecoration: 'none',
                       transition: 'all 0.2s ease',
                       boxShadow: '0 2px 8px rgba(114, 47, 55, 0.25)',
                       flexShrink: 0,
@@ -611,7 +611,7 @@ export default function Navbar() {
                         flexShrink: 0,
                       }}
                     />
-                  </button>
+                  </Link>
                 )}
 
                 {/* Login Popover Menu */}
