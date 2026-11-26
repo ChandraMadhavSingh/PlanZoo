@@ -257,6 +257,16 @@ function CategoryNavStripContent({
   const router = useRouter();
   const { t } = useLanguage();
 
+  const isHidden =
+    pathname?.startsWith('/login') ||
+    pathname?.startsWith('/signup') ||
+    pathname?.startsWith('/notifications') ||
+    pathname?.startsWith('/menu');
+
+  if (isHidden) {
+    return null;
+  }
+
   const [dbCategories, setDbCategories] = useState<CategoryItem[] | null>(null);
 
   useEffect(() => {

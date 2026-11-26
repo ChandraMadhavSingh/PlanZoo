@@ -34,6 +34,12 @@ export default function Navbar() {
   const router = useRouter();
   const { user, isLoggedIn, logout } = useAuth();
   const { t } = useLanguage();
+
+  const hideCategoryAndSearchStrip =
+    pathname?.startsWith('/login') ||
+    pathname?.startsWith('/signup') ||
+    pathname?.startsWith('/notifications') ||
+    pathname?.startsWith('/menu');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
@@ -862,21 +868,17 @@ export default function Navbar() {
                   type="button"
                   className="customer-notif-btn"
                   onClick={() => {
-                    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
-                      setUserMenuOpen(false);
-                      setNotifsOpen(false);
-                      if (pathname === '/notifications') {
-                        if (window.history.length > 1) {
-                          router.back();
-                        } else {
-                          router.push('/');
-                        }
+                    setUserMenuOpen(false);
+                    setNotifsOpen(false);
+                    if (pathname === '/notifications') {
+                      if (typeof window !== 'undefined' && window.history.length > 1) {
+                        router.back();
                       } else {
-                        router.push('/notifications');
+                        router.push('/');
                       }
-                      return;
+                    } else {
+                      router.push('/notifications');
                     }
-                    setNotifsOpen((prev) => !prev);
                   }}
                   aria-label="Customer notifications"
                   title="Notifications from PlanZoo & Admin"
@@ -1264,18 +1266,33 @@ export default function Navbar() {
                     router.push('/menu');
                   }
                 }}
-                className="mobile-only customer-mobile-menu-btn"
+                className="customer-mobile-menu-btn"
                 aria-label={pathname === '/menu' ? 'Close menu' : 'Open menu'}
                 title={pathname === '/menu' ? 'Close menu' : 'Menu'}
                 style={{
-                  display: 'none',
-                  padding: '6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '38px',
+                  height: '38px',
                   color: pathname === '/menu' ? '#722F37' : '#1E293B',
-                  backgroundColor: pathname === '/menu' ? '#FAF6F0' : 'transparent',
-                  border: pathname === '/menu' ? '1px solid #E8E0D5' : 'none',
-                  borderRadius: '8px',
+                  backgroundColor: pathname === '/menu' ? '#FAF6F0' : '#FFFFFF',
+                  border: pathname === '/menu' ? '1.5px solid #722F37' : '1px solid #E8E0D5',
+                  borderRadius: '10px',
                   cursor: 'pointer',
                   flexShrink: 0,
+                  transition: 'all 0.2s ease',
+                  boxShadow: pathname === '/menu' ? '0 2px 8px rgba(114, 47, 55, 0.15)' : '0 1px 3px rgba(0,0,0,0.04)',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#FAF6F0';
+                  e.currentTarget.style.borderColor = '#C9B58E';
+                }}
+                onMouseLeave={(e) => {
+                  if (pathname !== '/menu') {
+                    e.currentTarget.style.backgroundColor = '#FFFFFF';
+                    e.currentTarget.style.borderColor = '#E8E0D5';
+                  }
                 }}
               >
                 {pathname === '/menu' ? <X size={22} /> : <Menu size={22} />}
@@ -1285,21 +1302,23 @@ export default function Navbar() {
         </div>
 
         {/* Mobile Search Row below header on mobile screens */}
-        <div
-          className="mobile-search-strip mobile-only"
-          style={{
-            padding: '8px 16px',
-            backgroundColor: '#F8F4EE',
-            borderBottom: '1px solid #E8E0D5',
-          }}
-        >
-          <GlobalOmniSearch isMobile />
-        </div>
+        {!hideCategoryAndSearchStrip && (
+          <div
+            className="mobile-search-strip mobile-only"
+            style={{
+              padding: '8px 16px',
+              backgroundColor: '#F8F4EE',
+              borderBottom: '1px solid #E8E0D5',
+            }}
+          >
+            <GlobalOmniSearch isMobile />
+          </div>
+        )}
 
         {/* ============================================================ */}
         {/* BOTTOM ROW: The 14-Category Dual-Tone Illustrated Nav Strip   */}
         {/* ============================================================ */}
-        <CategoryNavStrip />
+        {!hideCategoryAndSearchStrip && <CategoryNavStrip />}
       </header>
 
 
