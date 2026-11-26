@@ -86,7 +86,7 @@ export default function MenuPage() {
     {
       href: '/notifications',
       label: t('Notifications', 'Notifications'),
-      desc: 'Platform announcements, quotes & booking alerts',
+      desc: 'Platform announcements, updates & messages',
       icon: Bell,
       accent: '#722F37',
       badge: unreadCount > 0 ? (unreadCount > 9 ? '9+' : String(unreadCount)) : undefined,
