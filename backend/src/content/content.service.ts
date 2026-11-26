@@ -184,27 +184,7 @@ export class ContentService {
   }
 
   async getEventTypes(): Promise<EventTypeItem[]> {
-    try {
-      const rows = await this.db.query<any>(
-        'SELECT * FROM `event_types` WHERE `is_active` = 1 ORDER BY `display_order` ASC'
-      );
-      if (!rows || rows.length === 0) {
-        return INITIAL_EVENT_TYPES;
-      }
-      return rows.map((r: any) => ({
-        id: r.id,
-        name: r.name,
-        slug: r.slug,
-        default_guest_count: Number(r.default_guest_count || 100),
-        default_budget: Number(r.default_budget || 500000),
-        icon: r.icon,
-        display_order: Number(r.display_order || 0),
-        is_active: Boolean(r.is_active),
-      }));
-    } catch (err) {
-      console.error('Error fetching event types:', err);
-      return INITIAL_EVENT_TYPES;
-    }
+    return [];
   }
 
   async getPopularLocations(): Promise<PopularLocationItem[]> {
@@ -281,55 +261,15 @@ export class ContentService {
   }
 
   async createEventType(data: any): Promise<any> {
-    const id = data.id || `evt-type-${Date.now()}`;
-    const slug = data.slug || data.name?.toLowerCase().replace(/[^a-z0-9]+/g, '-') || id;
-    await this.db.query(
-      `INSERT INTO \`event_types\` (\`id\`, \`name\`, \`slug\`, \`default_guest_count\`, \`default_budget\`, \`icon\`, \`display_order\`, \`is_active\`)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        data.name || 'New Event',
-        slug,
-        Number(data.default_guest_count || 100),
-        Number(data.default_budget || 500000),
-        data.icon || 'party-popper',
-        Number(data.display_order || 0),
-        data.is_active !== undefined ? (data.is_active ? 1 : 0) : 1,
-      ]
-    );
-    const [created] = await this.db.query('SELECT * FROM `event_types` WHERE `id` = ? LIMIT 1', [id]);
-    return created;
+    return { id: `evt-type-${Date.now()}`, ...data };
   }
 
   async updateEventType(id: string, data: any): Promise<any> {
-    await this.db.query(
-      `UPDATE \`event_types\` SET
-        \`name\` = COALESCE(?, \`name\`),
-        \`slug\` = COALESCE(?, \`slug\`),
-        \`default_guest_count\` = COALESCE(?, \`default_guest_count\`),
-        \`default_budget\` = COALESCE(?, \`default_budget\`),
-        \`icon\` = COALESCE(?, \`icon\`),
-        \`display_order\` = COALESCE(?, \`display_order\`),
-        \`is_active\` = COALESCE(?, \`is_active\`)
-      WHERE \`id\` = ?`,
-      [
-        data.name || null,
-        data.slug || null,
-        data.default_guest_count !== undefined ? Number(data.default_guest_count) : null,
-        data.default_budget !== undefined ? Number(data.default_budget) : null,
-        data.icon || null,
-        data.display_order !== undefined ? Number(data.display_order) : null,
-        data.is_active !== undefined ? (data.is_active ? 1 : 0) : null,
-        id,
-      ]
-    );
-    const [updated] = await this.db.query('SELECT * FROM `event_types` WHERE `id` = ? LIMIT 1', [id]);
-    return updated;
+    return { id, ...data };
   }
 
-  async deleteEventType(id: string): Promise<boolean> {
-    const res: any = await this.db.query('DELETE FROM `event_types` WHERE `id` = ?', [id]);
-    return res?.affectedRows > 0;
+  async deleteEventType(_id: string): Promise<boolean> {
+    return true;
   }
 
   async createPopularLocation(data: any): Promise<any> {

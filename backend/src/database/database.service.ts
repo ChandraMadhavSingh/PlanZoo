@@ -341,48 +341,8 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       console.warn('Package migration notice:', e?.message || e);
     }
 
-    // Events table
-    await this.pool.query(`
-      CREATE TABLE IF NOT EXISTS \`events\` (
-        \`id\` VARCHAR(64) PRIMARY KEY,
-        \`user_id\` VARCHAR(64) NOT NULL,
-        \`title\` VARCHAR(191) NOT NULL,
-        \`event_type\` VARCHAR(128) NOT NULL,
-        \`event_date\` DATE,
-        \`location\` VARCHAR(191),
-        \`guest_count\` INT DEFAULT 100,
-        \`budget\` INT DEFAULT 500000,
-        \`spent\` INT DEFAULT 0,
-        \`remaining\` INT DEFAULT 500000,
-        \`pending_payments\` INT DEFAULT 0,
-        \`vendors_booked\` INT DEFAULT 0,
-        \`tasks_completed\` INT DEFAULT 0,
-        \`total_tasks\` INT DEFAULT 0,
-        \`booked_vendor_ids\` JSON,
-        \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    `);
-
-
-    // Event Tasks table
-    await this.pool.query(`
-      CREATE TABLE IF NOT EXISTS \`event_tasks\` (
-        \`id\` VARCHAR(64) PRIMARY KEY,
-        \`event_id\` VARCHAR(64) NOT NULL,
-        \`title\` VARCHAR(191) NOT NULL,
-        \`category\` VARCHAR(128),
-        \`due_date\` VARCHAR(64),
-        \`completed\` BOOLEAN DEFAULT FALSE,
-        \`assigned_vendor\` VARCHAR(191),
-        \`cost\` INT DEFAULT 0,
-        \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        INDEX idx_event_id (\`event_id\`)
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    `);
-
-
-    // Ensure bookings table is removed (portal uses vendor subscription model)
-    await this.pool.query('DROP TABLE IF EXISTS `bookings`;');
+    // Ensure events, event_tasks, event_types and bookings tables are permanently dropped
+    await this.pool.query('DROP TABLE IF EXISTS `event_tasks`, `events`, `event_types`, `bookings`;');
 
     // Payment Transactions table (Vendor subscriptions & platform receipts)
     await this.pool.query(`
@@ -541,22 +501,6 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         \`is_active\` BOOLEAN DEFAULT TRUE,
         \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         \`updated_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    `);
-
-
-    // Event Types Presets (Wedding, Birthday, Corporate, etc.)
-    await this.pool.query(`
-      CREATE TABLE IF NOT EXISTS \`event_types\` (
-        \`id\` VARCHAR(64) PRIMARY KEY,
-        \`name\` VARCHAR(128) NOT NULL,
-        \`slug\` VARCHAR(128) NOT NULL UNIQUE,
-        \`default_guest_count\` INT DEFAULT 100,
-        \`default_budget\` INT DEFAULT 500000,
-        \`icon\` VARCHAR(64),
-        \`display_order\` INT DEFAULT 0,
-        \`is_active\` BOOLEAN DEFAULT TRUE,
-        \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
@@ -825,31 +769,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       );
     }
 
-    // 2. Seed event types
-    for (const evt of INITIAL_EVENT_TYPES) {
-      await this.pool.query(
-        `INSERT INTO \`event_types\` (\`id\`, \`name\`, \`slug\`, \`default_guest_count\`, \`default_budget\`, \`icon\`, \`display_order\`, \`is_active\`)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-         ON DUPLICATE KEY UPDATE
-           \`name\` = VALUES(\`name\`),
-           \`default_guest_count\` = VALUES(\`default_guest_count\`),
-           \`default_budget\` = VALUES(\`default_budget\`),
-           \`icon\` = VALUES(\`icon\`),
-           \`display_order\` = VALUES(\`display_order\`),
-           \`is_active\` = 1`,
-        [
-          evt.id,
-          evt.name,
-          evt.slug,
-          evt.default_guest_count,
-          evt.default_budget,
-          evt.icon,
-          evt.display_order,
-        ]
-      );
-    }
-
-    // 3. Seed popular locations
+    // 2. Seed popular locations
     for (const loc of INITIAL_POPULAR_LOCATIONS) {
       await this.pool.query(
         `INSERT INTO \`popular_locations\` (\`id\`, \`pincode\`, \`city\`, \`state\`, \`is_default\`, \`display_order\`, \`is_active\`)
@@ -913,7 +833,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       console.warn('Notice syncing category tabs:', e?.message || e);
     }
 
-    console.log('✅ Seeded site content: site_sections, event_types, popular_locations, category_tabs into database');
+    console.log('✅ Seeded site content: site_sections, popular_locations, category_tabs into database');
   }
 
   async seedSubscriptionPlans(): Promise<void> {
