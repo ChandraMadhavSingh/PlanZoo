@@ -675,7 +675,7 @@ export default function Navbar() {
                           </button>
                         </div>
 
-                        {/* Exact options including My Chat from user's request */}
+                        {/* Exact options matching user's reference image */}
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', marginBottom: '10px' }}>
                           <Link
                             href="/profile"
@@ -690,19 +690,6 @@ export default function Navbar() {
                               <path d="M7 18.5C7.8 16.5 9.7 15.2 12 15.2C14.3 15.2 16.2 16.5 17 18.5" />
                             </svg>
                             <span>{t('My Profile', 'My Profile')}</span>
-                          </Link>
-
-                          <Link
-                            href="/messages"
-                            onClick={() => setUserMenuOpen(false)}
-                            style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '9px 12px', fontSize: '14px', fontWeight: 500, color: '#212121', textDecoration: 'none', borderRadius: '6px', transition: 'background-color 0.15s ease' }}
-                            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F8FAFC')}
-                            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                          >
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#212121" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                            </svg>
-                            <span>{t('My Chat', 'My Chat')}</span>
                           </Link>
 
                           <Link
