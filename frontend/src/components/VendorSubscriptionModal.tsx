@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import PlanZooLogo from '@/components/PlanZooLogo';
 import {
   X,
   CheckCircle2,
@@ -343,34 +344,13 @@ export default function VendorSubscriptionModal({
           <span>Back to Dashboard</span>
         </button>
 
-        <div className="vendor-sub-header-logo-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span
-            className="vendor-sub-header-logo"
-            style={{
-              fontFamily: 'serif',
-              fontSize: '22px',
-              fontWeight: 900,
-              color: '#722F37',
-              letterSpacing: '-0.5px',
-            }}
+        <div className="vendor-sub-header-logo-wrap" style={{ display: 'flex', alignItems: 'center' }}>
+          <div
+            style={{ display: 'flex', alignItems: 'center' }}
+            title="PlanZoo — Your Party Our Operation"
           >
-            PlanZoo
-          </span>
-          <span
-            className="vendor-sub-header-badge"
-            style={{
-              backgroundColor: '#FAF6F0',
-              border: '1px solid #E8E0D5',
-              color: '#722F37',
-              padding: '2px 8px',
-              borderRadius: '6px',
-              fontSize: '11px',
-              fontWeight: 800,
-              textTransform: 'uppercase',
-            }}
-          >
-            Vendor Plans
-          </span>
+            <PlanZooLogo size="sm" variant="theme" showTagline={true} badge="VENDOR STUDIO" />
+          </div>
         </div>
 
         <button

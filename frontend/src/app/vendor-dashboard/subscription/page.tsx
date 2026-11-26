@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import PlanZooLogo from '@/components/PlanZooLogo';
 import {
   ArrowLeft,
   Calendar,
@@ -144,7 +146,7 @@ function SubscriptionPageContent() {
         if (storedUser) {
           try {
             currentUser = JSON.parse(storedUser);
-          } catch {}
+          } catch { }
         }
 
         const [allVendors, dbPlans] = await Promise.all([
@@ -193,8 +195,8 @@ function SubscriptionPageContent() {
   // Check if current vendor has an active, unexpired subscription
   const isCurrentPlanActive = Boolean(
     currentVendor?.subscriptionExpiresAt &&
-      new Date(currentVendor.subscriptionExpiresAt).getTime() > Date.now() &&
-      currentVendor?.subscriptionStatus === 'active'
+    new Date(currentVendor.subscriptionExpiresAt).getTime() > Date.now() &&
+    currentVendor?.subscriptionStatus === 'active'
   );
 
   const activeExpiryDateObj = currentVendor?.subscriptionExpiresAt
@@ -203,10 +205,10 @@ function SubscriptionPageContent() {
 
   const activeExpiryFormatted = activeExpiryDateObj
     ? activeExpiryDateObj.toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })
     : '';
 
   const daysRemaining = activeExpiryDateObj
@@ -257,8 +259,8 @@ function SubscriptionPageContent() {
       activeDuration === 'monthly'
         ? 'Monthly'
         : activeDuration === '6months'
-        ? '6 Months'
-        : 'Yearly';
+          ? '6 Months'
+          : 'Yearly';
 
     setSelectedPlanForPayment({
       tier,
@@ -411,34 +413,14 @@ function SubscriptionPageContent() {
           <span>Back to Dashboard</span>
         </button>
 
-        <div className="vendor-sub-header-logo-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span
-            className="vendor-sub-header-logo"
-            style={{
-              fontFamily: 'serif',
-              fontSize: '22px',
-              fontWeight: 900,
-              color: '#722F37',
-              letterSpacing: '-0.5px',
-            }}
+        <div className="vendor-sub-header-logo-wrap" style={{ display: 'flex', alignItems: 'center' }}>
+          <Link
+            href="/vendor-dashboard"
+            style={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }}
+            title="PlanZoo — Your Party Our Operation"
           >
-            PlanZoo
-          </span>
-          <span
-            className="vendor-sub-header-badge"
-            style={{
-              backgroundColor: '#FAF6F0',
-              border: '1px solid #E8E0D5',
-              color: '#722F37',
-              padding: '2px 8px',
-              borderRadius: '6px',
-              fontSize: '11px',
-              fontWeight: 800,
-              textTransform: 'uppercase',
-            }}
-          >
-            Vendor Plans
-          </span>
+            <PlanZooLogo size="sm" variant="theme" showTagline={true} badge="VENDOR STUDIO" />
+          </Link>
         </div>
       </header>
 
@@ -818,7 +800,7 @@ function SubscriptionPageContent() {
                   isCurrentPlanActive &&
                   Boolean(
                     currentVendor?.subscriptionPlan &&
-                      currentVendor.subscriptionPlan.toLowerCase().includes(plan.id)
+                    currentVendor.subscriptionPlan.toLowerCase().includes(plan.id)
                   );
 
                 // Price display based on active duration
@@ -851,10 +833,10 @@ function SubscriptionPageContent() {
                       border: isThisActivePlan
                         ? '2.5px solid #059669'
                         : isCurrentPlanActive
-                        ? '1.5px solid #E5E7EB'
-                        : isPopular
-                        ? '2.5px solid #722F37'
-                        : '1.5px solid #E8E0D5',
+                          ? '1.5px solid #E5E7EB'
+                          : isPopular
+                            ? '2.5px solid #722F37'
+                            : '1.5px solid #E8E0D5',
                       opacity: isCurrentPlanActive && !isThisActivePlan ? 0.8 : 1,
                       borderRadius: '20px',
                       padding: '28px 24px',
@@ -865,8 +847,8 @@ function SubscriptionPageContent() {
                       boxShadow: isThisActivePlan
                         ? '0 16px 40px rgba(5, 150, 105, 0.14), 0 4px 16px rgba(0,0,0,0.04)'
                         : isPopular && !isCurrentPlanActive
-                        ? '0 16px 40px rgba(114, 47, 55, 0.14), 0 4px 16px rgba(0,0,0,0.04)'
-                        : '0 10px 30px rgba(0, 0, 0, 0.04)',
+                          ? '0 16px 40px rgba(114, 47, 55, 0.14), 0 4px 16px rgba(0,0,0,0.04)'
+                          : '0 10px 30px rgba(0, 0, 0, 0.04)',
                       transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
                       cursor: isCurrentPlanActive && !isThisActivePlan ? 'not-allowed' : 'pointer',
                     }}
