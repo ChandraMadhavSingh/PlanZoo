@@ -113,13 +113,10 @@ function VendorLoginContent() {
                   return;
                 }
                 router.push('/vendor-dashboard');
-              } else {
-                localStorage.removeItem('planzoo_vendor_user');
-                localStorage.removeItem('planzoo_vendor_token');
               }
             }).catch(() => {
-              localStorage.removeItem('planzoo_vendor_user');
-              localStorage.removeItem('planzoo_vendor_token');
+              // Network error: preserve existing session and continue to dashboard
+              router.push('/vendor-dashboard');
             });
           } else {
             localStorage.removeItem('planzoo_vendor_user');
@@ -160,11 +157,16 @@ function VendorLoginContent() {
       }
     } catch (err: any) {
       console.error('Error checking vendor identifier:', err);
-      setStep('new_user');
-      if (val.includes('@')) {
-        setRegEmail(val);
+      const isNetwork = err?.message === 'Failed to fetch' || err?.message?.toLowerCase().includes('network');
+      if (isNetwork) {
+        setErrorMessage('Unable to connect to backend server. Please verify your connection or ensure the backend service is running on port 4000.');
       } else {
-        setRegPhone(val);
+        setStep('new_user');
+        if (val.includes('@')) {
+          setRegEmail(val);
+        } else {
+          setRegPhone(val);
+        }
       }
     } finally {
       setIsLoading(false);

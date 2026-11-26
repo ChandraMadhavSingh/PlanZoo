@@ -51,7 +51,7 @@ export default function AdminLoginPage() {
 
     try {
       const res = await api.login({
-        email: cleanEmail,
+        identifier: cleanEmail,
         password: cleanPassword,
         portal: 'admin',
       });

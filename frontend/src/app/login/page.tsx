@@ -53,8 +53,12 @@ function LoginContent() {
       }
     } catch (err: any) {
       console.error('Error checking identifier:', err);
-      // Fallback: proceed to new user or sign in gracefully
-      setStep('new_user');
+      const isNetwork = err?.message === 'Failed to fetch' || err?.message?.toLowerCase().includes('network');
+      if (isNetwork) {
+        setError('Unable to connect to backend server. Please verify your connection or ensure the backend service is running on port 4000.');
+      } else {
+        setStep('new_user');
+      }
     } finally {
       setLoading(false);
     }

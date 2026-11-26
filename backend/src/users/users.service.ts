@@ -73,9 +73,54 @@ export class UsersService {
       );
     } else {
       rows = await this.db.query(
-        'SELECT id, name, email, phone, role FROM `users` WHERE LOWER(`email`) = ? OR `phone` LIKE ? LIMIT 1',
-        [trimmed.toLowerCase(), `%${trimmed}%`]
+        'SELECT id, name, email, phone, role FROM `users` WHERE LOWER(`email`) = ? OR `phone` LIKE ? OR LOWER(`name`) = ? LIMIT 1',
+        [trimmed.toLowerCase(), `%${trimmed}%`, trimmed.toLowerCase()]
       );
+    }
+
+    // If not found in users table, check vendors table
+    if (rows.length === 0) {
+      let vRows: any[] = [];
+      if (isEmail) {
+        vRows = await this.db.query('SELECT id, name, contact_email, contact_phone, business_owner FROM `vendors` WHERE LOWER(`contact_email`) = ? LIMIT 1', [trimmed.toLowerCase()]);
+      } else if (clean10) {
+        vRows = await this.db.query(
+          `SELECT id, name, contact_email, contact_phone, business_owner FROM \`vendors\` 
+           WHERE REPLACE(REPLACE(REPLACE(REPLACE(\`contact_phone\`, ' ', ''), '-', ''), '+91', ''), '+', '') = ? 
+              OR \`contact_phone\` LIKE ? 
+           LIMIT 1`,
+          [clean10, `%${clean10}%`]
+        );
+      } else {
+        vRows = await this.db.query(
+          'SELECT id, name, contact_email, contact_phone, business_owner FROM `vendors` WHERE LOWER(`contact_email`) = ? OR `contact_phone` LIKE ? OR LOWER(`name`) = ? OR LOWER(`business_owner`) = ? LIMIT 1',
+          [trimmed.toLowerCase(), `%${trimmed}%`, trimmed.toLowerCase(), trimmed.toLowerCase()]
+        );
+      }
+
+      if (vRows.length > 0) {
+        return {
+          exists: true,
+          identifier: trimmed,
+          isEmail,
+          name: vRows[0].business_owner || vRows[0].name,
+          role: 'vendor',
+        };
+      }
+    }
+
+    // Special case for admin login with 'admin' keyword
+    if (rows.length === 0 && trimmed.toLowerCase() === 'admin') {
+      const adminRows = await this.db.query('SELECT id, name, email, phone, role FROM `users` WHERE `role` = "admin" LIMIT 1');
+      if (adminRows.length > 0) {
+        return {
+          exists: true,
+          identifier: trimmed,
+          isEmail: false,
+          name: adminRows[0].name,
+          role: 'admin',
+        };
+      }
     }
 
     if (rows.length > 0) {
@@ -176,7 +221,9 @@ export class UsersService {
     const digitsOnly = rawIdentifier.replace(/\D/g, '');
     const clean10 = digitsOnly.length >= 10 ? digitsOnly.slice(-10) : '';
 
-    if (isEmail) {
+    if (payload.portal === 'admin' && (rawIdentifier.toLowerCase() === 'admin' || rawIdentifier.toLowerCase() === 'administrator')) {
+      rows = await this.db.query('SELECT * FROM `users` WHERE `role` = "admin" LIMIT 1');
+    } else if (isEmail) {
       rows = await this.db.query('SELECT * FROM `users` WHERE LOWER(`email`) = ? LIMIT 1', [rawIdentifier.toLowerCase()]);
     } else if (clean10) {
       // Look up by mobile number (supports +91, spaces, dashes)
@@ -188,11 +235,79 @@ export class UsersService {
         [clean10, `%${clean10}%`]
       );
     } else {
-      // Fallback: search both email and phone
+      // Fallback: search email, phone, name, or id
       rows = await this.db.query(
-        'SELECT * FROM `users` WHERE LOWER(`email`) = ? OR `phone` LIKE ? LIMIT 1',
-        [rawIdentifier.toLowerCase(), `%${rawIdentifier}%`]
+        'SELECT * FROM `users` WHERE LOWER(`email`) = ? OR `phone` LIKE ? OR LOWER(`name`) = ? OR `id` = ? LIMIT 1',
+        [rawIdentifier.toLowerCase(), `%${rawIdentifier}%`, rawIdentifier.toLowerCase(), rawIdentifier]
       );
+    }
+
+    // If still not found in users table, check vendors table
+    if (rows.length === 0) {
+      let vRows: any[] = [];
+      if (isEmail) {
+        vRows = await this.db.query('SELECT * FROM `vendors` WHERE LOWER(`contact_email`) = ? LIMIT 1', [rawIdentifier.toLowerCase()]);
+      } else if (clean10) {
+        vRows = await this.db.query(
+          `SELECT * FROM \`vendors\` 
+           WHERE REPLACE(REPLACE(REPLACE(REPLACE(\`contact_phone\`, ' ', ''), '-', ''), '+91', ''), '+', '') = ? 
+              OR \`contact_phone\` LIKE ? 
+           LIMIT 1`,
+          [clean10, `%${clean10}%`]
+        );
+      } else {
+        vRows = await this.db.query(
+          'SELECT * FROM `vendors` WHERE LOWER(`contact_email`) = ? OR `contact_phone` LIKE ? OR LOWER(`name`) = ? OR LOWER(`business_owner`) = ? OR `id` = ? LIMIT 1',
+          [rawIdentifier.toLowerCase(), `%${rawIdentifier}%`, rawIdentifier.toLowerCase(), rawIdentifier.toLowerCase(), rawIdentifier]
+        );
+      }
+
+      if (vRows.length > 0) {
+        const v = vRows[0];
+        const vEmail = (v.contact_email || '').trim().toLowerCase();
+        const vPhoneDigits = (v.contact_phone || '').replace(/\D/g, '');
+        const vClean10 = vPhoneDigits.length >= 10 ? vPhoneDigits.slice(-10) : '';
+
+        if (vEmail) {
+          rows = await this.db.query('SELECT * FROM `users` WHERE LOWER(`email`) = ? LIMIT 1', [vEmail]);
+        }
+        if (rows.length === 0 && vClean10) {
+          rows = await this.db.query(
+            `SELECT * FROM \`users\` 
+             WHERE REPLACE(REPLACE(REPLACE(REPLACE(\`phone\`, ' ', ''), '-', ''), '+91', ''), '+', '') = ? 
+                OR \`phone\` LIKE ? 
+             LIMIT 1`,
+            [vClean10, `%${vClean10}%`]
+          );
+        }
+
+        // If no user record exists yet for this vendor, auto-create one
+        if (rows.length === 0) {
+          const newUserId = `ven-user-${Date.now().toString(36)}`;
+          const userPassword = payload.password || 'Saumya';
+          const userName = v.business_owner || v.name || 'Vendor Partner';
+          const userPhone = v.contact_phone || '';
+          const userCity = v.city || 'Mumbai';
+
+          await this.db.query(
+            `INSERT INTO \`users\` (\`id\`, \`name\`, \`email\`, \`password\`, \`role\`, \`phone\`, \`avatar\`, \`address\`, \`city\`, \`preferences\`)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              newUserId,
+              userName,
+              vEmail || `${v.name.replace(/\s+/g, '').toLowerCase()}@planzoo.in`,
+              userPassword,
+              'vendor',
+              userPhone,
+              v.cover_image || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=80',
+              v.map_address || `101 Business Hub, ${userCity}`,
+              userCity,
+              JSON.stringify({ businessName: v.name, category: v.category }),
+            ]
+          );
+          rows = await this.db.query('SELECT * FROM `users` WHERE `id` = ? LIMIT 1', [newUserId]);
+        }
+      }
     }
 
     if (rows.length === 0) {

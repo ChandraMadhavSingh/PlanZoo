@@ -416,17 +416,21 @@ export default function VendorDashboardPage() {
 
         parsed = liveVendor;
         localStorage.setItem('planzoo_vendor_user', JSON.stringify(liveVendor));
-      } catch (err) {
-        // Account could not be verified with database
-        console.warn('Could not verify vendor account with database:', err);
-        localStorage.removeItem('planzoo_vendor_user');
-        localStorage.removeItem('planzoo_vendor_token');
-        if (isMounted) {
-          setVendorUser(null);
-          setIsAuthChecking(false);
+      } catch (err: any) {
+        // Only invalidate if the account was explicitly reported deleted or not found (404)
+        if (err?.status === 404 || err?.message?.toLowerCase().includes('not found')) {
+          console.warn('Vendor account not found in database, invalidating session.');
+          localStorage.removeItem('planzoo_vendor_user');
+          localStorage.removeItem('planzoo_vendor_token');
+          if (isMounted) {
+            setVendorUser(null);
+            setIsAuthChecking(false);
+          }
+          router.push('/vendor/login?error=account_deleted');
+          return;
         }
-        router.push('/vendor/login?error=account_deleted');
-        return;
+        // Temporary network/backend error: preserve local authenticated session
+        console.warn('Could not verify vendor account with database due to network error, keeping local session:', err);
       }
 
       if (!isMounted) return;

@@ -30,4 +30,4 @@ import { VendorQueriesModule } from './vendor-queries/vendor-queries.module';
     VendorQueriesModule,
   ],
 })
-export class AppModule {}
+export class AppModule { }

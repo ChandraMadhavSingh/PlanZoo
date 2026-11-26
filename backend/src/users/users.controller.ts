@@ -53,6 +53,15 @@ export class UsersController {
     };
   }
 
+  @Post('check-user')
+  async checkUserAlias(@Body() body: { identifier: string }) {
+    const res = await this.usersService.checkUser(body?.identifier);
+    return {
+      success: true,
+      ...res,
+    };
+  }
+
   @Post('login')
   async login(@Body() body: { email?: string; phone?: string; identifier?: string; password?: string; customerId?: string; portal?: 'customer' | 'vendor' | 'admin' }) {
     const res = await this.usersService.login(body);

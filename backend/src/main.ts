@@ -2,9 +2,44 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { json, urlencoded } from 'express';
+import { execSync } from 'child_process';
+
+function ensurePortFree(port: number) {
+  if (process.platform !== 'win32') {
+    try {
+      execSync(`lsof -ti :${port} | xargs kill -9`, { stdio: 'ignore' });
+    } catch {}
+    return;
+  }
+  try {
+    const out = execSync(`netstat -ano | findstr :${port}`, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] });
+    const lines = out.trim().split('\n');
+    const myPid = process.pid.toString();
+    const pids = new Set<string>();
+    for (const line of lines) {
+      if (line.includes('LISTENING')) {
+        const parts = line.trim().split(/\s+/);
+        const pid = parts[parts.length - 1];
+        if (pid && pid !== '0' && pid !== myPid) {
+          pids.add(pid);
+        }
+      }
+    }
+    for (const pid of pids) {
+      try {
+        execSync(`taskkill /F /PID ${pid}`, { stdio: 'ignore' });
+      } catch {}
+    }
+  } catch {}
+}
 
 async function bootstrap() {
+  const PORT = Number(process.env.PORT) || 4000;
+  ensurePortFree(PORT);
+
   const app = await NestFactory.create(AppModule);
+
+  app.enableShutdownHooks();
 
   app.use(json({ limit: '50mb' }));
   app.use(urlencoded({ extended: true, limit: '50mb' }));
@@ -17,38 +52,22 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api');
 
-  const PORT = process.env.PORT || 4000;
   try {
-    await app.listen(PORT);
+    await app.listen(PORT, '0.0.0.0');
     console.log(`✨ PlanZoo Shared Backend API is running on http://localhost:${PORT}/api`);
   } catch (err: any) {
     if (err?.code === 'EADDRINUSE') {
-      console.warn(`⚠️ Port ${PORT} is already in use by another process. Attempting to free it...`);
-      try {
-        const { execSync } = require('child_process');
-        if (process.platform === 'win32') {
-          const out = execSync(`netstat -ano | findstr :${PORT}`, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] });
-          const lines = out.trim().split('\n');
-          for (const line of lines) {
-            if (line.includes('LISTENING')) {
-              const pid = line.trim().split(/\s+/).pop();
-              if (pid && pid !== process.pid.toString()) {
-                execSync(`taskkill /F /PID ${pid}`, { stdio: 'ignore' });
-              }
-            }
-          }
-        }
-        await new Promise((r) => setTimeout(r, 800));
-        await app.listen(PORT);
-        console.log(`✨ PlanZoo Shared Backend API is running on http://localhost:${PORT}/api`);
-        return;
-      } catch (inner) {
-        console.error(`❌ Could not auto-free port ${PORT}. Please check port ${PORT}:`, inner);
-        process.exit(1);
-      }
+      console.warn(`⚠️ Port ${PORT} busy, retrying after free...`);
+      ensurePortFree(PORT);
+      await new Promise((r) => setTimeout(r, 1000));
+      await app.listen(PORT, '0.0.0.0');
+      console.log(`✨ PlanZoo Shared Backend API is running on http://localhost:${PORT}/api`);
+      return;
     }
     throw err;
   }
 }
 
-bootstrap();
+bootstrap().catch((err) => {
+  console.error('Fatal bootstrap error:', err);
+});
