@@ -890,25 +890,12 @@ export default function Navbar() {
                 style={{ position: 'relative' }}
                 ref={notifsRef}
               >
-                <button
-                  type="button"
+                <Link
+                  href="/notifications"
                   className="customer-notif-btn"
                   onClick={() => {
-                    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
-                      setUserMenuOpen(false);
-                      setNotifsOpen(false);
-                      if (pathname === '/notifications') {
-                        if (window.history.length > 1) {
-                          router.back();
-                        } else {
-                          router.push('/');
-                        }
-                      } else {
-                        router.push('/notifications');
-                      }
-                      return;
-                    }
-                    setNotifsOpen((prev) => !prev);
+                    setUserMenuOpen(false);
+                    setNotifsOpen(false);
                   }}
                   aria-label="Customer notifications"
                   title="Notifications from PlanZoo & Admin"
@@ -917,21 +904,23 @@ export default function Navbar() {
                     width: '38px',
                     height: '38px',
                     borderRadius: '10px',
-                    backgroundColor: notifsOpen || pathname === '/notifications' ? '#FAF6F0' : '#FFFFFF',
-                    border: notifsOpen || pathname === '/notifications' ? '1.5px solid #722F37' : '1px solid #E8E0D5',
+                    backgroundColor: pathname === '/notifications' ? '#FAF6F0' : '#FFFFFF',
+                    border: pathname === '/notifications' ? '1.5px solid #722F37' : '1px solid #E8E0D5',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: 'pointer',
+                    textDecoration: 'none',
                     transition: 'all 0.2s ease',
-                    boxShadow: notifsOpen || pathname === '/notifications' ? '0 2px 8px rgba(114, 47, 55, 0.15)' : '0 1px 3px rgba(0,0,0,0.04)',
+                    boxShadow: pathname === '/notifications' ? '0 2px 8px rgba(114, 47, 55, 0.15)' : '0 1px 3px rgba(0,0,0,0.04)',
+                    flexShrink: 0,
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = '#FAF6F0';
                     e.currentTarget.style.borderColor = '#C9B58E';
                   }}
                   onMouseLeave={(e) => {
-                    if (!notifsOpen && pathname !== '/notifications') {
+                    if (pathname !== '/notifications') {
                       e.currentTarget.style.backgroundColor = '#FFFFFF';
                       e.currentTarget.style.borderColor = '#E8E0D5';
                     }
@@ -943,7 +932,7 @@ export default function Navbar() {
                     strokeWidth={2.2}
                     style={{
                       transition: 'transform 0.2s ease',
-                      transform: notifsOpen || pathname === '/notifications' ? 'scale(1.08)' : 'scale(1)',
+                      transform: pathname === '/notifications' ? 'scale(1.08)' : 'scale(1)',
                     }}
                   />
                   {notifsUnreadCount > 0 && (
@@ -971,7 +960,7 @@ export default function Navbar() {
                       {notifsUnreadCount > 9 ? '9+' : notifsUnreadCount}
                     </span>
                   )}
-                </button>
+                </Link>
 
                 {/* Notifications Dropdown Flyout (desktop) */}
                 {notifsOpen && (
