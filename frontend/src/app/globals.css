@@ -1518,6 +1518,54 @@ svg.lucide {
   }
 }
 
+/* ============================================================
+   CUSTOMER PHONE-VIEW ONLY MENU BUTTON & SLIDING DRAWER
+   ============================================================ */
+.customer-phone-menu-btn {
+  display: none !important;
+}
+
+@media (max-width: 768px) {
+  .customer-phone-menu-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background-color: #FAF6F0;
+    border: 1px solid #E8E0D5;
+    color: #722F37;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+  .customer-phone-menu-btn:hover,
+  .customer-phone-menu-btn:active {
+    background-color: #F0E8DC;
+    border-color: #C9B58E;
+  }
+}
+
+@media (max-width: 480px) {
+  .customer-phone-menu-btn {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 8px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .customer-phone-menu-btn {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 7px !important;
+  }
+}
+
+
 
 
 

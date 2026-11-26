@@ -15,6 +15,7 @@ import {
   CheckCheck,
   CheckCircle2,
   Clock,
+  Menu,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -58,6 +59,33 @@ export default function Navbar() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notifsUnreadCount, setNotifsUnreadCount] = useState(0);
   const [isLoadingNotifs, setIsLoadingNotifs] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  // Close mobile drawer on route change
+  useEffect(() => {
+    setMobileDrawerOpen(false);
+  }, [pathname]);
+
+  // Lock body scroll while mobile drawer is open
+  useEffect(() => {
+    if (mobileDrawerOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileDrawerOpen]);
+
+  // Close mobile drawer on Escape key
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileDrawerOpen(false);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, []);
 
   // Listen for custom modal open events from GlobalOmniSearch
   useEffect(() => {
@@ -1270,6 +1298,17 @@ export default function Navbar() {
                   </div>
                 )}
               </div>
+
+              {/* ☰ Phone-View Only Menu Button */}
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(true)}
+                className="customer-phone-menu-btn"
+                aria-label="Open navigation menu"
+                title="Menu"
+              >
+                <Menu size={20} color="#722F37" strokeWidth={2.2} />
+              </button>
             </div>
           </div>
         </div>
@@ -1293,6 +1332,316 @@ export default function Navbar() {
         {/* ============================================================ */}
         {!hideCategoryAndSearchStrip && <CategoryNavStrip />}
       </header>
+
+      {/* ============================================================ */}
+      {/* PHONE-VIEW ONLY: Sliding Side Menu Drawer (Left to Right)    */}
+      {/* Full screen length (height), Website Theme Brown, White text */}
+      {/* ============================================================ */}
+      <div
+        className="mobile-only"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.55)',
+          zIndex: 9998,
+          backdropFilter: 'blur(2px)',
+          opacity: mobileDrawerOpen ? 1 : 0,
+          pointerEvents: mobileDrawerOpen ? 'auto' : 'none',
+          transition: 'opacity 0.28s ease',
+        }}
+        onClick={() => setMobileDrawerOpen(false)}
+        aria-hidden="true"
+      />
+
+      <aside
+        className="mobile-only notranslate"
+        data-no-translate="true"
+        aria-label="Mobile Navigation Drawer"
+        style={{
+          position: 'fixed',
+          top: 0,
+          bottom: 0,
+          left: 0,
+          height: '100dvh',
+          width: '280px',
+          maxWidth: '82vw',
+          backgroundColor: '#722F37',
+          color: '#FFFFFF',
+          zIndex: 9999,
+          boxShadow: mobileDrawerOpen ? '6px 0 28px rgba(0, 0, 0, 0.45)' : 'none',
+          transform: mobileDrawerOpen ? 'translateX(0)' : 'translateX(-100%)',
+          transition: 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+          display: 'flex',
+          flexDirection: 'column',
+          overflowY: 'auto',
+          WebkitOverflowScrolling: 'touch',
+        }}
+      >
+        {/* Drawer Header */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '16px 18px',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.15)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '18px', fontWeight: 800, color: '#FFFFFF', letterSpacing: '0.02em' }}>
+              PlanZoo
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen(false)}
+            style={{
+              background: 'rgba(255, 255, 255, 0.15)',
+              border: 'none',
+              borderRadius: '8px',
+              color: '#FFFFFF',
+              width: '32px',
+              height: '32px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+            aria-label="Close menu"
+          >
+            <X size={18} color="#FFFFFF" />
+          </button>
+        </div>
+
+        {/* User Info Header (if customer is logged in) */}
+        {isCustomerLoggedIn && activeUser && (
+          <div style={{ padding: '16px 18px', borderBottom: '1px solid rgba(255, 255, 255, 0.15)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div
+                style={{
+                  width: '42px',
+                  height: '42px',
+                  borderRadius: '50%',
+                  backgroundColor: 'rgba(255, 255, 255, 0.22)',
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '17px',
+                  fontWeight: 700,
+                  border: '2px solid rgba(255, 255, 255, 0.45)',
+                  flexShrink: 0,
+                }}
+              >
+                {(accountHolderName || 'U').charAt(0).toUpperCase()}
+              </div>
+              <div style={{ overflow: 'hidden' }}>
+                <div
+                  style={{
+                    fontSize: '15px',
+                    fontWeight: 700,
+                    color: '#FFFFFF',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {accountHolderName}
+                </div>
+                <div
+                  style={{
+                    fontSize: '12px',
+                    color: 'rgba(255, 255, 255, 0.8)',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {activeUser.email}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* The 3 Options from Reference Image */}
+        <div style={{ padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          {/* 1. My Profile */}
+          <Link
+            href="/profile"
+            onClick={() => setMobileDrawerOpen(false)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '14px',
+              padding: '12px 14px',
+              fontSize: '15.5px',
+              fontWeight: 600,
+              color: '#FFFFFF',
+              textDecoration: 'none',
+              borderRadius: '10px',
+              backgroundColor: 'transparent',
+              transition: 'background-color 0.15s ease',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.15)')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{ flexShrink: 0 }}
+            >
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="10" r="3" />
+              <path d="M7 18.5C7.8 16.5 9.7 15.2 12 15.2C14.3 15.2 16.2 16.5 17 18.5" />
+            </svg>
+            <span style={{ color: '#FFFFFF' }}>{t('My Profile', 'My Profile')}</span>
+          </Link>
+
+          {/* 2. Become a Vendor */}
+          <Link
+            href="/vendor-register"
+            onClick={() => setMobileDrawerOpen(false)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '14px',
+              padding: '12px 14px',
+              fontSize: '15.5px',
+              fontWeight: 600,
+              color: '#FFFFFF',
+              textDecoration: 'none',
+              borderRadius: '10px',
+              backgroundColor: 'transparent',
+              transition: 'background-color 0.15s ease',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.15)')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{ flexShrink: 0 }}
+            >
+              <path d="M3 9L4.5 4H19.5L21 9" />
+              <path d="M3 9C3 10.1 3.9 11 5 11C6.1 11 7 10.1 7 9C7 10.1 7.9 11 9 11C10.1 11 11 10.1 11 9C11 10.1 11.9 11 13 11C14.1 11 15 10.1 15 9C15 10.1 15.9 11 17 11C18.1 11 19 10.1 19 9C19 10.1 19.9 11 21 11" />
+              <path d="M4 11V20H20V11" />
+              <path d="M8 20V15H16V20" />
+            </svg>
+            <span style={{ color: '#FFFFFF' }}>{t('Become a Vendor', 'Become a Vendor')}</span>
+          </Link>
+
+          {/* 3. Settings */}
+          <Link
+            href="/settings"
+            onClick={() => setMobileDrawerOpen(false)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '14px',
+              padding: '12px 14px',
+              fontSize: '15.5px',
+              fontWeight: 600,
+              color: '#FFFFFF',
+              textDecoration: 'none',
+              borderRadius: '10px',
+              backgroundColor: 'transparent',
+              transition: 'background-color 0.15s ease',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.15)')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{ flexShrink: 0 }}
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            <span style={{ color: '#FFFFFF' }}>{t('Settings', 'Settings')}</span>
+          </Link>
+        </div>
+
+        {/* Drawer Footer (Logout / Login) */}
+        <div
+          style={{
+            marginTop: 'auto',
+            padding: '16px 14px',
+            borderTop: '1px solid rgba(255, 255, 255, 0.15)',
+          }}
+        >
+          {isCustomerLoggedIn && activeUser ? (
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                setMobileDrawerOpen(false);
+                router.push('/');
+              }}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                padding: '11px',
+                borderRadius: '9px',
+                border: '1px solid rgba(255, 255, 255, 0.3)',
+                backgroundColor: 'rgba(255, 255, 255, 0.12)',
+                color: '#FFFFFF',
+                fontSize: '14px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                transition: 'background-color 0.15s ease',
+              }}
+            >
+              <LogOut size={16} color="#FFFFFF" />
+              <span style={{ color: '#FFFFFF' }}>Logout</span>
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              onClick={() => setMobileDrawerOpen(false)}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                padding: '11px',
+                borderRadius: '9px',
+                backgroundColor: '#FFFFFF',
+                color: '#722F37',
+                fontSize: '14px',
+                fontWeight: 700,
+                textDecoration: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              <span>Log In / Sign Up</span>
+            </Link>
+          )}
+        </div>
+      </aside>
 
 
 
