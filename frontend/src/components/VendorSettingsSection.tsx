@@ -19,7 +19,9 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { City } from '@/lib/types';
 import { useLanguage } from '@/lib/language';
+import SearchableCitySelect from '@/components/SearchableCitySelect';
 
 interface VendorSettingsSectionProps {
   vendorUser: any;
@@ -38,7 +40,8 @@ export default function VendorSettingsSection({
   const [name, setName] = useState(vendorUser?.name || '');
   const [email, setEmail] = useState(vendorUser?.email || '');
   const [phone, setPhone] = useState(vendorUser?.phone || '');
-  const [city, setCity] = useState(vendorUser?.city || 'Mumbai');
+  const [city, setCity] = useState(vendorUser?.city || '');
+  const [dbCities, setDbCities] = useState<City[]>([]);
   const [address, setAddress] = useState(vendorUser?.address || '');
 
   // Notification states
@@ -52,21 +55,28 @@ export default function VendorSettingsSection({
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [twoFactorAuth, setTwoFactorAuth] = useState(false);
+  const [twoFactorAuth, setTwoFactorAuth] = useState(Boolean(vendorUser?.preferences?.twoFactorAuth));
 
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [successMessage, setSuccessMessage] = useState('Settings saved successfully!');
 
-  // Sync with live vendorUser
+  // Load live cities & sync with live vendorUser
+  useEffect(() => {
+    api.getCitiesList().then((list) => {
+      if (Array.isArray(list)) setDbCities(list);
+    }).catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (vendorUser) {
       setName(vendorUser.name || '');
       setEmail(vendorUser.email || '');
       setPhone(vendorUser.phone || '');
-      setCity(vendorUser.city || 'Mumbai');
+      setCity(vendorUser.city || '');
       setAddress(vendorUser.address || '');
+      setTwoFactorAuth(Boolean(vendorUser.preferences?.twoFactorAuth));
       if (vendorUser.preferences?.notifications) {
         setEmailNotifs(vendorUser.preferences.notifications.email ?? true);
         setWaNotifs(vendorUser.preferences.notifications.whatsapp ?? true);
@@ -76,14 +86,16 @@ export default function VendorSettingsSection({
     }
   }, [vendorUser]);
 
-  const handleSaveSettings = async (e?: React.FormEvent) => {
+  const handleSaveSettings = async (e?: React.FormEvent, overrideTwoFactor?: boolean) => {
     if (e) e.preventDefault();
     setSaving(true);
     setSavedSuccess(false);
 
     try {
+      const nextTwoFactor = overrideTwoFactor !== undefined ? overrideTwoFactor : twoFactorAuth;
       const mergedPrefs = {
         ...(vendorUser?.preferences || {}),
+        twoFactorAuth: nextTwoFactor,
         notifications: {
           email: emailNotifs,
           whatsapp: waNotifs,
@@ -164,6 +176,10 @@ export default function VendorSettingsSection({
     e.preventDefault();
     setPasswordError('');
 
+    if (!currentPassword.trim()) {
+      setPasswordError('Please enter your current password.');
+      return;
+    }
     if (newPassword.length < 6) {
       setPasswordError('New password must be at least 6 characters long.');
       return;
@@ -176,7 +192,7 @@ export default function VendorSettingsSection({
     setSaving(true);
     try {
       if (vendorUser?.id) {
-        await api.updateUserProfile({ password: newPassword }, vendorUser.id);
+        await api.updateUserProfile({ currentPassword, password: newPassword }, vendorUser.id);
       }
       setSuccessMessage('Password updated successfully!');
       setSavedSuccess(true);
@@ -417,29 +433,12 @@ export default function VendorSettingsSection({
                     <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
                       Primary City
                     </label>
-                    <select
+                    <SearchableCitySelect
                       value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      style={{
-                        width: '100%',
-                        padding: '10px 14px',
-                        borderRadius: '8px',
-                        border: '1px solid #CBD5E1',
-                        fontSize: '14px',
-                        outline: 'none',
-                        backgroundColor: '#FFF',
-                        color: '#1E293B',
-                      }}
-                    >
-                      <option value="Mumbai">Mumbai</option>
-                      <option value="Delhi NCR">Delhi NCR</option>
-                      <option value="Bangalore">Bangalore</option>
-                      <option value="Goa">Goa</option>
-                      <option value="Udaipur">Udaipur</option>
-                      <option value="Jaipur">Jaipur</option>
-                      <option value="Hyderabad">Hyderabad</option>
-                      <option value="Kolkata">Kolkata</option>
-                    </select>
+                      onChange={(val) => setCity(val)}
+                      dbCities={dbCities}
+                      placeholder="Select or type city..."
+                    />
                   </div>
                 </div>
 
@@ -804,7 +803,11 @@ export default function VendorSettingsSection({
                     <input
                       type="checkbox"
                       checked={twoFactorAuth}
-                      onChange={() => setTwoFactorAuth(!twoFactorAuth)}
+                      onChange={() => {
+                        const next = !twoFactorAuth;
+                        setTwoFactorAuth(next);
+                        handleSaveSettings(undefined, next);
+                      }}
                       style={{ opacity: 0, width: 0, height: 0 }}
                     />
                     <span

@@ -1,13 +1,18 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, Req, UseGuards, ForbiddenException } from '@nestjs/common';
 import { EventsService } from './events.service';
+import { AuthGuard } from '../auth/auth.guard';
+import { AuthenticatedUser } from '../auth/auth.decorators';
 
 @Controller('events')
+@UseGuards(AuthGuard)
 export class EventsController {
   constructor(private readonly eventsService: EventsService) {}
 
   @Get()
-  async getAll(@Query('userId') userId?: string) {
-    const data = await this.eventsService.findAll(userId);
+  async getAll(@Req() req: any, @Query('userId') userId?: string) {
+    const actor = req.user as AuthenticatedUser;
+    const targetUserId = actor.role === 'admin' && userId ? userId : actor.id;
+    const data = await this.eventsService.findAll(targetUserId);
     return {
       success: true,
       data,
@@ -15,15 +20,20 @@ export class EventsController {
   }
 
   @Get(':id')
-  async getOne(@Param('id') id: string) {
+  async getOne(@Req() req: any, @Param('id') id: string) {
+    const actor = req.user as AuthenticatedUser;
     const event = await this.eventsService.findById(id);
     if (!event) return { success: false, message: 'Event not found' };
+    if (actor.role !== 'admin' && event.userId && event.userId !== actor.id) {
+      throw new ForbiddenException('Access denied.');
+    }
     return { success: true, data: event };
   }
 
   @Post()
-  async create(@Body() body: any) {
-    const event = await this.eventsService.create(body);
+  async create(@Req() req: any, @Body() body: any) {
+    const actor = req.user as AuthenticatedUser;
+    const event = await this.eventsService.create({ ...body, userId: actor.id });
     return {
       success: true,
       message: 'Event created successfully in database',
@@ -32,7 +42,12 @@ export class EventsController {
   }
 
   @Put(':id')
-  async update(@Param('id') id: string, @Body() body: any) {
+  async update(@Req() req: any, @Param('id') id: string, @Body() body: any) {
+    const actor = req.user as AuthenticatedUser;
+    const existing = await this.eventsService.findById(id);
+    if (existing && actor.role !== 'admin' && existing.userId && existing.userId !== actor.id) {
+      throw new ForbiddenException('Access denied.');
+    }
     const updated = await this.eventsService.update(id, body);
     if (!updated) return { success: false, message: 'Event not found' };
     return {
@@ -43,7 +58,12 @@ export class EventsController {
   }
 
   @Delete(':id')
-  async delete(@Param('id') id: string) {
+  async delete(@Req() req: any, @Param('id') id: string) {
+    const actor = req.user as AuthenticatedUser;
+    const existing = await this.eventsService.findById(id);
+    if (existing && actor.role !== 'admin' && existing.userId && existing.userId !== actor.id) {
+      throw new ForbiddenException('Access denied.');
+    }
     const deleted = await this.eventsService.delete(id);
     return {
       success: deleted,
@@ -52,21 +72,36 @@ export class EventsController {
   }
 
   @Put(':id/tasks/:taskId/toggle')
-  async toggleTask(@Param('id') id: string, @Param('taskId') taskId: string) {
+  async toggleTask(@Req() req: any, @Param('id') id: string, @Param('taskId') taskId: string) {
+    const actor = req.user as AuthenticatedUser;
+    const existing = await this.eventsService.findById(id);
+    if (existing && actor.role !== 'admin' && existing.userId && existing.userId !== actor.id) {
+      throw new ForbiddenException('Access denied.');
+    }
     const updated = await this.eventsService.toggleTask(id, taskId);
     if (!updated) return { success: false, message: 'Event or task not found' };
     return { success: true, data: updated };
   }
 
   @Post(':id/tasks')
-  async addTask(@Param('id') id: string, @Body() body: { title: string; category: string; dueDate: string; cost?: number }) {
+  async addTask(@Req() req: any, @Param('id') id: string, @Body() body: { title: string; category: string; dueDate: string; cost?: number }) {
+    const actor = req.user as AuthenticatedUser;
+    const existing = await this.eventsService.findById(id);
+    if (existing && actor.role !== 'admin' && existing.userId && existing.userId !== actor.id) {
+      throw new ForbiddenException('Access denied.');
+    }
     const updated = await this.eventsService.addTask(id, body.title, body.category, body.dueDate, body.cost);
     if (!updated) return { success: false, message: 'Event not found' };
     return { success: true, data: updated };
   }
 
   @Delete(':id/tasks/:taskId')
-  async deleteTask(@Param('id') id: string, @Param('taskId') taskId: string) {
+  async deleteTask(@Req() req: any, @Param('id') id: string, @Param('taskId') taskId: string) {
+    const actor = req.user as AuthenticatedUser;
+    const existing = await this.eventsService.findById(id);
+    if (existing && actor.role !== 'admin' && existing.userId && existing.userId !== actor.id) {
+      throw new ForbiddenException('Access denied.');
+    }
     const updated = await this.eventsService.deleteTask(id, taskId);
     return {
       success: true,

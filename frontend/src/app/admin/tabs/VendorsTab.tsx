@@ -72,10 +72,6 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
     verified: true,
     featured: false,
     badge: 'Verified Partner',
-    aadhaarNumber: '',
-    aadhaarCardUrl: '',
-    panNumber: '',
-    panCardUrl: '',
     serviceStatus: 'active' as 'active' | 'suspended',
     suspensionReason: '',
   });
@@ -123,10 +119,6 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
       verified: true,
       featured: false,
       badge: 'Verified Partner',
-      aadhaarNumber: '',
-      aadhaarCardUrl: '',
-      panNumber: '',
-      panCardUrl: '',
       serviceStatus: 'active',
       suspensionReason: '',
     });
@@ -154,10 +146,6 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
       verified: Boolean(vendor.verified),
       featured: Boolean(vendor.featured),
       badge: vendor.badge || 'Verified Partner',
-      aadhaarNumber: vendor.aadhaarNumber || '',
-      aadhaarCardUrl: vendor.aadhaarCardUrl || '',
-      panNumber: vendor.panNumber || '',
-      panCardUrl: vendor.panCardUrl || '',
       serviceStatus: isSusp ? 'suspended' : 'active',
       suspensionReason: vendor.suspensionReason || '',
     });
@@ -580,7 +568,7 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                           <MapPin size={13} color="#9AA6B7" />
                           <span>
-                            {vendor.location?.city || vendor.city || 'Bhilai'}
+                            {vendor.location?.city || vendor.city || 'Not specified'}
                             {(vendor.location?.area || vendor.area) ? `, ${vendor.location?.area || vendor.area}` : ''}
                           </span>
                         </div>
@@ -596,7 +584,7 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
                       <td style={{ padding: '14px 18px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#D97706', fontWeight: 700 }}>
                           <Star size={14} fill="#D97706" color="#D97706" />
-                          <span>{vendor.rating ? Number(vendor.rating).toFixed(1) : '5.0'}</span>
+                          <span>{Number(vendor.rating || 0) > 0 ? Number(vendor.rating).toFixed(1) : 'New'}</span>
                           <span style={{ fontSize: '11px', color: '#9AA6B7', fontWeight: 500 }}>({vendor.reviewCount || 0})</span>
                         </div>
                       </td>
@@ -1047,62 +1035,6 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
                 />
               </div>
 
-              {/* KYC Verification Documents (Aadhaar & PAN) */}
-              <div
-                style={{
-                  backgroundColor: '#F8FAFC',
-                  borderRadius: '10px',
-                  border: '1px solid #E2E8F0',
-                  padding: '14px 16px',
-                  marginBottom: '18px',
-                }}
-              >
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#1E293B', marginBottom: '10px' }}>
-                  KYC Verification Documents
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
-                      Aadhaar Number
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.aadhaarNumber || ''}
-                      onChange={(e) => setFormData({ ...formData, aadhaarNumber: e.target.value })}
-                      placeholder="XXXX XXXX XXXX"
-                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '12.5px', fontFamily: 'monospace' }}
-                    />
-                    {formData.aadhaarCardUrl && (
-                      <div style={{ marginTop: '6px' }}>
-                        <a href={formData.aadhaarCardUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: '11.5px', color: '#2563EB', fontWeight: 600 }}>
-                          View Uploaded Aadhaar Card
-                        </a>
-                      </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
-                      PAN Card Number
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.panNumber || ''}
-                      onChange={(e) => setFormData({ ...formData, panNumber: e.target.value.toUpperCase() })}
-                      placeholder="ABCDE1234F"
-                      style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '12.5px', fontFamily: 'monospace', textTransform: 'uppercase' }}
-                    />
-                    {formData.panCardUrl && (
-                      <div style={{ marginTop: '6px' }}>
-                        <a href={formData.panCardUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: '11.5px', color: '#D97706', fontWeight: 600 }}>
-                          View Uploaded PAN Card
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
               {/* Service Status & Suspension Settings */}
               <div
                 style={{
@@ -1150,7 +1082,7 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
                         type="text"
                         value={formData.suspensionReason}
                         onChange={(e) => setFormData({ ...formData, suspensionReason: e.target.value })}
-                        placeholder="e.g. KYC verification review / vendor request"
+                        placeholder="e.g. Service verification review / vendor request"
                         style={{
                           width: '100%',
                           padding: '8px 10px',
@@ -1481,7 +1413,7 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
                 </label>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
                   {[
-                    'KYC Document Review',
+                    'Service Verification Review',
                     'Service Quality Review',
                     'Pricing Discrepancy',
                     'Temporary Vendor Request',

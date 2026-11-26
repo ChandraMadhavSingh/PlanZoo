@@ -1,11 +1,15 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, NotFoundException, UseGuards } from '@nestjs/common';
 import { LocationsService } from './locations.service';
+import { AuthGuard } from '../auth/auth.guard';
+import { Roles } from '../auth/auth.decorators';
 
 @Controller('locations')
 export class LocationsController {
   constructor(private readonly locationsService: LocationsService) {}
 
   @Post('cities')
+  @UseGuards(AuthGuard)
+  @Roles('vendor', 'admin')
   async ensureCity(@Body() body: { name: string; stateName?: string; stateId?: string }) {
     const data = await this.locationsService.ensureCity(body.name, body.stateName, body.stateId);
     return {
@@ -16,6 +20,8 @@ export class LocationsController {
   }
 
   @Put('cities/:id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async updateCity(@Param('id') id: string, @Body() body: any) {
     const data = await this.locationsService.updateCity(id, body);
     if (!data) return { success: false, message: 'City not found' };
@@ -27,6 +33,8 @@ export class LocationsController {
   }
 
   @Delete('cities/:id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async deleteCity(@Param('id') id: string) {
     const deleted = await this.locationsService.deleteCity(id);
     return {

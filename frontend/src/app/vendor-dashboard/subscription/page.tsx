@@ -91,12 +91,6 @@ const TIER_PLANS: TierPlanConfig[] = [
   },
 ];
 
-const DURATION_TABS: { key: DurationTab; label: string; discountBadge?: string; priceHint?: string }[] = [
-  { key: 'monthly', label: 'Monthly Plan', priceHint: 'Standard Billing' },
-  { key: '6months', label: '6 Month Plan', discountBadge: 'Save 10%', priceHint: 'Growth ₹5,399' },
-  { key: 'yearly', label: 'Yearly Plan', discountBadge: 'Save 20%', priceHint: 'Growth ₹9,599' },
-];
-
 function SubscriptionPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -119,9 +113,9 @@ function SubscriptionPageContent() {
   } | null>(null);
 
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'netbanking'>('upi');
-  const [upiId, setUpiId] = useState('vendor@okhdfcbank');
-  const [cardNumber, setCardNumber] = useState('4532 •••• •••• 8892');
-  const [cardExpiry, setCardExpiry] = useState('08/28');
+  const [upiId, setUpiId] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
   const [selectedBank, setSelectedBank] = useState('HDFC Bank');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
@@ -245,14 +239,16 @@ function SubscriptionPageContent() {
 
     if (activeDuration === '6months') {
       amount = tier.sixMonthPrice;
-      const effectivePerMonth = tier.id === 'growth' ? 899 : Math.round(tier.sixMonthPrice / 6);
+      const effectivePerMonth = Math.round(tier.sixMonthPrice / 6);
+      const disc = tier.sixMonthDiscountPercent ?? 10;
       displayPerMonth = `₹${effectivePerMonth.toLocaleString('en-IN')}`;
-      subNote = `Billed ₹${tier.sixMonthPrice.toLocaleString('en-IN')} for 6 months (Save 10%)`;
+      subNote = `Billed ₹${tier.sixMonthPrice.toLocaleString('en-IN')} for 6 months (Save ${disc}%)`;
     } else if (activeDuration === 'yearly') {
       amount = tier.yearlyPrice;
-      const effectivePerMonth = tier.id === 'growth' ? 799 : Math.round(tier.yearlyPrice / 12);
+      const effectivePerMonth = Math.round(tier.yearlyPrice / 12);
+      const disc = tier.yearlyDiscountPercent ?? 20;
       displayPerMonth = `₹${effectivePerMonth.toLocaleString('en-IN')}`;
-      subNote = `Billed ₹${tier.yearlyPrice.toLocaleString('en-IN')} annually (Save 20%)`;
+      subNote = `Billed ₹${tier.yearlyPrice.toLocaleString('en-IN')} annually (Save ${disc}%)`;
     }
 
     const durationLabel =
@@ -810,13 +806,13 @@ function SubscriptionPageContent() {
                 let totalAmount = plan.monthlyPrice;
 
                 if (activeDuration === '6months') {
-                  const effectivePerMonth = plan.id === 'growth' ? 899 : Math.round(plan.sixMonthPrice / 6);
+                  const effectivePerMonth = Math.round(plan.sixMonthPrice / 6);
                   displayPrice = `₹${effectivePerMonth.toLocaleString('en-IN')}`;
                   billingCycle = '/ month';
                   subBillingNote = `Billed ₹${plan.sixMonthPrice.toLocaleString('en-IN')} for 6 months`;
                   totalAmount = plan.sixMonthPrice;
                 } else if (activeDuration === 'yearly') {
-                  const effectivePerMonth = plan.id === 'growth' ? 799 : Math.round(plan.yearlyPrice / 12);
+                  const effectivePerMonth = Math.round(plan.yearlyPrice / 12);
                   displayPrice = `₹${effectivePerMonth.toLocaleString('en-IN')}`;
                   billingCycle = '/ month';
                   subBillingNote = `Billed ₹${plan.yearlyPrice.toLocaleString('en-IN')} annually`;

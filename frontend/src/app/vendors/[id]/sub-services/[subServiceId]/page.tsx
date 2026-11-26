@@ -160,18 +160,21 @@ export default function SubServiceScreenViewPage() {
   const activeMedia = subServiceMediaList[activeMediaIdx] || subServiceMediaList[0];
 
   const getCleanPhone = (phone?: string) => {
-    if (!phone) return '919827123456';
+    if (!phone) return '';
     const digits = phone.replace(/[^0-9]/g, '');
+    if (!digits) return '';
     if (digits.length === 10) return '91' + digits;
-    return digits || '919827123456';
+    return digits;
   };
 
   const getTelUrl = (phone?: string) => {
-    return `tel:${phone ? phone.replace(/[^0-9+]/g, '') : '+919827123456'}`;
+    const cleaned = phone ? phone.replace(/[^0-9+]/g, '') : '';
+    return cleaned ? `tel:${cleaned}` : '';
   };
 
   const getWhatsAppUrl = (vendorName?: string, phone?: string, pkgName?: string, price?: number) => {
     const num = getCleanPhone(phone);
+    if (!num) return '';
     const msg = encodeURIComponent(
       `Hi ${vendorName || 'there'}, I saw your '${pkgName || 'Sub Service'}' package (₹${Number(
         price || 0
@@ -519,30 +522,53 @@ export default function SubServiceScreenViewPage() {
 
             {/* Quick Action Button */}
             {isLoggedIn ? (
-              <a
-                href={getWhatsAppUrl(vendor.name, vendor.contactPhone, pkg.name, pkg.price)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackContactLead('whatsapp', pkg.name)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '8px 16px',
-                  backgroundColor: '#722F37',
-                  color: '#FFFFFF',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  borderRadius: '8px',
-                  textDecoration: 'none',
-                  boxShadow: '0 2px 8px rgba(114, 47, 55, 0.2)',
-                  transition: 'background-color 0.15s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#582128')}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#722F37')}
-              >
-                Instant Enquiry
-              </a>
+              getWhatsAppUrl(vendor.name, vendor.contactPhone, pkg.name, pkg.price) ? (
+                <a
+                  href={getWhatsAppUrl(vendor.name, vendor.contactPhone, pkg.name, pkg.price)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackContactLead('whatsapp', pkg.name)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 16px',
+                    backgroundColor: '#722F37',
+                    color: '#FFFFFF',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    borderRadius: '8px',
+                    textDecoration: 'none',
+                    boxShadow: '0 2px 8px rgba(114, 47, 55, 0.2)',
+                    transition: 'background-color 0.15s ease',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#582128')}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#722F37')}
+                >
+                  Instant Enquiry
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleStartChat}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 16px',
+                    backgroundColor: '#722F37',
+                    color: '#FFFFFF',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    borderRadius: '8px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 8px rgba(114, 47, 55, 0.2)',
+                  }}
+                >
+                  Instant Enquiry
+                </button>
+              )
             ) : (
               <Link
                 href={`/login?redirect=/vendors/${vendor.id}/sub-services/${encodeURIComponent(pkg.id || pkg.name)}`}
@@ -741,10 +767,10 @@ export default function SubServiceScreenViewPage() {
                   </h4>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', fontSize: '13px' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#B45309', fontWeight: 700 }}>
-                      <Star size={14} fill="#F59E0B" color="#F59E0B" /> {vendor.rating || 4.9} ({vendor.reviewCount || 100}+ reviews)
+                      <Star size={14} fill="#F59E0B" color="#F59E0B" /> {Number(vendor.rating || 0) > 0 ? Number(vendor.rating).toFixed(1) : 'New'} ({vendor.reviewCount || 0} reviews)
                     </span>
                     <span style={{ color: '#64748B', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                      <MapPin size={13} /> {vendor.location?.area || 'Raipur'}, {vendor.location?.city || 'India'}
+                      <MapPin size={13} /> {[vendor.location?.area, vendor.location?.city].filter(Boolean).join(', ') || 'Location not specified'}
                     </span>
                   </div>
                 </div>
@@ -962,73 +988,77 @@ export default function SubServiceScreenViewPage() {
               {isLoggedIn ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {/* WhatsApp Primary Button */}
-                  <a
-                    href={getWhatsAppUrl(vendor.name, vendor.contactPhone, pkg.name, pkg.price)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => trackContactLead('whatsapp', pkg.name)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '10px',
-                      width: '100%',
-                      padding: '14px',
-                      borderRadius: '14px',
-                      backgroundColor: '#25D366',
-                      color: '#FFFFFF',
-                      fontWeight: 800,
-                      fontSize: '15px',
-                      textDecoration: 'none',
-                      boxShadow: '0 4px 16px rgba(37, 211, 102, 0.35)',
-                      transition: 'all 0.2s ease',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#20BA5C')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#25D366')}
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M17.472 14.382c-.301-.15-1.78-.878-2.056-.978-.276-.1-.476-.15-.676.15-.2.301-.776.978-.952 1.179-.175.201-.351.226-.652.075-.301-.15-1.27-.468-2.42-1.493-.894-.798-1.498-1.784-1.674-2.085-.176-.301-.019-.464.132-.614.136-.135.301-.351.452-.527.15-.175.2-.301.301-.501.101-.2.05-.376-.025-.526-.075-.15-.677-1.631-.927-2.234-.244-.587-.492-.507-.676-.516-.175-.008-.376-.01-.577-.01-.201 0-.527.075-.803.376s-1.053 1.028-1.053 2.508 1.078 2.91 1.229 3.111c.15.201 2.121 3.24 5.138 4.544.718.311 1.278.497 1.715.636.721.23 1.378.197 1.897.12.578-.087 1.78-.727 2.031-1.43.251-.703.251-1.305.176-1.43-.076-.126-.276-.201-.577-.352z" />
-                      <path
-                        fillRule="evenodd"
-                        clipRule="evenodd"
-                        d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.05 21.95l4.908-1.34A9.953 9.953 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18.2a8.163 8.163 0 01-4.228-1.177l-.303-.18-2.91.795.795-2.836-.197-.314A8.164 8.164 0 1112 20.2z"
-                      />
-                    </svg>
-                    <span>Enquire &amp; Reserve via WhatsApp</span>
-                  </a>
-
-                  {/* Dual Secondary Actions: Call & Chat */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  {getWhatsAppUrl(vendor.name, vendor.contactPhone, pkg.name, pkg.price) && (
                     <a
-                      href={getTelUrl(vendor.contactPhone)}
-                      onClick={() => trackContactLead('call', pkg.name)}
+                      href={getWhatsAppUrl(vendor.name, vendor.contactPhone, pkg.name, pkg.price)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackContactLead('whatsapp', pkg.name)}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: '8px',
-                        padding: '12px',
-                        borderRadius: '12px',
-                        border: '1.5px solid #CBD5E1',
-                        backgroundColor: '#FFFFFF',
-                        color: '#0F172A',
-                        fontWeight: 700,
-                        fontSize: '13.5px',
+                        gap: '10px',
+                        width: '100%',
+                        padding: '14px',
+                        borderRadius: '14px',
+                        backgroundColor: '#25D366',
+                        color: '#FFFFFF',
+                        fontWeight: 800,
+                        fontSize: '15px',
                         textDecoration: 'none',
-                        transition: 'all 0.15s ease',
+                        boxShadow: '0 4px 16px rgba(37, 211, 102, 0.35)',
+                        transition: 'all 0.2s ease',
                       }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = '#94A3B8';
-                        e.currentTarget.style.backgroundColor = '#F8FAFC';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = '#CBD5E1';
-                        e.currentTarget.style.backgroundColor = '#FFFFFF';
-                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#20BA5C')}
+                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#25D366')}
                     >
-                      <Phone size={15} color="#2563EB" />
-                      <span>Call Vendor</span>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M17.472 14.382c-.301-.15-1.78-.878-2.056-.978-.276-.1-.476-.15-.676.15-.2.301-.776.978-.952 1.179-.175.201-.351.226-.652.075-.301-.15-1.27-.468-2.42-1.493-.894-.798-1.498-1.784-1.674-2.085-.176-.301-.019-.464.132-.614.136-.135.301-.351.452-.527.15-.175.2-.301.301-.501.101-.2.05-.376-.025-.526-.075-.15-.677-1.631-.927-2.234-.244-.587-.492-.507-.676-.516-.175-.008-.376-.01-.577-.01-.201 0-.527.075-.803.376s-1.053 1.028-1.053 2.508 1.078 2.91 1.229 3.111c.15.201 2.121 3.24 5.138 4.544.718.311 1.278.497 1.715.636.721.23 1.378.197 1.897.12.578-.087 1.78-.727 2.031-1.43.251-.703.251-1.305.176-1.43-.076-.126-.276-.201-.577-.352z" />
+                        <path
+                          fillRule="evenodd"
+                          clipRule="evenodd"
+                          d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.05 21.95l4.908-1.34A9.953 9.953 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18.2a8.163 8.163 0 01-4.228-1.177l-.303-.18-2.91.795.795-2.836-.197-.314A8.164 8.164 0 1112 20.2z"
+                        />
+                      </svg>
+                      <span>Enquire &amp; Reserve via WhatsApp</span>
                     </a>
+                  )}
+
+                  {/* Dual Secondary Actions: Call & Chat */}
+                  <div style={{ display: 'grid', gridTemplateColumns: getTelUrl(vendor.contactPhone) ? '1fr 1fr' : '1fr', gap: '10px' }}>
+                    {getTelUrl(vendor.contactPhone) && (
+                      <a
+                        href={getTelUrl(vendor.contactPhone)}
+                        onClick={() => trackContactLead('call', pkg.name)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '8px',
+                          padding: '12px',
+                          borderRadius: '12px',
+                          border: '1.5px solid #CBD5E1',
+                          backgroundColor: '#FFFFFF',
+                          color: '#0F172A',
+                          fontWeight: 700,
+                          fontSize: '13.5px',
+                          textDecoration: 'none',
+                          transition: 'all 0.15s ease',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.borderColor = '#94A3B8';
+                          e.currentTarget.style.backgroundColor = '#F8FAFC';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.borderColor = '#CBD5E1';
+                          e.currentTarget.style.backgroundColor = '#FFFFFF';
+                        }}
+                      >
+                        <Phone size={15} color="#2563EB" />
+                        <span>Call Vendor</span>
+                      </a>
+                    )}
 
                     <button
                       type="button"

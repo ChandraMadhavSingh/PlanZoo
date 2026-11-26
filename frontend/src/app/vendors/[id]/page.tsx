@@ -150,7 +150,7 @@ export default function VendorDetailsPage() {
                   visitorId: activeUser.id,
                   visitorName: activeUser.name || 'Registered Customer',
                   pageUrl: `/vendors/${v.id}`,
-                  city: v.location?.city || 'Bhilai',
+                  city: v.location?.city || '',
                   referrer: typeof document !== 'undefined' && document.referrer ? 'Direct / External' : 'Customer Portal Search',
                   device: window.innerWidth < 768 ? 'Mobile' : 'Desktop',
                 });
@@ -176,7 +176,7 @@ export default function VendorDetailsPage() {
       } catch {}
     }
     const custId = activeUser?.id || '';
-    const custName = activeUser?.name?.trim() || (activeUser?.email ? activeUser.email.split('@')[0] : 'Sudhanshu');
+    const custName = activeUser?.name?.trim() || (activeUser?.email ? activeUser.email.split('@')[0] : 'Customer');
     const custPhone = activeUser?.phone || '';
     const custEmail = activeUser?.email || '';
 
@@ -203,7 +203,7 @@ export default function VendorDetailsPage() {
     }
 
     const custId = activeUser?.id || '';
-    const custName = activeUser?.name?.trim() || (activeUser?.email ? activeUser.email.split('@')[0] : 'Sudhanshu');
+    const custName = activeUser?.name?.trim() || (activeUser?.email ? activeUser.email.split('@')[0] : 'Customer');
     const custPhone = activeUser?.phone || '';
     const custEmail = activeUser?.email || '';
     const custAvatar = activeUser?.avatar || '';
@@ -230,18 +230,21 @@ export default function VendorDetailsPage() {
   };
 
   const getCleanPhone = (phone?: string) => {
-    if (!phone) return '919827123456';
+    if (!phone) return '';
     const digits = phone.replace(/[^0-9]/g, '');
+    if (!digits) return '';
     if (digits.length === 10) return '91' + digits;
-    return digits || '919827123456';
+    return digits;
   };
 
   const getTelUrl = (phone?: string) => {
-    return `tel:${phone ? phone.replace(/[^0-9+]/g, '') : '+919827123456'}`;
+    const cleaned = phone ? phone.replace(/[^0-9+]/g, '') : '';
+    return cleaned ? `tel:${cleaned}` : '';
   };
 
   const getWhatsAppUrl = (vendorName?: string, phone?: string, subServiceName?: string, price?: number) => {
     const num = getCleanPhone(phone);
+    if (!num) return '';
     const text = subServiceName
       ? `Hi ${vendorName || 'there'}, I found your '${subServiceName}' sub service (₹${Number(price || 0).toLocaleString()}) on PlanZoo and would like to inquire about availability and details.`
       : `Hi ${vendorName || 'there'}, I found your portfolio on PlanZoo and would like to inquire about your services.`;
@@ -350,14 +353,16 @@ export default function VendorDetailsPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', fontSize: '14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 700 }}>
               <Star size={16} fill="#F59E0B" color="#F59E0B" />
-              <span>{Number(vendor.rating || 5).toFixed(1)}</span>
+              <span>{Number(vendor.rating || 0) > 0 ? Number(vendor.rating).toFixed(1) : 'New'}</span>
               <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({vendor.reviewCount || 0} customer reviews)</span>
             </div>
             <span>•</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary)', flexWrap: 'wrap' }}>
               <MapPin size={15} color="#6B7280" />
-              <span>{vendor.location?.area || 'Central'}, {vendor.location?.city || 'India'}</span>
-              <span style={{ color: 'var(--text-muted)' }}>({vendor.location?.distance || '1.5 km'})</span>
+              <span>{[vendor.location?.area, vendor.location?.city].filter(Boolean).join(', ') || 'Location not specified'}</span>
+              {vendor.location?.distance && (
+                <span style={{ color: 'var(--text-muted)' }}>({vendor.location.distance})</span>
+              )}
               <a
                 href="#vendor-map-section"
                 style={{
@@ -798,40 +803,43 @@ export default function VendorDetailsPage() {
                       <MessageSquare size={18} /> Chat Directly with Vendor
                     </button>
 
-                    <a
-                      href={getWhatsAppUrl(vendor.name, vendor.contactPhone)}
-                      onClick={() => trackContactLead('whatsapp', 'Profile WhatsApp Inquiry')}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '9px',
-                        width: '100%',
-                        padding: '13px',
-                        borderRadius: 'var(--radius-pill)',
-                        backgroundColor: '#25D366',
-                        color: '#FFFFFF',
-                        fontWeight: 700,
-                        fontSize: '14.5px',
-                        textDecoration: 'none',
-                        boxShadow: '0 4px 14px rgba(37, 211, 102, 0.32)',
-                        transition: 'all 0.2s ease',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#20BA5C')}
-                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#25D366')}
-                    >
-                      <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M17.472 14.382c-.301-.15-1.78-.878-2.056-.978-.276-.1-.476-.15-.676.15-.2.301-.776.978-.952 1.179-.175.201-.351.226-.652.075-.301-.15-1.27-.468-2.42-1.493-.894-.798-1.498-1.784-1.674-2.085-.176-.301-.019-.464.132-.614.136-.135.301-.351.452-.527.15-.175.2-.301.301-.501.101-.2.05-.376-.025-.526-.075-.15-.677-1.631-.927-2.234-.244-.587-.492-.507-.676-.516-.175-.008-.376-.01-.577-.01-.201 0-.527.075-.803.376s-1.053 1.028-1.053 2.508 1.078 2.91 1.229 3.111c.15.201 2.121 3.24 5.138 4.544.718.311 1.278.497 1.715.636.721.23 1.378.197 1.897.12.578-.087 1.78-.727 2.031-1.43.251-.703.251-1.305.176-1.43-.076-.126-.276-.201-.577-.352z" />
-                        <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.05 21.95l4.908-1.34A9.953 9.953 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18.2a8.163 8.163 0 01-4.228-1.177l-.303-.18-2.91.795.795-2.836-.197-.314A8.164 8.164 0 1112 20.2z" />
-                      </svg>
-                      <span>Chat on WhatsApp</span>
-                    </a>
+                    {getWhatsAppUrl(vendor.name, vendor.contactPhone) && (
+                      <a
+                        href={getWhatsAppUrl(vendor.name, vendor.contactPhone)}
+                        onClick={() => trackContactLead('whatsapp', 'Profile WhatsApp Inquiry')}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '9px',
+                          width: '100%',
+                          padding: '13px',
+                          borderRadius: 'var(--radius-pill)',
+                          backgroundColor: '#25D366',
+                          color: '#FFFFFF',
+                          fontWeight: 700,
+                          fontSize: '14.5px',
+                          textDecoration: 'none',
+                          boxShadow: '0 4px 14px rgba(37, 211, 102, 0.32)',
+                          transition: 'all 0.2s ease',
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#20BA5C')}
+                        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#25D366')}
+                      >
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M17.472 14.382c-.301-.15-1.78-.878-2.056-.978-.276-.1-.476-.15-.676.15-.2.301-.776.978-.952 1.179-.175.201-.351.226-.652.075-.301-.15-1.27-.468-2.42-1.493-.894-.798-1.498-1.784-1.674-2.085-.176-.301-.019-.464.132-.614.136-.135.301-.351.452-.527.15-.175.2-.301.301-.501.101-.2.05-.376-.025-.526-.075-.15-.677-1.631-.927-2.234-.244-.587-.492-.507-.676-.516-.175-.008-.376-.01-.577-.01-.201 0-.527.075-.803.376s-1.053 1.028-1.053 2.508 1.078 2.91 1.229 3.111c.15.201 2.121 3.24 5.138 4.544.718.311 1.278.497 1.715.636.721.23 1.378.197 1.897.12.578-.087 1.78-.727 2.031-1.43.251-.703.251-1.305.176-1.43-.076-.126-.276-.201-.577-.352z" />
+                          <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.05 21.95l4.908-1.34A9.953 9.953 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18.2a8.163 8.163 0 01-4.228-1.177l-.303-.18-2.91.795.795-2.836-.197-.314A8.164 8.164 0 1112 20.2z" />
+                        </svg>
+                        <span>Chat on WhatsApp</span>
+                      </a>
+                    )}
 
-                    <a
-                      href={getTelUrl(vendor.contactPhone)}
-                      onClick={() => trackContactLead('call', 'Profile Direct Phone Call')}
+                    {getTelUrl(vendor.contactPhone) && (
+                      <a
+                        href={getTelUrl(vendor.contactPhone)}
+                        onClick={() => trackContactLead('call', 'Profile Direct Phone Call')}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -861,6 +869,31 @@ export default function VendorDetailsPage() {
                       <Phone size={16} color="#2563EB" />
                       <span>Call Vendor</span>
                     </a>
+                    )}
+
+                    {!isLoggedIn && !vendor.contactPhone && (
+                      <Link
+                        href={`/login?redirect=/vendors/${vendor.id}`}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '8px',
+                          width: '100%',
+                          padding: '12px',
+                          borderRadius: 'var(--radius-pill)',
+                          border: '1.5px dashed #CBD5E1',
+                          backgroundColor: '#F8FAFC',
+                          color: '#334155',
+                          fontWeight: 700,
+                          fontSize: '13.5px',
+                          textDecoration: 'none',
+                        }}
+                      >
+                        <Lock size={15} color="#64748B" />
+                        <span>Sign in to Call or WhatsApp</span>
+                      </Link>
+                    )}
                   </div>
 
                   {/* Direct Availability Notice */}
@@ -1144,31 +1177,56 @@ export default function VendorDetailsPage() {
 
                         {/* Enquiry Button */}
                         {isLoggedIn ? (
-                          <a
-                            href={getWhatsAppUrl(vendor.name, vendor.contactPhone, pkg.name, pkg.price)}
-                            onClick={() => trackContactLead('whatsapp', pkg.name)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                              padding: '7px 18px',
-                              backgroundColor: '#722F37',
-                              color: '#FFFFFF',
-                              fontSize: '13px',
-                              fontWeight: 700,
-                              borderRadius: '8px',
-                              textDecoration: 'none',
-                              boxShadow: '0 2px 8px rgba(114, 47, 55, 0.15)',
-                              transition: 'background-color 0.2s ease',
-                              flexShrink: 0,
-                            }}
-                            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#582128')}
-                            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#722F37')}
-                          >
-                            Enquiry
-                          </a>
+                          getWhatsAppUrl(vendor.name, vendor.contactPhone, pkg.name, pkg.price) ? (
+                            <a
+                              href={getWhatsAppUrl(vendor.name, vendor.contactPhone, pkg.name, pkg.price)}
+                              onClick={() => trackContactLead('whatsapp', pkg.name)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '7px 18px',
+                                backgroundColor: '#722F37',
+                                color: '#FFFFFF',
+                                fontSize: '13px',
+                                fontWeight: 700,
+                                borderRadius: '8px',
+                                textDecoration: 'none',
+                                boxShadow: '0 2px 8px rgba(114, 47, 55, 0.15)',
+                                transition: 'background-color 0.2s ease',
+                                flexShrink: 0,
+                              }}
+                              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#582128')}
+                              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#722F37')}
+                            >
+                              Enquiry
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={handleStartChat}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '7px 18px',
+                                backgroundColor: '#722F37',
+                                color: '#FFFFFF',
+                                fontSize: '13px',
+                                fontWeight: 700,
+                                borderRadius: '8px',
+                                border: 'none',
+                                cursor: 'pointer',
+                                boxShadow: '0 2px 8px rgba(114, 47, 55, 0.15)',
+                                transition: 'background-color 0.2s ease',
+                                flexShrink: 0,
+                              }}
+                            >
+                              Enquiry
+                            </button>
+                          )
                         ) : (
                           <Link
                             href={`/login?redirect=/vendors/${vendor.id}`}
@@ -1276,7 +1334,9 @@ export default function VendorDetailsPage() {
                 <h2 style={{ fontSize: '24px', fontWeight: 800, margin: 0 }}>Verified Customer Reviews</h2>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px' }}>
                   <Star size={18} fill="#F59E0B" color="#F59E0B" />
-                  <span style={{ fontSize: '18px', fontWeight: 800 }}>{Number(vendor.rating || 5).toFixed(1)}</span>
+                  <span style={{ fontSize: '18px', fontWeight: 800 }}>
+                    {Number(vendor.rating || 0) > 0 ? Number(vendor.rating).toFixed(1) : 'New'}
+                  </span>
                   <span style={{ color: 'var(--text-muted)', fontSize: '14px' }}>based on {vendor.reviewCount || 0} celebrations</span>
                 </div>
               </div>
@@ -1290,36 +1350,45 @@ export default function VendorDetailsPage() {
               </Link>
             </div>
 
-            {/* Dimensional Rating Bars */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '16px',
-                padding: '20px 24px',
-                borderRadius: 'var(--radius-lg)',
-                backgroundColor: 'var(--bg-subtle)',
-                marginBottom: '28px',
-              }}
-            >
-              {[
-                { name: 'Quality of Service', score: '5.0' },
-                { name: 'Communication', score: '4.9' },
-                { name: 'Value for Money', score: '4.8' },
-                { name: 'Punctuality', score: '5.0' },
-                { name: 'Professionalism', score: '4.9' },
-              ].map((dim, i) => (
-                <div key={i}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-                    <span>{dim.name}</span>
-                    <span>{dim.score}</span>
-                  </div>
-                  <div style={{ height: '6px', borderRadius: '3px', backgroundColor: '#E5E7EB', overflow: 'hidden' }}>
-                    <div style={{ width: '96%', height: '100%', backgroundColor: 'var(--brand-primary)', borderRadius: '3px' }} />
-                  </div>
-                </div>
-              ))}
-            </div>
+            {/* Dimensional Rating Bars (computed dynamically from submitted reviews) */}
+            {reviews.length > 0 && (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: '16px',
+                  padding: '20px 24px',
+                  borderRadius: 'var(--radius-lg)',
+                  backgroundColor: 'var(--bg-subtle)',
+                  marginBottom: '28px',
+                }}
+              >
+                {[
+                  { name: 'Quality of Service', key: 'quality' as const },
+                  { name: 'Communication', key: 'communication' as const },
+                  { name: 'Value for Money', key: 'value' as const },
+                  { name: 'Punctuality', key: 'punctuality' as const },
+                  { name: 'Professionalism', key: 'professionalism' as const },
+                ].map((dim, i) => {
+                  const vals = reviews
+                    .map((r) => Number(r.ratings?.[dim.key] ?? r.rating ?? 0))
+                    .filter((v) => v > 0);
+                  const avg = vals.length > 0 ? vals.reduce((sum, v) => sum + v, 0) / vals.length : 0;
+                  const pct = Math.min(100, Math.max(0, (avg / 5) * 100));
+                  return (
+                    <div key={i}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
+                        <span>{dim.name}</span>
+                        <span>{avg > 0 ? avg.toFixed(1) : '0.0'}</span>
+                      </div>
+                      <div style={{ height: '6px', borderRadius: '3px', backgroundColor: '#E5E7EB', overflow: 'hidden' }}>
+                        <div style={{ width: `${pct}%`, height: '100%', backgroundColor: 'var(--brand-primary)', borderRadius: '3px' }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Individual Review Cards */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -1350,7 +1419,12 @@ export default function VendorDetailsPage() {
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
                       {[...Array(5)].map((_, i) => (
-                        <Star key={i} size={14} fill="#F59E0B" color="#F59E0B" />
+                        <Star
+                          key={i}
+                          size={14}
+                          fill={i < Math.round(Number(rev.rating || 0)) ? '#F59E0B' : 'none'}
+                          color={i < Math.round(Number(rev.rating || 0)) ? '#F59E0B' : '#CBD5E1'}
+                        />
                       ))}
                     </div>
                   </div>

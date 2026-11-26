@@ -44,6 +44,7 @@ export interface Vendor {
   id: string;
   name: string;
   businessOwner?: string;
+  ownerUserId?: string;
   category: string;
   subcategory: string;
   coverImage: string;
@@ -88,12 +89,7 @@ export interface Vendor {
   availability: string[];
   contactEmail: string;
   contactPhone: string;
-  aadhaarNumber?: string;
-  aadhaarCardUrl?: string;
-  panNumber?: string;
-  panCardUrl?: string;
   verificationStatus?: string;
-  documentsSubmittedAt?: string;
   serviceStatus?: 'active' | 'suspended';
   isSuspended?: boolean;
   suspensionReason?: string;
@@ -160,6 +156,7 @@ export interface PaymentTransaction {
 export interface Review {
   id: string;
   vendorId: string;
+  userId?: string;
   customerName: string;
   customerAvatar: string;
   rating: number;

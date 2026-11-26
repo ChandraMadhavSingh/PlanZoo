@@ -26,7 +26,8 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { UserProfile } from '@/lib/types';
+import { City, UserProfile } from '@/lib/types';
+import SearchableCitySelect from '@/components/SearchableCitySelect';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -38,9 +39,12 @@ export default function SettingsPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [city, setCity] = useState('Mumbai');
+  const [city, setCity] = useState('');
+  const [dbCities, setDbCities] = useState<City[]>([]);
   const [address, setAddress] = useState('');
   const [budgetTier, setBudgetTier] = useState('Grand / Premium (₹5 - ₹15 Lakhs)');
+  const [existingEventTypes, setExistingEventTypes] = useState<string[]>([]);
+  const [existingPreferredCities, setExistingPreferredCities] = useState<string[]>([]);
 
   // Notification states
   const [emailNotifs, setEmailNotifs] = useState(true);
@@ -81,12 +85,16 @@ export default function SettingsPage() {
       }
     }
 
+    api.getCitiesList().then((list) => {
+      if (Array.isArray(list)) setDbCities(list);
+    }).catch(() => {});
+
     if (vendorData) {
       setName(vendorData.name || '');
       setEmail(vendorData.email || '');
       setPhone(vendorData.phone || '');
       setAddress(vendorData.address || vendorData.preferences?.businessName || '');
-      setCity(vendorData.city || 'Mumbai');
+      setCity(vendorData.city || '');
     } else if (user?.id) {
       api.getUserProfile(user.id).then((data) => {
         if (data) {
@@ -94,9 +102,12 @@ export default function SettingsPage() {
           setEmail(data.email || '');
           setPhone(data.phone || '');
           setAddress(data.address || '');
-          setCity(data.city || 'Mumbai');
+          setCity(data.city || '');
           if (data.preferences) {
             setBudgetTier(data.preferences.budgetTier || 'Grand / Premium (₹5 - ₹15 Lakhs)');
+            setExistingEventTypes(Array.isArray(data.preferences.eventTypes) ? data.preferences.eventTypes : []);
+            setExistingPreferredCities(Array.isArray(data.preferences.preferredCities) ? data.preferences.preferredCities : []);
+            setTwoFactorAuth(Boolean((data.preferences as any).twoFactorAuth));
             if (data.preferences.notifications) {
               setEmailNotifs(data.preferences.notifications.email);
               setWaNotifs(data.preferences.notifications.whatsapp);
@@ -106,27 +117,42 @@ export default function SettingsPage() {
         }
       });
     } else {
-      // Default placeholder data for guests
-      setName('Guest Host');
-      setEmail('guest@planzoo.in');
-      setPhone('+91 98765 43210');
-      setCity('Mumbai');
-      setAddress('Bandra West, Mumbai');
+      setName('');
+      setEmail('');
+      setPhone('');
+      setCity('');
+      setAddress('');
     }
   }, [user]);
 
-  const handleSaveSettings = async (e?: React.FormEvent) => {
+  const handleSaveSettings = async (e?: React.FormEvent, overrideTwoFactor?: boolean) => {
     if (e) e.preventDefault();
     setSaving(true);
     setSavedSuccess(false);
+    const nextTwoFactor = overrideTwoFactor !== undefined ? overrideTwoFactor : twoFactorAuth;
 
     try {
+      const updatedPreferredCities = city
+        ? Array.from(new Set([city, ...existingPreferredCities.filter(Boolean)]))
+        : existingPreferredCities;
+      const mergedPrefs: any = {
+        budgetTier,
+        eventTypes: existingEventTypes,
+        preferredCities: updatedPreferredCities,
+        twoFactorAuth: nextTwoFactor,
+        notifications: {
+          email: emailNotifs,
+          whatsapp: waNotifs,
+          sms: smsNotifs,
+        },
+      };
+
       if (typeof window !== 'undefined') {
         const storedVendor = localStorage.getItem('planzoo_vendor_user');
         if (storedVendor) {
           try {
             const v = JSON.parse(storedVendor);
-            const updated = { ...v, name, email, phone, address, city };
+            const updated = { ...v, name, email, phone, address, city, preferences: mergedPrefs };
             localStorage.setItem('planzoo_vendor_user', JSON.stringify(updated));
           } catch {}
         }
@@ -140,16 +166,7 @@ export default function SettingsPage() {
             phone,
             address,
             city,
-            preferences: {
-              budgetTier,
-              eventTypes: ['Wedding', 'Cocktail / Sangeet', 'Birthday'],
-              preferredCities: [city, 'Goa', 'Delhi NCR'],
-              notifications: {
-                email: emailNotifs,
-                whatsapp: waNotifs,
-                sms: smsNotifs,
-              },
-            },
+            preferences: mergedPrefs,
           },
           user.id
         );
@@ -161,9 +178,13 @@ export default function SettingsPage() {
     }
   };
 
-  const handlePasswordChange = (e: React.FormEvent) => {
+  const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError('');
+    if (!currentPassword.trim()) {
+      setPasswordError('Please enter your current password.');
+      return;
+    }
     if (newPassword.length < 6) {
       setPasswordError('New password must be at least 6 characters long.');
       return;
@@ -172,15 +193,23 @@ export default function SettingsPage() {
       setPasswordError('Passwords do not match.');
       return;
     }
+    if (!user?.id) {
+      setPasswordError('Please sign in to update your password.');
+      return;
+    }
     setSaving(true);
-    setTimeout(() => {
-      setSaving(false);
+    try {
+      await api.updateUserProfile({ currentPassword, password: newPassword }, user.id);
       setSavedSuccess(true);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setTimeout(() => setSavedSuccess(false), 3500);
-    }, 600);
+    } catch (err: any) {
+      setPasswordError(err?.message || 'Failed to update password.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -371,28 +400,12 @@ export default function SettingsPage() {
                       <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
                         Primary City
                       </label>
-                      <select
+                      <SearchableCitySelect
                         value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '10px 14px',
-                          borderRadius: '8px',
-                          border: '1px solid #CBD5E1',
-                          fontSize: '14px',
-                          outline: 'none',
-                          backgroundColor: '#FFF',
-                        }}
-                      >
-                        <option value="Mumbai">Mumbai</option>
-                        <option value="Delhi NCR">Delhi NCR</option>
-                        <option value="Bangalore">Bangalore</option>
-                        <option value="Goa">Goa</option>
-                        <option value="Udaipur">Udaipur</option>
-                        <option value="Jaipur">Jaipur</option>
-                        <option value="Hyderabad">Hyderabad</option>
-                        <option value="Kolkata">Kolkata</option>
-                      </select>
+                        onChange={(val) => setCity(val)}
+                        dbCities={dbCities}
+                        placeholder="Select or type city..."
+                      />
                     </div>
                   </div>
 
@@ -706,7 +719,11 @@ export default function SettingsPage() {
                       <input
                         type="checkbox"
                         checked={twoFactorAuth}
-                        onChange={() => setTwoFactorAuth(!twoFactorAuth)}
+                        onChange={() => {
+                          const next = !twoFactorAuth;
+                          setTwoFactorAuth(next);
+                          handleSaveSettings(undefined, next);
+                        }}
                         style={{ opacity: 0, width: 0, height: 0 }}
                       />
                       <span

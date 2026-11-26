@@ -1,11 +1,15 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, Req, UseGuards, ForbiddenException } from '@nestjs/common';
 import { UsersService } from './users.service';
+import { AuthGuard, OptionalAuthGuard } from '../auth/auth.guard';
+import { Roles, AuthenticatedUser } from '../auth/auth.decorators';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async getAllUsers() {
     const data = await this.usersService.findAllUsers();
     return {
@@ -16,6 +20,8 @@ export class UsersController {
   }
 
   @Post()
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async createUser(@Body() body: any) {
     const data = await this.usersService.createUser(body);
     return {
@@ -26,6 +32,8 @@ export class UsersController {
   }
 
   @Get('customers')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async getCustomers() {
     const data = await this.usersService.findAllCustomers();
     return {
@@ -35,6 +43,8 @@ export class UsersController {
   }
 
   @Get('vendors')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async getVendors() {
     const data = await this.usersService.findAllVendors();
     return {
@@ -74,9 +84,12 @@ export class UsersController {
   }
 
   @Post('logout')
-  async logout(@Body() body: { id?: string; portal?: 'customer' | 'vendor' }) {
-    if (body?.id) {
-      await this.usersService.logoutPortal(body.id, body.portal);
+  @UseGuards(OptionalAuthGuard)
+  async logout(@Req() req: any, @Body() body: { id?: string; portal?: 'customer' | 'vendor' }) {
+    const actor = req?.user as AuthenticatedUser | undefined;
+    if (actor && (!body?.id || body.id === actor.id || actor.role === 'admin')) {
+      const targetId = body?.id && actor.role === 'admin' ? body.id : actor.id;
+      await this.usersService.logoutPortal(targetId, body?.portal);
     }
     return {
       success: true,
@@ -85,25 +98,23 @@ export class UsersController {
   }
 
   @Post('register')
-  async register(@Body() body: { name: string; email: string; password?: string; phone?: string; city?: string }) {
+  async register(@Body() body: { name: string; email: string; password?: string; phone?: string; city?: string; role?: string; businessName?: string; category?: string }) {
     const res = await this.usersService.register(body);
     return {
       success: true,
-      message: 'Customer account created successfully in MySQL database',
+      message: 'Account created successfully in MySQL database',
       data: res.user,
       token: res.token,
     };
   }
 
   @Get('profile/:id?')
-  async getProfile(@Param('id') id?: string, @Query('id') queryId?: string) {
-    const targetId = id || queryId;
-    if (!targetId) {
-      return {
-        success: false,
-        data: null,
-        message: 'User ID is required',
-      };
+  @UseGuards(AuthGuard)
+  async getProfile(@Req() req: any, @Param('id') id?: string, @Query('id') queryId?: string) {
+    const actor = req.user as AuthenticatedUser;
+    const targetId = id || queryId || actor.id;
+    if (targetId !== actor.id && actor.role !== 'admin') {
+      throw new ForbiddenException('You can only access your own profile.');
     }
     const data = await this.usersService.getProfile(targetId);
     if (!data) {
@@ -120,12 +131,14 @@ export class UsersController {
   }
 
   @Put('profile/:id?')
-  async updateProfile(@Body() body: any, @Param('id') id?: string, @Query('id') queryId?: string) {
-    const targetId = id || queryId;
-    if (!targetId) {
-      return { success: false, message: 'User ID is required' };
+  @UseGuards(AuthGuard)
+  async updateProfile(@Req() req: any, @Body() body: any, @Param('id') id?: string, @Query('id') queryId?: string) {
+    const actor = req.user as AuthenticatedUser;
+    const targetId = id || queryId || actor.id;
+    if (targetId !== actor.id && actor.role !== 'admin') {
+      throw new ForbiddenException('You can only update your own profile.');
     }
-    const updated = await this.usersService.updateProfile(body, targetId);
+    const updated = await this.usersService.updateProfile(body, targetId, actor);
     return {
       success: true,
       message: 'Profile updated and saved in MySQL database',
@@ -134,12 +147,14 @@ export class UsersController {
   }
 
   @Delete('profile/:id?/avatar')
-  async deleteAvatar(@Param('id') id?: string, @Query('id') queryId?: string) {
-    const targetId = id || queryId;
-    if (!targetId) {
-      return { success: false, message: 'User ID is required' };
+  @UseGuards(AuthGuard)
+  async deleteAvatar(@Req() req: any, @Param('id') id?: string, @Query('id') queryId?: string) {
+    const actor = req.user as AuthenticatedUser;
+    const targetId = id || queryId || actor.id;
+    if (targetId !== actor.id && actor.role !== 'admin') {
+      throw new ForbiddenException('You can only modify your own avatar.');
     }
-    const updated = await this.usersService.updateProfile({ avatar: '' }, targetId);
+    const updated = await this.usersService.updateProfile({ avatar: '' }, targetId, actor);
     return {
       success: true,
       message: 'Profile photo deleted successfully',
@@ -148,6 +163,8 @@ export class UsersController {
   }
 
   @Put(':id/suspend')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async suspendUser(
     @Param('id') id: string,
     @Body() body: { suspend: boolean; reason?: string }
@@ -167,8 +184,13 @@ export class UsersController {
   }
 
   @Put(':id')
-  async updateUser(@Param('id') id: string, @Body() body: any) {
-    const updated = await this.usersService.updateProfile(body, id);
+  @UseGuards(AuthGuard)
+  async updateUser(@Req() req: any, @Param('id') id: string, @Body() body: any) {
+    const actor = req.user as AuthenticatedUser;
+    if (id !== actor.id && actor.role !== 'admin') {
+      throw new ForbiddenException('You can only update your own account.');
+    }
+    const updated = await this.usersService.updateProfile(body, id, actor);
     return {
       success: true,
       message: 'User updated successfully in database',
@@ -177,6 +199,8 @@ export class UsersController {
   }
 
   @Delete(':id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async deleteUser(@Param('id') id: string) {
     const deleted = await this.usersService.deleteUser(id);
     return {

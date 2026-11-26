@@ -494,7 +494,7 @@ export default function UsersTab({ onBack, showToast }: UsersTabProps) {
                       </td>
 
                       <td style={{ padding: '14px 18px', color: '#4A5565' }}>
-                        <div style={{ fontWeight: 600 }}>{u.city || 'Mumbai'}</div>
+                        <div style={{ fontWeight: 600 }}>{u.city || '—'}</div>
                         <div style={{ fontSize: '11.5px', color: '#9AA6B7' }}>{u.address || '—'}</div>
                       </td>
 

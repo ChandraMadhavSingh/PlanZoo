@@ -27,7 +27,7 @@ export class NotificationsService {
     };
   }
 
-  async findAll(params: NotificationQueryParams | string = ''): Promise<NotificationItem[]> {
+  private parseScope(params: NotificationQueryParams | string = ''): { ids: string[]; role: string } {
     let ids: string[] = [];
     let role = '';
 
@@ -39,36 +39,71 @@ export class NotificationsService {
       } else if (params.userId) {
         ids = [params.userId];
       }
-      role = params.role || '';
+      role = (params.role || '').toLowerCase().trim();
     }
 
-    let sql = 'SELECT * FROM `notifications` WHERE ';
-    const queryParams: any[] = [];
+    return { ids, role };
+  }
+
+  private normalizeBroadcastUserId(userId: string): string {
+    if (userId === 'all_vendors') return 'all-vendors';
+    if (userId === 'all_customers') return 'all-customers';
+    if (userId === 'all_admins') return 'all-admins';
+    return userId;
+  }
+
+  private buildScopeWhereClause(params: NotificationQueryParams | string = ''): { clause: string; values: any[] } {
+    const { ids, role } = this.parseScope(params);
+    const values: any[] = [];
 
     if (ids.includes('admin') || role === 'admin') {
-      sql += "(`user_id` = 'admin' OR `target_role` = 'admin' OR `user_id` = 'all-admins' OR `user_id` = 'all')";
-    } else if (role === 'vendor' || (role !== 'customer' && ids.some((id) => id.startsWith('ven-')))) {
-      if (ids.length > 0) {
-        const placeholders = ids.map(() => '?').join(',');
-        sql += `(\`user_id\` IN (${placeholders}) OR (\`target_role\` = 'vendor' AND \`user_id\` = 'all-vendors') OR \`user_id\` = 'all')`;
-        queryParams.push(...ids);
-      } else {
-        sql += `((\`target_role\` = 'vendor' AND \`user_id\` = 'all-vendors') OR \`user_id\` = 'all')`;
-      }
-    } else {
-      if (ids.length > 0) {
-        const placeholders = ids.map(() => '?').join(',');
-        sql += `((\`user_id\` IN (${placeholders}) OR \`user_id\` = 'all' OR (\`target_role\` = 'customer' AND \`user_id\` = 'all') OR \`target_role\` = 'all') AND (\`target_role\` IS NULL OR (\`target_role\` != 'admin' AND \`target_role\` != 'vendor')) AND \`user_id\` != 'admin' AND \`user_id\` != 'all-vendors')`;
-        queryParams.push(...ids);
-      } else {
-        sql += `((\`user_id\` = 'all' OR \`target_role\` = 'all') AND (\`target_role\` IS NULL OR (\`target_role\` != 'admin' AND \`target_role\` != 'vendor')) AND \`user_id\` != 'admin' AND \`user_id\` != 'all-vendors')`;
-      }
+      return {
+        clause: "(`user_id` = 'admin' OR `target_role` = 'admin' OR `user_id` = 'all-admins' OR `user_id` = 'all')",
+        values,
+      };
     }
 
-    sql += ' ORDER BY `created_at` DESC LIMIT 100';
+    if (role === 'vendor' || (role !== 'customer' && ids.some((id) => id.startsWith('ven-')))) {
+      const globalBroadcast =
+        "((`user_id` = 'all' OR `target_role` = 'all') AND (`target_role` IS NULL OR `target_role` NOT IN ('admin', 'customer')) AND `user_id` NOT IN ('admin', 'all-admins', 'all-customers', 'all_customers'))";
+      const vendorBroadcast =
+        "((`target_role` = 'vendor' AND `user_id` IN ('all-vendors', 'all_vendors', 'all')) OR `user_id` IN ('all-vendors', 'all_vendors'))";
 
-    const rows = await this.db.query(sql, queryParams);
+      if (ids.length > 0) {
+        const placeholders = ids.map(() => '?').join(',');
+        values.push(...ids);
+        const directUser = `(\`user_id\` IN (${placeholders}) AND (\`target_role\` IS NULL OR \`target_role\` NOT IN ('admin', 'customer')))`;
+        return { clause: `(${directUser} OR ${vendorBroadcast} OR ${globalBroadcast})`, values };
+      }
+      return { clause: `(${vendorBroadcast} OR ${globalBroadcast})`, values };
+    }
+
+    // Customer portal (logged-in or guest)
+    const globalBroadcast =
+      "((`user_id` = 'all' OR `target_role` = 'all') AND (`target_role` IS NULL OR `target_role` NOT IN ('admin', 'vendor')) AND `user_id` NOT IN ('admin', 'all-admins', 'all-vendors', 'all_vendors'))";
+    const customerBroadcast =
+      "((`target_role` = 'customer' AND `user_id` IN ('all-customers', 'all_customers', 'all')) OR `user_id` IN ('all-customers', 'all_customers'))";
+
+    if (ids.length > 0) {
+      const placeholders = ids.map(() => '?').join(',');
+      values.push(...ids);
+      const directUser = `(\`user_id\` IN (${placeholders}) AND (\`target_role\` IS NULL OR \`target_role\` NOT IN ('admin', 'vendor')))`;
+      return { clause: `(${directUser} OR ${customerBroadcast} OR ${globalBroadcast})`, values };
+    }
+    return { clause: `(${customerBroadcast} OR ${globalBroadcast})`, values };
+  }
+
+  async findAll(params: NotificationQueryParams | string = ''): Promise<NotificationItem[]> {
+    const { clause, values } = this.buildScopeWhereClause(params);
+    const sql = `SELECT * FROM \`notifications\` WHERE ${clause} ORDER BY \`created_at\` DESC LIMIT 100`;
+    const rows = await this.db.query(sql, values);
     return rows.map((r) => this.mapRow(r));
+  }
+
+  async findById(id: string): Promise<NotificationItem | undefined> {
+    const rows = await this.db.query('SELECT * FROM `notifications` WHERE `id` = ? LIMIT 1', [id]);
+    if (!rows || rows.length === 0) return undefined;
+    return this.mapRow(rows[0]);
   }
 
   async markAsRead(id: string): Promise<NotificationItem | undefined> {
@@ -79,93 +114,29 @@ export class NotificationsService {
   }
 
   async markAllAsRead(params: NotificationQueryParams | string = ''): Promise<void> {
-    let ids: string[] = [];
-    let role = '';
-
-    if (typeof params === 'string') {
-      if (params) ids = [params];
-    } else if (params) {
-      if (params.identifiers && params.identifiers.length > 0) {
-        ids = params.identifiers.filter(Boolean);
-      } else if (params.userId) {
-        ids = [params.userId];
-      }
-      role = params.role || '';
-    }
-
+    const { ids, role } = this.parseScope(params);
     if (ids.length === 0 && !role) return;
 
-    let sql = 'UPDATE `notifications` SET `is_read` = 1 WHERE ';
-    const queryParams: any[] = [];
-
-    if (ids.includes('admin') || role === 'admin') {
-      sql += "(`user_id` = 'admin' OR `target_role` = 'admin' OR `user_id` = 'all-admins')";
-    } else if (role === 'vendor' || (role !== 'customer' && ids.some((id) => id.startsWith('ven-')))) {
-      if (ids.length > 0) {
-        const placeholders = ids.map(() => '?').join(',');
-        sql += `(\`user_id\` IN (${placeholders}) OR (\`target_role\` = 'vendor' AND \`user_id\` = 'all-vendors'))`;
-        queryParams.push(...ids);
-      } else {
-        sql += `(\`target_role\` = 'vendor' AND \`user_id\` = 'all-vendors')`;
-      }
-    } else {
-      if (ids.length > 0) {
-        const placeholders = ids.map(() => '?').join(',');
-        sql += `(\`user_id\` IN (${placeholders}))`;
-        queryParams.push(...ids);
-      } else {
-        return;
-      }
-    }
-
-    await this.db.query(sql, queryParams);
+    const { clause, values } = this.buildScopeWhereClause(params);
+    const sql = `UPDATE \`notifications\` SET \`is_read\` = 1 WHERE ${clause}`;
+    await this.db.query(sql, values);
   }
 
   async getUnreadCount(params: NotificationQueryParams | string = ''): Promise<number> {
-    let ids: string[] = [];
-    let role = '';
-
-    if (typeof params === 'string') {
-      if (params) ids = [params];
-    } else if (params) {
-      if (params.identifiers && params.identifiers.length > 0) {
-        ids = params.identifiers.filter(Boolean);
-      } else if (params.userId) {
-        ids = [params.userId];
-      }
-      role = params.role || '';
-    }
-
-    let sql = 'SELECT COUNT(*) as count FROM `notifications` WHERE `is_read` = 0 AND ';
-    const queryParams: any[] = [];
-
-    if (ids.includes('admin') || role === 'admin') {
-      sql += "(`user_id` = 'admin' OR `target_role` = 'admin' OR `user_id` = 'all-admins' OR `user_id` = 'all')";
-    } else if (role === 'vendor' || (role !== 'customer' && ids.some((id) => id.startsWith('ven-')))) {
-      if (ids.length > 0) {
-        const placeholders = ids.map(() => '?').join(',');
-        sql += `(\`user_id\` IN (${placeholders}) OR (\`target_role\` = 'vendor' AND \`user_id\` = 'all-vendors') OR \`user_id\` = 'all')`;
-        queryParams.push(...ids);
-      } else {
-        sql += `((\`target_role\` = 'vendor' AND \`user_id\` = 'all-vendors') OR \`user_id\` = 'all')`;
-      }
-    } else {
-      if (ids.length > 0) {
-        const placeholders = ids.map(() => '?').join(',');
-        sql += `((\`user_id\` IN (${placeholders}) OR \`user_id\` = 'all' OR (\`target_role\` = 'customer' AND \`user_id\` = 'all') OR \`target_role\` = 'all') AND (\`target_role\` IS NULL OR (\`target_role\` != 'admin' AND \`target_role\` != 'vendor')) AND \`user_id\` != 'admin' AND \`user_id\` != 'all-vendors')`;
-        queryParams.push(...ids);
-      } else {
-        sql += `((\`user_id\` = 'all' OR \`target_role\` = 'all') AND (\`target_role\` IS NULL OR (\`target_role\` != 'admin' AND \`target_role\` != 'vendor')) AND \`user_id\` != 'admin' AND \`user_id\` != 'all-vendors')`;
-      }
-    }
-
-    const rows: any = await this.db.query(sql, queryParams);
+    const { clause, values } = this.buildScopeWhereClause(params);
+    const sql = `SELECT COUNT(*) as count FROM \`notifications\` WHERE \`is_read\` = 0 AND ${clause}`;
+    const rows: any = await this.db.query(sql, values);
     return rows[0]?.count ? Number(rows[0].count) : 0;
   }
 
   async findAllAdmin(): Promise<NotificationItem[]> {
     const rows = await this.db.query(
-      "SELECT * FROM `notifications` WHERE `user_id` = 'admin' OR `target_role` = 'admin' OR `user_id` = 'all' ORDER BY `created_at` DESC LIMIT 100"
+      `SELECT * FROM \`notifications\`
+       WHERE \`user_id\` = 'admin'
+          OR \`target_role\` = 'admin'
+          OR \`user_id\` IN ('all-admins', 'all', 'all-vendors', 'all_vendors', 'all-customers', 'all_customers')
+          OR \`target_role\` = 'all'
+       ORDER BY \`created_at\` DESC LIMIT 100`
     );
     return rows.map((r) => this.mapRow(r));
   }
@@ -173,16 +144,19 @@ export class NotificationsService {
   async createNotification(data: any): Promise<NotificationItem> {
     const id = data.id || `notif-${Date.now()}`;
     const timestamp = data.timestamp || 'Just now';
-    const userId = data.userId || data.user_id || 'all';
+    const rawUserId = String(data.userId || data.user_id || 'all').trim();
+    const userId = this.normalizeBroadcastUserId(rawUserId);
 
-    let targetRole = data.targetRole || data.target_role;
+    let targetRole = (data.targetRole || data.target_role || '').toString().trim().toLowerCase();
     if (!targetRole) {
       if (userId === 'admin' || userId === 'all-admins') {
         targetRole = 'admin';
-      } else if (userId === 'all-vendors' || (typeof userId === 'string' && (userId.startsWith('ven-') || userId.includes('@')))) {
+      } else if (userId === 'all-vendors' || userId.startsWith('ven-')) {
         targetRole = 'vendor';
-      } else if (typeof userId === 'string' && userId.startsWith('cust-')) {
+      } else if (userId === 'all-customers' || userId.startsWith('cust-')) {
         targetRole = 'customer';
+      } else if (userId.includes('@')) {
+        targetRole = 'vendor';
       } else {
         targetRole = 'all';
       }

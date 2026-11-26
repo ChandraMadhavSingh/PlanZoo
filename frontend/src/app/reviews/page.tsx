@@ -95,7 +95,11 @@ function ReviewsPageContent() {
     setSubmitting(true);
 
     const targetVendor = vendors.find((v) => v.id === selectedVendorId) || vendors[0];
-    const targetVendorId = targetVendor?.id || 'ven-1';
+    if (!targetVendor?.id) {
+      setSubmitting(false);
+      return;
+    }
+    const targetVendorId = targetVendor.id;
 
     // Strict account holder resolution
     let resolvedName = accountHolder.name?.trim();
@@ -108,11 +112,9 @@ function ReviewsPageContent() {
         }
       } catch {}
     }
-    if (!resolvedName) resolvedName = 'Sudhanshu';
+    if (!resolvedName) resolvedName = 'Customer';
 
-    const resolvedAvatar =
-      accountHolder.avatar ||
-      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80';
+    const resolvedAvatar = accountHolder.avatar || '';
 
     try {
       const created = await api.createReview({
@@ -123,9 +125,7 @@ function ReviewsPageContent() {
         ratings: { quality, communication, value, punctuality, professionalism },
         comment,
         eventType: targetVendor?.category ? `${targetVendor.category} Celebration` : 'Celebration Service',
-        photos: [
-          'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=400&q=80',
-        ],
+        photos: [],
       });
 
       setReviews([created, ...reviews]);
@@ -153,7 +153,7 @@ function ReviewsPageContent() {
     </div>
   );
 
-  const displayAccountName = accountHolder.name || 'Sudhanshu';
+  const displayAccountName = accountHolder.name || 'Customer';
 
   return (
     <div style={{ paddingTop: '36px', paddingBottom: '96px' }}>
@@ -396,7 +396,12 @@ function ReviewsPageContent() {
 
                     <div style={{ display: 'flex', gap: '2px' }}>
                       {[...Array(5)].map((_, i) => (
-                        <Star key={i} size={15} fill="#F59E0B" color="#F59E0B" />
+                        <Star
+                          key={i}
+                          size={15}
+                          fill={i < Math.round(Number(rev.rating || 0)) ? '#F59E0B' : 'none'}
+                          color={i < Math.round(Number(rev.rating || 0)) ? '#F59E0B' : '#CBD5E1'}
+                        />
                       ))}
                     </div>
                   </div>
@@ -409,13 +414,13 @@ function ReviewsPageContent() {
                   {rev.ratings && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
                       <span style={{ fontSize: '11px', background: 'var(--bg-subtle)', padding: '3px 8px', borderRadius: 'var(--radius-pill)', color: 'var(--text-secondary)' }}>
-                        Quality: {rev.ratings.quality || 5} ★
+                        Quality: {rev.ratings.quality ?? rev.rating} ★
                       </span>
                       <span style={{ fontSize: '11px', background: 'var(--bg-subtle)', padding: '3px 8px', borderRadius: 'var(--radius-pill)', color: 'var(--text-secondary)' }}>
-                        Punctuality: {rev.ratings.punctuality || 5} ★
+                        Punctuality: {rev.ratings.punctuality ?? rev.rating} ★
                       </span>
                       <span style={{ fontSize: '11px', background: 'var(--bg-subtle)', padding: '3px 8px', borderRadius: 'var(--radius-pill)', color: 'var(--text-secondary)' }}>
-                        Value: {rev.ratings.value || 5} ★
+                        Value: {rev.ratings.value ?? rev.rating} ★
                       </span>
                     </div>
                   )}

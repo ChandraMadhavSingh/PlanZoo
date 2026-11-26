@@ -222,285 +222,28 @@ const STATIC_CATALOG: SearchItem[] = [
     icon: 'Briefcase',
     badge: 'Partner',
   },
-
-  // ==========================================
-  // 3. MAIN CATEGORIES
-  // ==========================================
-  {
-    id: 'cat-venues',
-    type: 'category',
-    title: 'Venues & Halls',
-    subtitle: 'Banquet halls, palaces, wedding lawns, resorts & open-air farmhouses',
-    url: '/explore?category=cat-venues&catId=venues',
-    keywords: ['venues', 'venue', 'halls', 'banquet', 'resort', 'lawn', 'palace', 'farmhouse', 'marriage hall', 'kalyana mandapam'],
-    icon: 'Building2',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-catering',
-    type: 'category',
-    title: 'Food & Catering',
-    subtitle: 'Gourmet buffets, live food stalls, veg feasts, and beverage counters',
-    url: '/explore?category=cat-catering&catId=catering',
-    keywords: ['catering', 'food', 'caterer', 'buffet', 'live counter', 'chaat', 'dinner', 'lunch', 'veg catering', 'non veg'],
-    icon: 'UtensilsCrossed',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-photography',
-    type: 'category',
-    title: 'Photography & Cinema',
-    subtitle: 'Candid wedding photography, cinematic films, pre-wedding & drone shoots',
-    url: '/explore?category=cat-photography&catId=photography',
-    keywords: ['photography', 'photographer', 'photo', 'video', 'cinematography', 'candid', 'pre wedding', 'drone', 'album'],
-    icon: 'Camera',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-decoration',
-    type: 'category',
-    title: 'Decoration & Styling',
-    subtitle: 'Floral mandaps, grand stage decor, theme lighting, and floral styling',
-    url: '/explore?category=cat-decoration&catId=decoration',
-    keywords: ['decoration', 'decor', 'decorator', 'flowers', 'floral', 'mandap', 'stage decor', 'lighting', 'theme decor'],
-    icon: 'Sparkles',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-entertainment',
-    type: 'category',
-    title: 'Entertainment & DJ',
-    subtitle: 'Live bands, wedding DJs, LED walls, dhol players, and celebrity anchors',
-    url: '/explore?category=cat-entertainment&catId=entertainment',
-    keywords: ['entertainment', 'dj', 'music', 'sound', 'live band', 'singer', 'dhol', 'anchor', 'orchestra', 'dance troupe'],
-    icon: 'Music',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-planners',
-    type: 'category',
-    title: 'Wedding & Event Planners',
-    subtitle: 'Full-service wedding planning, day-of coordination, and luxury themes',
-    url: '/explore?category=cat-planners&catId=planners',
-    keywords: ['planners', 'event planner', 'wedding planner', 'management', 'coordination', 'destination wedding planner'],
-    icon: 'HeartHandshake',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-beauty',
-    type: 'category',
-    title: 'Beauty, Makeup & Styling',
-    subtitle: 'Bridal HD makeup, hair styling, airbrush, groom grooming, and draping',
-    url: '/explore?category=cat-beauty&catId=beauty',
-    keywords: ['beauty', 'makeup', 'makeup artist', 'bridal makeup', 'hairstyling', 'airbrush', 'groom makeup', 'saree draping'],
-    icon: 'Crown',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-rituals',
-    type: 'category',
-    title: 'Pandits & Rituals',
-    subtitle: 'Vedic pandits, wedding priests, hawan samagri, and astrologers',
-    url: '/explore?category=cat-rituals&catId=rituals',
-    keywords: ['pandits', 'pandit', 'priest', 'pujari', 'rituals', 'puja', 'hawan', 'kundali', 'vedic ceremony'],
-    icon: 'Scroll',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-corporate',
-    type: 'category',
-    title: 'Corporate Events',
-    subtitle: 'Conferences, annual award galas, seminars, and product launches',
-    url: '/explore?category=cat-corporate&catId=corporate',
-    keywords: ['corporate', 'conference', 'seminar', 'annual meet', 'gala', 'corporate party', 'business event'],
-    icon: 'Briefcase',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-rentals',
-    type: 'category',
-    title: 'Rentals & Stage Setup',
-    subtitle: 'Tents, shamianas, luxury sofas, staging, and generator power backup',
-    url: '/explore?category=cat-rentals&catId=rentals',
-    keywords: ['rentals', 'tents', 'shamiana', 'furniture', 'stage rental', 'generator', 'chairs', 'props rental'],
-    icon: 'Layers',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-cakes',
-    type: 'category',
-    title: 'Cakes & Desserts',
-    subtitle: 'Multi-tier wedding cakes, artisan bakery, dessert tables, and pastries',
-    url: '/explore?category=cat-cakes&catId=cakes',
-    keywords: ['cakes', 'cake', 'desserts', 'bakery', 'cake shop', 'patisserie', 'cupcakes', 'wedding cake', 'pastry'],
-    icon: 'Cake',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-invitations',
-    type: 'category',
-    title: 'Invitations & Cards',
-    subtitle: 'Digital video invites, luxury boxed wedding cards, and custom e-invites',
-    url: '/explore?category=cat-invitations&catId=invitations',
-    keywords: ['invitations', 'cards', 'invites', 'wedding card', 'e invite', 'video invitation', 'digital cards'],
-    icon: 'Mail',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-gifts',
-    type: 'category',
-    title: 'Gifts & Wedding Favours',
-    subtitle: 'Personalized gift hampers, return gifts, dry fruit boxes, and favours',
-    url: '/explore?category=cat-gifts',
-    keywords: ['gifts', 'favours', 'return gifts', 'hampers', 'gift boxes', 'wedding favors', 'dry fruits'],
-    icon: 'Gift',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-mehendi',
-    type: 'category',
-    title: 'Mehendi Artists',
-    subtitle: 'Bridal henna, Arabic designs, floral patterns, and guest mehendi teams',
-    url: '/explore?category=cat-mehendi',
-    keywords: ['mehendi', 'mehndi', 'henna', 'bridal mehendi', 'arabic mehendi', 'mehendi artist'],
-    icon: 'Palette',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-couture',
-    type: 'category',
-    title: 'Bridal Wear & Groom Couture',
-    subtitle: 'Designer lehengas, bridal gowns, sherwanis, tuxedos, and wedding suits',
-    url: '/explore?category=cat-couture',
-    keywords: ['couture', 'bridal wear', 'lehenga', 'sherwani', 'tuxedo', 'suit', 'designer wear', 'wedding dress'],
-    icon: 'Shirt',
-    badge: 'Category',
-  },
-  {
-    id: 'cat-cars',
-    type: 'category',
-    title: 'Luxury & Vintage Cars',
-    subtitle: 'Vintage cars for doli/baraat, luxury sedans, and guest tempo travellers',
-    url: '/explore?category=cat-cars',
-    keywords: ['cars', 'luxury cars', 'vintage car', 'doli car', 'baraat car', 'tempo traveller', 'guest bus'],
-    icon: 'Car',
-    badge: 'Category',
-  },
-
-  // ==========================================
-  // 4. POPULAR SUBCATEGORIES & SPECIAL SERVICES
-  // ==========================================
-  {
-    id: 'sub-banquet-halls',
-    type: 'subcategory',
-    title: 'Banquet Halls & AC Auditoriums',
-    subtitle: 'Venues • Indoor air-conditioned halls with grand stages',
-    url: '/explore?category=cat-venues&q=Banquet+Halls',
-    keywords: ['banquet hall', 'ac hall', 'party hall', 'indoor venue', 'marriage hall', 'convention centre'],
-    icon: 'Building2',
-    badge: 'Subcategory',
-  },
-  {
-    id: 'sub-resorts-destination',
-    type: 'subcategory',
-    title: 'Resorts & Destination Forts',
-    subtitle: 'Venues • Heritage palaces, luxury beachside resorts and retreat estates',
-    url: '/explore?category=cat-venues&q=Resorts',
-    keywords: ['resort', 'destination wedding', 'heritage fort', 'palace wedding', 'retreat', 'hill station venue'],
-    icon: 'Building2',
-    badge: 'Subcategory',
-  },
-  {
-    id: 'sub-marriage-lawns',
-    type: 'subcategory',
-    title: 'Marriage Lawns & Farmhouses',
-    subtitle: 'Venues • Open-air landscaped lawns, poolside spaces, and farmhouses',
-    url: '/explore?category=cat-venues&q=Lawns',
-    keywords: ['lawns', 'farmhouse', 'open air lawn', 'poolside', 'garden venue', 'outdoor venue'],
-    icon: 'Building2',
-    badge: 'Subcategory',
-  },
-  {
-    id: 'sub-live-counters',
-    type: 'subcategory',
-    title: 'Live Counters & Street Food Chaat',
-    subtitle: 'Catering • Live pasta, wood-fired pizza, chaat stalls & kebab grills',
-    url: '/explore?category=cat-catering&q=Live+Counters',
-    keywords: ['live counter', 'street food', 'chaat counter', 'live stalls', 'pasta counter', 'snack counter'],
-    icon: 'UtensilsCrossed',
-    badge: 'Subcategory',
-  },
-  {
-    id: 'sub-cake-shop',
-    type: 'subcategory',
-    title: 'Cake Shop & Patisserie Bakery',
-    subtitle: 'Catering & Cakes • Artisan cake shops, dessert tables, and custom pastries',
-    url: '/explore?category=cat-cakes&q=Cake+Shop',
-    keywords: ['cake shop', 'bakery', 'patisserie', 'dessert bar', 'custom cakes', 'pastries', 'cupcakes'],
-    icon: 'Cake',
-    badge: 'Subcategory',
-  },
-  {
-    id: 'sub-mocktail-bar',
-    type: 'subcategory',
-    title: 'Artisanal Mocktail & Cocktail Bar',
-    subtitle: 'Catering • Molecular mocktails, flair bartenders, and fruit cocktail counters',
-    url: '/explore?category=cat-catering&q=Mocktail+Bar',
-    keywords: ['mocktail bar', 'cocktail bar', 'bar counter', 'bartender', 'beverages', 'drinks counter'],
-    icon: 'UtensilsCrossed',
-    badge: 'Subcategory',
-  },
-  {
-    id: 'sub-candid-photo',
-    type: 'subcategory',
-    title: 'Candid Wedding Photography',
-    subtitle: 'Photography • Emotional unscripted photojournalism and bride portraits',
-    url: '/explore?category=cat-photography&q=Candid',
-    keywords: ['candid photography', 'candid photographer', 'wedding candid', 'bride portraits', 'photojournalism'],
-    icon: 'Camera',
-    badge: 'Subcategory',
-  },
-  {
-    id: 'sub-cinematic-film',
-    type: 'subcategory',
-    title: 'Cinematic Films & Teaser Trailers',
-    subtitle: 'Photography • 4K drone cinematography, wedding cinema, and instagram reels',
-    url: '/explore?category=cat-photography&q=Cinematic',
-    keywords: ['cinematic', 'wedding film', 'teaser trailer', 'reels', '4k drone', 'cinematography', 'video shoot'],
-    icon: 'Camera',
-    badge: 'Subcategory',
-  },
-  {
-    id: 'sub-pre-wedding',
-    type: 'subcategory',
-    title: 'Pre-Wedding Shoots & Concept Stories',
-    subtitle: 'Photography • Scenic outdoor shoots, studio sets, and romantic concepts',
-    url: '/explore?category=cat-photography&q=Pre-Wedding',
-    keywords: ['pre wedding shoot', 'couple shoot', 'concept shoot', 'outdoor photography', 'engagement shoot'],
-    icon: 'Camera',
-    badge: 'Subcategory',
-  },
-  {
-    id: 'sub-mandap-decor',
-    type: 'subcategory',
-    title: 'Mandap, Varmala & Stage Setup',
-    subtitle: 'Decoration • Traditional floral mandaps, rotating varmala, and flower canopies',
-    url: '/explore?category=cat-decoration&q=Mandap',
-    keywords: ['mandap decor', 'varmala stage', 'stage setup', 'canopy decor', 'traditional decor'],
-    icon: 'Sparkles',
-    badge: 'Subcategory',
-  },
-  {
-    id: 'sub-dj-sound',
-    type: 'subcategory',
-    title: 'DJ, Sound & LED Dance Floor',
-    subtitle: 'Entertainment • High-energy club sound systems, SFX, and cold pyros',
-    url: '/explore?category=cat-entertainment&q=DJ',
-    keywords: ['dj sound', 'sound setup', 'led wall', 'dance floor', 'sangeet dj', 'pyro', 'sfx'],
-    icon: 'Music',
-    badge: 'Subcategory',
-  },
 ];
+
+const getCategoryIconName = (slugOrName: string): string => {
+  const s = slugOrName.toLowerCase();
+  if (s.includes('venue') || s.includes('hall')) return 'Building2';
+  if (s.includes('cater') || s.includes('food')) return 'UtensilsCrossed';
+  if (s.includes('photo') || s.includes('video')) return 'Camera';
+  if (s.includes('decor') || s.includes('flower')) return 'Sparkles';
+  if (s.includes('entertain') || s.includes('dj') || s.includes('music')) return 'Music';
+  if (s.includes('plan')) return 'HeartHandshake';
+  if (s.includes('beauty') || s.includes('makeup')) return 'Crown';
+  if (s.includes('ritual') || s.includes('pandit')) return 'Scroll';
+  if (s.includes('corporate')) return 'Briefcase';
+  if (s.includes('rental') || s.includes('stage')) return 'Layers';
+  if (s.includes('cake') || s.includes('dessert')) return 'Cake';
+  if (s.includes('invit') || s.includes('card')) return 'Mail';
+  if (s.includes('gift') || s.includes('favour') || s.includes('favor')) return 'Gift';
+  if (s.includes('mehendi') || s.includes('mehndi')) return 'Palette';
+  if (s.includes('fashion') || s.includes('couture') || s.includes('bridal')) return 'Shirt';
+  if (s.includes('car') || s.includes('vehic')) return 'Car';
+  return 'Sparkles';
+};
 
 export default function GlobalOmniSearch({
   placeholder,
@@ -518,15 +261,21 @@ export default function GlobalOmniSearch({
   const [isFocused, setIsFocused] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const [liveVendors, setLiveVendors] = useState<Vendor[]>([]);
+  const [liveCategories, setLiveCategories] = useState<Category[]>([]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Fetch real vendors from backend for dynamic indexing
+  // Fetch real vendors & categories from backend for dynamic indexing
   useEffect(() => {
     api.getVendors({ liveOnly: true }).then((data) => {
       if (Array.isArray(data)) {
         setLiveVendors(data.filter((v) => v.isLive !== false));
+      }
+    }).catch(() => {});
+    api.getCategories().then((cats) => {
+      if (Array.isArray(cats)) {
+        setLiveCategories(cats);
       }
     }).catch(() => {});
   }, []);
@@ -561,19 +310,58 @@ export default function GlobalOmniSearch({
     };
   }, []);
 
-  // Merge static catalog + dynamic vendors into unified searchable index
+  // Merge portal routes + dynamic categories/subcategories + dynamic vendors into unified searchable index
   const fullIndex = useMemo<SearchItem[]>(() => {
+    const categoryItems: SearchItem[] = [];
+    const subcategoryItems: SearchItem[] = [];
+
+    liveCategories.forEach((c) => {
+      const catFilter = c.id.startsWith('cat-') ? c.id : `cat-${c.slug || c.id}`;
+      const catSlug = c.slug || c.id.replace(/^cat-/, '');
+      const iconName = getCategoryIconName(`${catSlug} ${c.name}`);
+      const subNames = Array.isArray(c.subcategories) ? c.subcategories : [];
+
+      categoryItems.push({
+        id: c.id,
+        type: 'category',
+        title: c.name,
+        subtitle: c.description || subNames.slice(0, 4).join(', ') || `Explore ${c.name} vendors & services`,
+        url: `/explore?category=${encodeURIComponent(catFilter)}&catId=${encodeURIComponent(catSlug)}`,
+        keywords: [
+          c.name.toLowerCase(),
+          catSlug.toLowerCase(),
+          ...subNames.map((s) => s.toLowerCase()),
+        ],
+        icon: iconName,
+        badge: 'Category',
+      });
+
+      subNames.forEach((subName, idx) => {
+        subcategoryItems.push({
+          id: `sub-${catSlug}-${idx}`,
+          type: 'subcategory',
+          title: subName,
+          subtitle: `${c.name} • Specialized event service`,
+          url: `/explore?category=${encodeURIComponent(catFilter)}&catId=${encodeURIComponent(catSlug)}&query=${encodeURIComponent(subName)}`,
+          keywords: [subName.toLowerCase(), c.name.toLowerCase()],
+          icon: iconName,
+          badge: 'Subcategory',
+        });
+      });
+    });
+
     const vendorItems: SearchItem[] = liveVendors.map((v) => {
       const city = v.location?.city || '';
       const services = Array.isArray(v.services) ? v.services : [];
       const pkgs = Array.isArray(v.packages) ? v.packages.map((p) => p.name) : [];
       const priceStr = v.startingPrice ? `Starting from ₹${v.startingPrice.toLocaleString()}` : '';
+      const ratingLabel = Number(v.rating || 0) > 0 ? `${Number(v.rating).toFixed(1)} ★ ` : '';
 
       return {
         id: `ven-${v.id}`,
         type: 'vendor',
         title: v.name,
-        subtitle: `${v.category} • ${v.subcategory || city} ${priceStr ? `• ${priceStr}` : ''}`,
+        subtitle: `${v.category}${v.subcategory || city ? ` • ${v.subcategory || city}` : ''}${priceStr ? ` • ${priceStr}` : ''}`,
         url: `/vendors/${v.id}`,
         keywords: [
           v.name.toLowerCase(),
@@ -584,15 +372,15 @@ export default function GlobalOmniSearch({
           ...pkgs.map((p) => p.toLowerCase()),
         ],
         icon: 'Crown',
-        badge: `${v.rating || 5.0} ★ ${v.category}`,
+        badge: `${ratingLabel}${v.category}`,
         price: priceStr,
         rating: v.rating,
         image: v.coverImage,
       };
     });
 
-    return [...STATIC_CATALOG, ...vendorItems];
-  }, [liveVendors]);
+    return [...STATIC_CATALOG, ...categoryItems, ...subcategoryItems, ...vendorItems];
+  }, [liveVendors, liveCategories]);
 
   // Filtered results based on search query
   const searchResults = useMemo(() => {

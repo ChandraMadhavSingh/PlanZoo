@@ -216,6 +216,79 @@ export function getCategorySubscriptionTier(category: string = ''): CategoryTier
   return SUBSCRIPTION_TIERS[2];
 }
 
+import { SubscriptionPlan } from './types';
+
+function parseCountToken(token?: string | null): number | null {
+  if (!token) return null;
+  const t = token.toLowerCase().trim();
+  const num = parseInt(t, 10);
+  if (!isNaN(num) && num > 0) return num;
+  const words: Record<string, number> = {
+    one: 1, two: 2, three: 3, four: 4, five: 5,
+    six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+    fifteen: 15, twenty: 20, thirty: 30, fifty: 50,
+  };
+  return words[t] ?? null;
+}
+
+export function derivePlanLimits(
+  rawPlan?: string | null,
+  dbPlans?: SubscriptionPlan[]
+): { tier: 'starter' | 'growth' | 'premium'; label: string; maxServices: number; maxSubServices: number; maxPhotos: number } {
+  const p = (rawPlan || '').toLowerCase();
+  const baseTier: 'starter' | 'growth' | 'premium' = p.includes('premium')
+    ? 'premium'
+    : p.includes('growth')
+    ? 'growth'
+    : 'starter';
+
+  const baseDefaults =
+    baseTier === 'premium'
+      ? { maxServices: 10, maxSubServices: 10, maxPhotos: 30, label: 'Premium Plan' }
+      : baseTier === 'growth'
+      ? { maxServices: 3, maxSubServices: 3, maxPhotos: 15, label: 'Growth Plan' }
+      : { maxServices: 1, maxSubServices: 1, maxPhotos: 5, label: p ? 'Starter Plan' : 'Starter Plan (Default)' };
+
+  if (Array.isArray(dbPlans) && dbPlans.length > 0) {
+    const matched =
+      dbPlans.find((plan) => p && (p.includes(String(plan.id).toLowerCase()) || p.includes(String(plan.name).toLowerCase()))) ||
+      dbPlans.find((plan) => String(plan.id).toLowerCase() === baseTier || String(plan.name).toLowerCase().includes(baseTier));
+    if (matched) {
+      let maxServices = baseDefaults.maxServices;
+      let maxSubServices = baseDefaults.maxSubServices;
+      let maxPhotos = baseDefaults.maxPhotos;
+      const features = Array.isArray(matched.features) ? matched.features : [];
+      for (const line of features) {
+        const text = String(line || '');
+        const svcMatch = text.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+service\s+listing/i);
+        if (svcMatch) {
+          const parsed = parseCountToken(svcMatch[1]);
+          if (parsed !== null) maxServices = parsed;
+        }
+        const subMatch = text.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+sub-?service/i);
+        if (subMatch) {
+          const parsed = parseCountToken(subMatch[1]);
+          if (parsed !== null) maxSubServices = parsed;
+        }
+        const photoMatch = text.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|fifty|\d+)\s+(?:service\s+)?photo/i);
+        if (photoMatch) {
+          const parsed = parseCountToken(photoMatch[1]);
+          if (parsed !== null) maxPhotos = parsed;
+        }
+      }
+      return {
+        tier: baseTier,
+        label: p ? `${matched.name} Plan` : `${matched.name} Plan (Default)`,
+        maxServices,
+        maxSubServices,
+        maxPhotos,
+      };
+    }
+  }
+
+  return { tier: baseTier, ...baseDefaults };
+}
+
 export const PLAN_PERKS = [
   'Service immediately published LIVE on PlanZoo customer portal',
   'Visible in Explore, Search, Category listings & filters',

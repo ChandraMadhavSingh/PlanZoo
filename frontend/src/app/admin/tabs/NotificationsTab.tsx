@@ -98,6 +98,7 @@ export default function NotificationsTab({
       });
       showToast('Broadcast notification dispatched and saved to database');
       if (typeof window !== 'undefined') {
+        localStorage.setItem('planzoo_notification_ping', Date.now().toString());
         window.dispatchEvent(new CustomEvent('planzoo_notification_updated'));
         window.dispatchEvent(new Event('storage'));
       }
@@ -157,10 +158,21 @@ export default function NotificationsTab({
     const approvals = notifications.filter(
       (n) =>
         (n.title && n.title.toLowerCase().includes('approval')) ||
-        (n.title && n.title.toLowerCase().includes('kyc')) ||
-        (n.message && n.message.toLowerCase().includes('aadhaar'))
+        (n.title && n.title.toLowerCase().includes('verification'))
     ).length;
-    const broadcasts = notifications.filter((n) => n.userId === 'all' || (n as any).targetRole === 'all').length;
+    const isBroadcastTarget = (n: NotificationItem) => {
+      const uid = n.userId || '';
+      const role = (n as any).targetRole;
+      return (
+        uid === 'all' ||
+        uid === 'all-vendors' ||
+        uid === 'all_vendors' ||
+        uid === 'all-customers' ||
+        uid === 'all_customers' ||
+        role === 'all'
+      );
+    };
+    const broadcasts = notifications.filter(isBroadcastTarget).length;
     return { total, unread, approvals, broadcasts };
   }, [notifications]);
 
@@ -180,26 +192,31 @@ export default function NotificationsTab({
 
       if (filterType === 'approvals') {
         const titleL = (n.title || '').toLowerCase();
-        const msgL = (n.message || '').toLowerCase();
         return (
           titleL.includes('approval') ||
-          titleL.includes('verification') ||
-          titleL.includes('kyc') ||
-          msgL.includes('aadhaar') ||
-          msgL.includes('pan')
+          titleL.includes('verification')
         );
       }
 
       if (filterType === 'vendors') {
         return (
           (n as any).targetRole === 'vendor' ||
+          n.userId === 'all-vendors' ||
+          n.userId === 'all_vendors' ||
           (n.userId && n.userId.startsWith('ven-')) ||
           (n.title && n.title.toLowerCase().includes('service'))
         );
       }
 
       if (filterType === 'broadcasts') {
-        return n.userId === 'all' || (n as any).targetRole === 'all';
+        return (
+          n.userId === 'all' ||
+          n.userId === 'all-vendors' ||
+          n.userId === 'all_vendors' ||
+          n.userId === 'all-customers' ||
+          n.userId === 'all_customers' ||
+          (n as any).targetRole === 'all'
+        );
       }
 
       return true;
@@ -313,7 +330,7 @@ export default function NotificationsTab({
             [
               { id: 'all', label: 'All Alerts' },
               { id: 'unread', label: `Unread (${metrics.unread})` },
-              { id: 'approvals', label: `Vendor KYC & Approvals (${metrics.approvals})` },
+              { id: 'approvals', label: `vendor service approval (${metrics.approvals})` },
               { id: 'vendors', label: 'Vendor Notices' },
               { id: 'broadcasts', label: `Broadcasts (${metrics.broadcasts})` },
             ] as const
@@ -402,10 +419,27 @@ export default function NotificationsTab({
                   const isRead = Boolean(n.read || n.isRead || n.is_read);
                   const isApprovalAlert =
                     (n.title && n.title.toLowerCase().includes('approval')) ||
-                    (n.message && n.message.toLowerCase().includes('aadhaar')) ||
-                    (n.title && n.title.toLowerCase().includes('kyc'));
+                    (n.title && n.title.toLowerCase().includes('verification'));
 
-                  const targetRole = (n as any).targetRole || (n.userId === 'all' ? 'all' : n.userId === 'admin' ? 'admin' : 'vendor');
+                  const uid = n.userId || '';
+                  const targetRole =
+                    (n as any).targetRole ||
+                    (uid === 'all'
+                      ? 'all'
+                      : uid === 'admin'
+                      ? 'admin'
+                      : uid === 'all-customers' || uid === 'all_customers' || uid.startsWith('cust-')
+                      ? 'customer'
+                      : 'vendor');
+                  const isGenericAudience = [
+                    'all',
+                    'admin',
+                    'all-admins',
+                    'all-vendors',
+                    'all_vendors',
+                    'all-customers',
+                    'all_customers',
+                  ].includes(uid);
 
                   return (
                     <tr
@@ -464,7 +498,7 @@ export default function NotificationsTab({
 
                       {/* Target Audience */}
                       <td style={{ padding: '14px 18px' }}>
-                        {targetRole === 'admin' || n.userId === 'admin' ? (
+                        {targetRole === 'admin' || uid === 'admin' ? (
                           <span
                             style={{
                               backgroundColor: '#F8F4EE',
@@ -482,7 +516,7 @@ export default function NotificationsTab({
                             <ShieldCheck size={12} />
                             <span>Admin Portal</span>
                           </span>
-                        ) : targetRole === 'vendor' || (n.userId && n.userId.startsWith('ven-')) ? (
+                        ) : targetRole === 'vendor' || uid === 'all-vendors' || uid === 'all_vendors' || uid.startsWith('ven-') ? (
                           <span
                             style={{
                               backgroundColor: '#F8F4EE',
@@ -498,7 +532,25 @@ export default function NotificationsTab({
                             }}
                           >
                             <Building2 size={12} />
-                            <span>Registered Vendor</span>
+                            <span>{uid === 'all-vendors' || uid === 'all_vendors' ? 'Vendors Only' : 'Registered Vendor'}</span>
+                          </span>
+                        ) : targetRole === 'customer' || uid === 'all-customers' || uid === 'all_customers' || uid.startsWith('cust-') ? (
+                          <span
+                            style={{
+                              backgroundColor: '#F0FDF4',
+                              border: '1px solid #BBF7D0',
+                              color: '#15803D',
+                              padding: '3px 9px',
+                              borderRadius: '6px',
+                              fontWeight: 700,
+                              fontSize: '11px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                            }}
+                          >
+                            <Users size={12} />
+                            <span>{uid === 'all-customers' || uid === 'all_customers' ? 'Customers Only' : 'Customer'}</span>
                           </span>
                         ) : (
                           <span
@@ -519,9 +571,9 @@ export default function NotificationsTab({
                             <span>All Users</span>
                           </span>
                         )}
-                        {n.userId && n.userId !== 'all' && n.userId !== 'admin' && (
+                        {uid && !isGenericAudience && (
                           <div style={{ fontSize: '10.5px', color: '#9AA6B7', marginTop: '3px', fontFamily: 'monospace' }}>
-                            {n.userId}
+                            {uid}
                           </div>
                         )}
                       </td>
@@ -671,14 +723,14 @@ export default function NotificationsTab({
                   value={formData.userId}
                   onChange={(e) => {
                     const val = e.target.value;
-                    const role = val === 'all' ? 'all' : val === 'all_vendors' ? 'vendor' : 'customer';
+                    const role = val === 'all' ? 'all' : val === 'all-vendors' || val === 'all_vendors' ? 'vendor' : 'customer';
                     setFormData({ ...formData, userId: val, targetRole: role });
                   }}
                   style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #E8E0D5', fontSize: '13px' }}
                 >
                   <option value="all">All Marketplace Users (Customers & Vendors)</option>
-                  <option value="all_vendors">Registered Vendors Only</option>
-                  <option value="all_customers">Customers Only</option>
+                  <option value="all-vendors">Registered Vendors Only</option>
+                  <option value="all-customers">Customers Only</option>
                 </select>
               </div>
 

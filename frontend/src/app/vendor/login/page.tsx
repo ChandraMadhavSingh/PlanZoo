@@ -91,8 +91,9 @@ function VendorLoginContent() {
       }
 
       const existing = localStorage.getItem('planzoo_vendor_user') || localStorage.getItem('planzo_vendor_user');
+      const existingToken = localStorage.getItem('planzoo_vendor_token') || localStorage.getItem('planzo_vendor_token');
       const switchMode = searchParams.get('switch') === 'true';
-      if (existing && !switchMode) {
+      if (existing && existingToken && existingToken.includes('.') && !switchMode) {
         try {
           const parsed = JSON.parse(existing);
           if (parsed?.id) {
@@ -104,7 +105,7 @@ function VendorLoginContent() {
               return;
             }
 
-            api.getUserProfile(parsed.id).then((liveUser) => {
+            api.getUserProfile(parsed.id, existingToken).then((liveUser) => {
               if (liveUser && liveUser.id) {
                 if (shouldVendorLogoutDueToCustomer(liveUser)) {
                   localStorage.removeItem('planzoo_vendor_user');
@@ -113,8 +114,16 @@ function VendorLoginContent() {
                   return;
                 }
                 router.push('/vendor-dashboard');
+              } else {
+                localStorage.removeItem('planzoo_vendor_user');
+                localStorage.removeItem('planzoo_vendor_token');
               }
-            }).catch(() => {
+            }).catch((err: any) => {
+              if (err?.status === 401 || err?.status === 403 || err?.status === 404) {
+                localStorage.removeItem('planzoo_vendor_user');
+                localStorage.removeItem('planzoo_vendor_token');
+                return;
+              }
               // Network error: preserve existing session and continue to dashboard
               router.push('/vendor-dashboard');
             });
@@ -264,7 +273,7 @@ function VendorLoginContent() {
         name: contactName.trim(),
         email: regEmail.trim(),
         password: regPassword,
-        phone: regPhone.trim() || '+91 98000 00000',
+        phone: regPhone.trim(),
         city: regCity.trim(),
         role: 'vendor',
         businessName: businessName.trim(),

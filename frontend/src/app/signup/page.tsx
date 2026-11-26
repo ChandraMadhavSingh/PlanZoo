@@ -98,7 +98,6 @@ function SignupContent() {
         email: email.trim().toLowerCase(),
         password,
         phone: phone.trim(),
-        city: 'Mumbai', // Default backend fallback
       });
       router.push(redirectUrl);
     } catch (err: any) {

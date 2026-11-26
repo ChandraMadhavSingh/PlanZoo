@@ -138,10 +138,14 @@ export class SubscriptionPlansService {
     const name = dto.name;
     const subtitle = dto.subtitle || '';
     const monthlyPrice = Number(dto.monthlyPrice) || 0;
-    const sixMonthDiscountPercent = Number(dto.sixMonthDiscountPercent) || 10;
-    const sixMonthPrice = Number(dto.sixMonthPrice) || Math.round(monthlyPrice * 6 * 0.9);
-    const yearlyDiscountPercent = Number(dto.yearlyDiscountPercent) || 20;
-    const yearlyPrice = Number(dto.yearlyPrice) || Math.round(monthlyPrice * 12 * 0.8);
+    const sixMonthDiscountPercent = dto.sixMonthDiscountPercent !== undefined ? Number(dto.sixMonthDiscountPercent) : 10;
+    const sixMonthPrice = dto.sixMonthPrice !== undefined && Number(dto.sixMonthPrice) > 0
+      ? Number(dto.sixMonthPrice)
+      : Math.round(monthlyPrice * 6 * (1 - sixMonthDiscountPercent / 100));
+    const yearlyDiscountPercent = dto.yearlyDiscountPercent !== undefined ? Number(dto.yearlyDiscountPercent) : 20;
+    const yearlyPrice = dto.yearlyPrice !== undefined && Number(dto.yearlyPrice) > 0
+      ? Number(dto.yearlyPrice)
+      : Math.round(monthlyPrice * 12 * (1 - yearlyDiscountPercent / 100));
     const isPopular = dto.isPopular ? 1 : 0;
     const features = JSON.stringify(dto.features || []);
     const displayOrder = Number(dto.displayOrder) || 0;

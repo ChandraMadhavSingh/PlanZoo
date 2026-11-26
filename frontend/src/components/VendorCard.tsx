@@ -143,7 +143,7 @@ export default function VendorCard({ vendor }: VendorCardProps) {
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px', fontWeight: 700 }}>
             <Star size={15} fill="#F59E0B" color="#F59E0B" />
-            <span>{Number(vendor.rating || 5).toFixed(1)}</span>
+            <span>{Number(vendor.rating || 0) > 0 ? Number(vendor.rating).toFixed(1) : 'New'}</span>
             <span style={{ color: 'var(--text-muted)', fontWeight: 400, fontSize: '12px' }}>
               ({vendor.reviewCount || 0})
             </span>
@@ -181,7 +181,7 @@ export default function VendorCard({ vendor }: VendorCardProps) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '13px' }}>
           <MapPin size={14} color="#6B7280" />
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {vendor.location?.area || 'Central'}, {vendor.location?.city || 'India'}
+            {[vendor.location?.area, vendor.location?.city].filter(Boolean).join(', ') || 'Location not specified'}
           </span>
           {vendor.location?.distance && (
             <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>• {vendor.location.distance}</span>

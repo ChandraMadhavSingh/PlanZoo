@@ -1,5 +1,7 @@
-import { Controller, Get, Post, Put, Delete, Param, Body } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Body, UseGuards } from '@nestjs/common';
 import { ContentService } from './content.service';
+import { AuthGuard } from '../auth/auth.guard';
+import { Roles } from '../auth/auth.decorators';
 
 @Controller('content')
 export class ContentController {
@@ -24,6 +26,8 @@ export class ContentController {
   }
 
   @Put('sections/:key')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async updateSection(@Param('key') key: string, @Body() body: any) {
     await this.contentService.updateSection(key, body);
     const data = await this.contentService.getSectionByKey(key);
@@ -45,6 +49,8 @@ export class ContentController {
   }
 
   @Post('category-tabs')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async createCategoryTab(@Body() body: any) {
     const data = await this.contentService.createCategoryTab(body);
     return {
@@ -55,6 +61,8 @@ export class ContentController {
   }
 
   @Put('category-tabs/:id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async updateCategoryTab(@Param('id') id: string, @Body() body: any) {
     const data = await this.contentService.updateCategoryTab(id, body);
     return {
@@ -65,6 +73,8 @@ export class ContentController {
   }
 
   @Delete('category-tabs/:id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async deleteCategoryTab(@Param('id') id: string) {
     const deleted = await this.contentService.deleteCategoryTab(id);
     return {
@@ -84,6 +94,8 @@ export class ContentController {
   }
 
   @Post('event-types')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async createEventType(@Body() body: any) {
     const data = await this.contentService.createEventType(body);
     return {
@@ -94,6 +106,8 @@ export class ContentController {
   }
 
   @Put('event-types/:id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async updateEventType(@Param('id') id: string, @Body() body: any) {
     const data = await this.contentService.updateEventType(id, body);
     return {
@@ -104,6 +118,8 @@ export class ContentController {
   }
 
   @Delete('event-types/:id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async deleteEventType(@Param('id') id: string) {
     const deleted = await this.contentService.deleteEventType(id);
     return {
@@ -123,6 +139,8 @@ export class ContentController {
   }
 
   @Post('popular-locations')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async createPopularLocation(@Body() body: any) {
     const data = await this.contentService.createPopularLocation(body);
     return {
@@ -133,6 +151,8 @@ export class ContentController {
   }
 
   @Put('popular-locations/:id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async updatePopularLocation(@Param('id') id: string, @Body() body: any) {
     const data = await this.contentService.updatePopularLocation(id, body);
     return {
@@ -143,6 +163,8 @@ export class ContentController {
   }
 
   @Delete('popular-locations/:id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async deletePopularLocation(@Param('id') id: string) {
     const deleted = await this.contentService.deletePopularLocation(id);
     return {

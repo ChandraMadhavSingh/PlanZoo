@@ -34,6 +34,7 @@ import {
   CalendarCheck,
   LogOut,
   Ticket,
+  type LucideProps,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Vendor, UserProfile } from '@/lib/types';
@@ -77,25 +78,46 @@ function AdminPortalContent() {
   const [isAuthChecking, setIsAuthChecking] = useState(true);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('planzoo_admin_user');
-      const token = localStorage.getItem('planzoo_admin_token');
-      if (!stored || !token) {
+    let isMounted = true;
+    const verifyAdmin = async () => {
+      try {
+        const stored = localStorage.getItem('planzoo_admin_user');
+        const token = localStorage.getItem('planzoo_admin_token');
+        if (!stored || !token || !token.includes('.')) {
+          localStorage.removeItem('planzoo_admin_user');
+          localStorage.removeItem('planzoo_admin_token');
+          router.replace('/admin/login');
+          return;
+        }
+        const parsed = JSON.parse(stored);
+        if (parsed.role !== 'admin') {
+          router.replace('/admin/login');
+          return;
+        }
+        const liveAdmin = await api.getUserProfile(parsed.id, token);
+        if (!liveAdmin || liveAdmin.role !== 'admin') {
+          localStorage.removeItem('planzoo_admin_user');
+          localStorage.removeItem('planzoo_admin_token');
+          router.replace('/admin/login');
+          return;
+        }
+        if (isMounted) {
+          localStorage.setItem('planzoo_admin_user', JSON.stringify(liveAdmin));
+          setIsAdminAuthenticated(true);
+        }
+      } catch {
+        localStorage.removeItem('planzoo_admin_user');
+        localStorage.removeItem('planzoo_admin_token');
         router.replace('/admin/login');
         return;
+      } finally {
+        if (isMounted) setIsAuthChecking(false);
       }
-      const parsed = JSON.parse(stored);
-      if (parsed.role !== 'admin') {
-        router.replace('/admin/login');
-        return;
-      }
-      setIsAdminAuthenticated(true);
-    } catch {
-      router.replace('/admin/login');
-      return;
-    } finally {
-      setIsAuthChecking(false);
-    }
+    };
+    verifyAdmin();
+    return () => {
+      isMounted = false;
+    };
   }, [router]);
 
   const handleAdminLogout = () => {
@@ -125,10 +147,12 @@ function AdminPortalContent() {
   const normalizedTabParam = tabParam === ('vendor-query' as any) ? 'vendor-querry' : tabParam;
   const initialTab = normalizedTabParam && validTabs.includes(normalizedTabParam) ? normalizedTabParam : 'dashboard';
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
+  const [tabSearchQuery, setTabSearchQuery] = useState<string>('');
 
   // Sync tab with URL query parameter
   const switchTab = (tab: AdminTab) => {
     setActiveTab(tab);
+    setTabSearchQuery('');
     const params = new URLSearchParams(window.location.search);
     if (tab === 'dashboard') {
       params.delete('tab');
@@ -142,13 +166,14 @@ function AdminPortalContent() {
   // Data states
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [customers, setCustomers] = useState<UserProfile[]>([]);
-  const [categoriesCount, setCategoriesCount] = useState<number>(12);
-  const [packagesCount, setPackagesCount] = useState<number>(1);
-  const [reviewsCount, setReviewsCount] = useState<number>(1);
-  const [eventsCount, setEventsCount] = useState<number>(5);
-  const [locationsCount, setLocationsCount] = useState<number>(10);
-  const [sectionsCount, setSectionsCount] = useState<number>(5);
-  const [notifsCount, setNotifsCount] = useState<number>(4);
+  const [dbCategories, setDbCategories] = useState<any[]>([]);
+  const [categoriesCount, setCategoriesCount] = useState<number>(0);
+  const [packagesCount, setPackagesCount] = useState<number>(0);
+  const [reviewsCount, setReviewsCount] = useState<number>(0);
+  const [eventsCount, setEventsCount] = useState<number>(0);
+  const [locationsCount, setLocationsCount] = useState<number>(0);
+  const [sectionsCount, setSectionsCount] = useState<number>(0);
+  const [notifsCount, setNotifsCount] = useState<number>(0);
   const [adminNotifications, setAdminNotifications] = useState<any[]>([]);
   const [openVendorQueriesCount, setOpenVendorQueriesCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -205,15 +230,17 @@ function AdminPortalContent() {
       ]);
 
       const vList = Array.isArray(vendorsRes) ? vendorsRes : [];
+      const cList = Array.isArray(catsRes) ? catsRes : [];
       setVendors(vList);
       setCustomers(Array.isArray(customersRes) ? customersRes : []);
-      setCategoriesCount(Array.isArray(catsRes) ? catsRes.length : 12);
-      setReviewsCount(Array.isArray(reviewsRes) ? reviewsRes.length : 1);
-      setEventsCount(Array.isArray(eventsRes) ? eventsRes.length : 5);
-      setLocationsCount(Array.isArray(locsRes) ? locsRes.length : 10);
-      setSectionsCount(sectionsRes ? Object.keys(sectionsRes).length : 5);
+      setDbCategories(cList);
+      setCategoriesCount(cList.length);
+      setReviewsCount(Array.isArray(reviewsRes) ? reviewsRes.length : 0);
+      setEventsCount(Array.isArray(eventsRes) ? eventsRes.length : 0);
+      setLocationsCount(Array.isArray(locsRes) ? locsRes.length : 0);
+      setSectionsCount(sectionsRes ? Object.keys(sectionsRes).length : 0);
       setAdminNotifications(Array.isArray(notifsRes) ? notifsRes : []);
-      setNotifsCount(Array.isArray(notifsRes) ? notifsRes.length : 4);
+      setNotifsCount(Array.isArray(notifsRes) ? notifsRes.length : 0);
       setOpenVendorQueriesCount(
         Array.isArray(vendorQueriesRes)
           ? vendorQueriesRes.filter((q: any) => (q.status || 'open').toLowerCase() !== 'resolved').length
@@ -363,7 +390,149 @@ function AdminPortalContent() {
     });
   }, [vendors, statusFilter, categoryFilter, searchQuery]);
 
-  const categories = ['Venues', 'Photographers', 'Catering', 'Decorators', 'DJ & Sound', 'Makeup & Beauty'];
+  const categories = useMemo(() => {
+    const names = new Set<string>();
+    dbCategories.forEach((c: any) => {
+      if (c?.name) names.add(String(c.name));
+    });
+    vendors.forEach((v) => {
+      if (v?.category) names.add(String(v.category));
+    });
+    return Array.from(names);
+  }, [dbCategories, vendors]);
+
+  const dashboardTabs = useMemo<
+    Array<{
+      tab: AdminTab;
+      title: string;
+      keywords: string[];
+      Icon: React.ComponentType<LucideProps>;
+      iconBg: string;
+      iconColor: string;
+      isPrimary?: boolean;
+      badgeCount?: number;
+    }>
+  >(
+    () => [
+      {
+        tab: 'vendor-verification',
+        title: 'vendor verification',
+        keywords: ['vendor', 'verification', 'verify', 'approval', 'pending', 'kyc', 'partner'],
+        Icon: ShieldCheck,
+        iconBg: 'rgba(255, 255, 255, 0.2)',
+        iconColor: '#FFFFFF',
+        isPrimary: true,
+      },
+      {
+        tab: 'vendors',
+        title: 'Vendors Directory',
+        keywords: ['vendors', 'directory', 'services', 'listings', 'partners'],
+        Icon: Building2,
+        iconBg: '#F8F4EE',
+        iconColor: '#722F37',
+      },
+      {
+        tab: 'packages',
+        title: 'Subservices & Packages',
+        keywords: ['subservices', 'sub-services', 'packages', 'pricing', 'addons'],
+        Icon: Package,
+        iconBg: '#FEF3C7',
+        iconColor: '#D97706',
+      },
+      {
+        tab: 'users',
+        title: 'Customers & Users',
+        keywords: ['customers', 'users', 'accounts', 'buyers', 'members'],
+        Icon: Users,
+        iconBg: '#FAF6F0',
+        iconColor: '#722F37',
+      },
+      {
+        tab: 'categories',
+        title: 'Service Categories',
+        keywords: ['service', 'categories', 'category', 'tags'],
+        Icon: Grid,
+        iconBg: '#F3E8FF',
+        iconColor: '#9333EA',
+      },
+      {
+        tab: 'reviews',
+        title: 'Reviews & Ratings',
+        keywords: ['reviews', 'ratings', 'stars', 'feedback'],
+        Icon: Star,
+        iconBg: '#FFEDD5',
+        iconColor: '#EA580C',
+      },
+      {
+        tab: 'events',
+        title: 'Events & Planner',
+        keywords: ['events', 'planner', 'projects', 'weddings'],
+        Icon: Calendar,
+        iconBg: '#E0E7FF',
+        iconColor: '#4F46E5',
+      },
+      {
+        tab: 'locations',
+        title: 'Locations & Pincodes',
+        keywords: ['locations', 'pincodes', 'cities', 'states', 'map', 'areas'],
+        Icon: MapPin,
+        iconBg: '#E0F2FE',
+        iconColor: '#0284C7',
+      },
+      {
+        tab: 'content',
+        title: 'Site CMS & Content',
+        keywords: ['site', 'cms', 'content', 'homepage', 'banners', 'sections'],
+        Icon: Layout,
+        iconBg: '#FAE8FF',
+        iconColor: '#C026D3',
+      },
+      {
+        tab: 'notifications',
+        title: 'Broadcasts & Alerts',
+        keywords: ['notifications', 'broadcasts', 'alerts', 'messages', 'announcements'],
+        Icon: Bell,
+        iconBg: '#FEE2E2',
+        iconColor: '#DC2626',
+      },
+      {
+        tab: 'subscription-plans',
+        title: 'Subscription Plans',
+        keywords: ['subscription', 'plans', 'pricing', 'tiers', 'starter', 'growth', 'premium'],
+        Icon: CreditCard,
+        iconBg: '#ECFDF5',
+        iconColor: '#059669',
+      },
+      {
+        tab: 'vendor-subscriptions',
+        title: 'Vendor Subscriptions',
+        keywords: ['vendor', 'subscriptions', 'subscribed', 'validity', 'expiry', 'billing'],
+        Icon: CalendarCheck,
+        iconBg: '#FAF6F0',
+        iconColor: '#722F37',
+      },
+      {
+        tab: 'vendor-querry',
+        title: 'vendor querry',
+        keywords: ['vendor', 'querry', 'query', 'queries', 'ticket', 'tickets', 'support', 'help'],
+        Icon: Ticket,
+        iconBg: '#FEF3C7',
+        iconColor: '#B45309',
+        badgeCount: openVendorQueriesCount,
+      },
+    ],
+    [openVendorQueriesCount]
+  );
+
+  const filteredDashboardTabs = useMemo(() => {
+    const q = tabSearchQuery.toLowerCase().trim();
+    if (!q) return dashboardTabs;
+    const tokens = q.split(/\s+/);
+    return dashboardTabs.filter((item) => {
+      const searchable = `${item.title} ${item.tab} ${item.keywords.join(' ')}`.toLowerCase();
+      return tokens.every((token) => searchable.includes(token));
+    });
+  }, [dashboardTabs, tabSearchQuery]);
 
   if (isAuthChecking || !isAdminAuthenticated) {
     return (
@@ -575,6 +744,80 @@ function AdminPortalContent() {
         </div>
       </header>
 
+      {/* Full-Screen-Breadth Tab Search Bar directly below Navigation Bar (Dashboard Page) */}
+      {activeTab === 'dashboard' && (
+        <div className="admin-portal-search-strip">
+          <div className="admin-portal-search-box">
+            <Search size={18} color="#722F37" style={{ flexShrink: 0 }} />
+            <input
+              type="text"
+              value={tabSearchQuery}
+              onChange={(e) => setTabSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && tabSearchQuery.trim() && filteredDashboardTabs.length > 0) {
+                  e.preventDefault();
+                  switchTab(filteredDashboardTabs[0].tab);
+                } else if (e.key === 'Escape' && tabSearchQuery) {
+                  setTabSearchQuery('');
+                }
+              }}
+              placeholder="Search admin tabs (e.g. Vendor Verification, Vendors Directory, Subservices, Users, Locations, Vendor Querry...)"
+              aria-label="Search admin portal tabs"
+              style={{
+                flex: 1,
+                minWidth: 0,
+                border: 'none',
+                outline: 'none',
+                backgroundColor: 'transparent',
+                color: '#252C35',
+                fontSize: '14px',
+                fontWeight: 500,
+                fontFamily: 'inherit',
+              }}
+            />
+            {tabSearchQuery.trim() && (
+              <span
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  color: '#722F37',
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E8E0D5',
+                  borderRadius: '9999px',
+                  padding: '2px 9px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                {filteredDashboardTabs.length} found
+              </span>
+            )}
+            {tabSearchQuery && (
+              <button
+                type="button"
+                onClick={() => setTabSearchQuery('')}
+                aria-label="Clear admin tab search"
+                style={{
+                  background: '#E8E0D5',
+                  border: 'none',
+                  borderRadius: '50%',
+                  width: '22px',
+                  height: '22px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  color: '#252C35',
+                  flexShrink: 0,
+                }}
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Main Container */}
       <main
         className="admin-main-container"
@@ -593,546 +836,148 @@ function AdminPortalContent() {
         {activeTab === 'dashboard' && (
           <div>
             {/* Dashboard Tabs Grid matching the user's reference format */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))',
-                gap: '16px',
-                marginBottom: '28px',
-              }}
-            >
-              {/* 1st Tab: Vendor Verification */}
+            {filteredDashboardTabs.length === 0 ? (
               <div
-                onClick={() => switchTab('vendor-verification')}
                 style={{
-                  backgroundColor: '#722F37',
-                  backgroundImage: 'linear-gradient(135deg, #722F37 0%, #8D3A44 100%)',
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E8E0D5',
                   borderRadius: '16px',
-                  padding: '18px 22px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 14px rgba(114, 47, 55, 0.28)',
-                  border: '1.5px solid #5A232A',
-                  transition: 'all 0.2s ease',
+                  padding: '40px 24px',
+                  textAlign: 'center',
+                  boxShadow: '0 2px 5px rgba(37,44,53,0.03)',
                 }}
               >
-                {/* Left Side: Icon & Title/Subtitle */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#FFFFFF',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <ShieldCheck size={24} color="#FFFFFF" />
-                  </div>
-                  <div>
+                <div
+                  style={{
+                    width: '48px',
+                    height: '48px',
+                    borderRadius: '14px',
+                    backgroundColor: '#FAF6F0',
+                    color: '#722F37',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: '12px',
+                  }}
+                >
+                  <Search size={22} />
+                </div>
+                <div style={{ fontSize: '16px', fontWeight: 800, color: '#252C35', marginBottom: '6px' }}>
+                  No matching admin tab found
+                </div>
+                <div style={{ fontSize: '13.5px', color: '#6E7B8D', marginBottom: '18px' }}>
+                  No dashboard tab matched &ldquo;{tabSearchQuery}&rdquo;. Try another keyword or clear your search.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTabSearchQuery('')}
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: '10px',
+                    border: 'none',
+                    backgroundColor: '#722F37',
+                    color: '#FFFFFF',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Show All Tabs
+                </button>
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))',
+                  gap: '16px',
+                  marginBottom: '28px',
+                }}
+              >
+                {filteredDashboardTabs.map((item) => {
+                  const IconComponent = item.Icon;
+                  const isPrimary = Boolean(item.isPrimary);
+                  return (
                     <div
+                      key={item.tab}
+                      onClick={() => switchTab(item.tab)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          switchTab(item.tab);
+                        }
+                      }}
+                      role="button"
+                      tabIndex={0}
                       style={{
-                        fontSize: '16px',
-                        fontWeight: 800,
-                        color: '#FFFFFF',
-                        lineHeight: 1.25,
-                        letterSpacing: '-0.01em',
+                        backgroundColor: isPrimary ? '#722F37' : '#FFFFFF',
+                        backgroundImage: isPrimary ? 'linear-gradient(135deg, #722F37 0%, #8D3A44 100%)' : undefined,
+                        borderRadius: '16px',
+                        padding: '18px 22px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        border: isPrimary ? '1.5px solid #5A232A' : '1px solid #E8E0D5',
+                        cursor: 'pointer',
+                        boxShadow: isPrimary
+                          ? '0 4px 14px rgba(114, 47, 55, 0.28)'
+                          : '0 2px 5px rgba(37,44,53,0.03)',
+                        transition: isPrimary ? 'all 0.2s ease' : 'all 0.15s ease',
                       }}
                     >
-                      vendor verification
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                        <div
+                          style={{
+                            width: '42px',
+                            height: '42px',
+                            borderRadius: '12px',
+                            backgroundColor: item.iconBg,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: item.iconColor,
+                            flexShrink: 0,
+                          }}
+                        >
+                          <IconComponent size={isPrimary ? 24 : 22} color={item.iconColor} />
+                        </div>
+                        <div>
+                          <div
+                            style={
+                              isPrimary
+                                ? {
+                                    fontSize: '16px',
+                                    fontWeight: 800,
+                                    color: '#FFFFFF',
+                                    lineHeight: 1.25,
+                                    letterSpacing: '-0.01em',
+                                  }
+                                : { fontSize: '15px', fontWeight: 800, color: '#252C35' }
+                            }
+                          >
+                            {item.title}
+                          </div>
+                        </div>
+                      </div>
+                      {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
+                        <span
+                          style={{
+                            backgroundColor: '#DC2626',
+                            color: '#FFFFFF',
+                            borderRadius: '9999px',
+                            padding: '2px 9px',
+                            fontSize: '11.5px',
+                            fontWeight: 800,
+                          }}
+                        >
+                          {item.badgeCount}
+                        </span>
+                      )}
                     </div>
-                  </div>
-                </div>
+                  );
+                })}
               </div>
-
-              {/* Tab 2: Vendors Directory */}
-              <div
-                onClick={() => switchTab('vendors')}
-                role="button"
-                tabIndex={0}
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '18px 22px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  border: '1px solid #E8E0D5',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 5px rgba(37,44,53,0.03)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      backgroundColor: '#F8F4EE',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#722F37',
-                    }}
-                  >
-                    <Building2 size={22} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>Vendors Directory</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tab 3: Subservices & Packages */}
-              <div
-                onClick={() => switchTab('packages')}
-                role="button"
-                tabIndex={0}
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '18px 22px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  border: '1px solid #E8E0D5',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 5px rgba(37,44,53,0.03)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      backgroundColor: '#FEF3C7',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#D97706',
-                    }}
-                  >
-                    <Package size={22} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>Subservices & Packages</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tab 5: Customers & Users */}
-              <div
-                onClick={() => switchTab('users')}
-                role="button"
-                tabIndex={0}
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '18px 22px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  border: '1px solid #E8E0D5',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 5px rgba(37,44,53,0.03)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      backgroundColor: '#FAF6F0',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#722F37',
-                    }}
-                  >
-                    <Users size={22} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>Customers & Users</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tab 6: Service Categories */}
-              <div
-                onClick={() => switchTab('categories')}
-                role="button"
-                tabIndex={0}
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '18px 22px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  border: '1px solid #E8E0D5',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 5px rgba(37,44,53,0.03)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      backgroundColor: '#F3E8FF',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#9333EA',
-                    }}
-                  >
-                    <Grid size={22} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>Service Categories</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tab 8: Reviews & Ratings */}
-              <div
-                onClick={() => switchTab('reviews')}
-                role="button"
-                tabIndex={0}
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '18px 22px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  border: '1px solid #E8E0D5',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 5px rgba(37,44,53,0.03)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      backgroundColor: '#FFEDD5',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#EA580C',
-                    }}
-                  >
-                    <Star size={22} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>Reviews & Ratings</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tab 9: Events & Planner Projects */}
-              <div
-                onClick={() => switchTab('events')}
-                role="button"
-                tabIndex={0}
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '18px 22px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  border: '1px solid #E8E0D5',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 5px rgba(37,44,53,0.03)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      backgroundColor: '#E0E7FF',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#4F46E5',
-                    }}
-                  >
-                    <Calendar size={22} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>Events & Planner</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tab 10: Service Locations & Pincodes */}
-              <div
-                onClick={() => switchTab('locations')}
-                role="button"
-                tabIndex={0}
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '18px 22px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  border: '1px solid #E8E0D5',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 5px rgba(37,44,53,0.03)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      backgroundColor: '#E0F2FE',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#0284C7',
-                    }}
-                  >
-                    <MapPin size={22} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>Locations & Pincodes</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tab 11: Site CMS & Content */}
-              <div
-                onClick={() => switchTab('content')}
-                role="button"
-                tabIndex={0}
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '18px 22px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  border: '1px solid #E8E0D5',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 5px rgba(37,44,53,0.03)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      backgroundColor: '#FAE8FF',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#C026D3',
-                    }}
-                  >
-                    <Layout size={22} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>Site CMS & Content</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tab 12: Notifications & Broadcasts */}
-              <div
-                onClick={() => switchTab('notifications')}
-                role="button"
-                tabIndex={0}
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '18px 22px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  border: '1px solid #E8E0D5',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 5px rgba(37,44,53,0.03)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      backgroundColor: '#FEE2E2',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#DC2626',
-                    }}
-                  >
-                    <Bell size={22} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>Broadcasts & Alerts</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tab 13: Subscription Plans & Pricing */}
-              <div
-                onClick={() => switchTab('subscription-plans')}
-                role="button"
-                tabIndex={0}
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '18px 22px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  border: '1px solid #E8E0D5',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 5px rgba(37,44,53,0.03)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      backgroundColor: '#ECFDF5',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#059669',
-                    }}
-                  >
-                    <CreditCard size={22} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>Subscription Plans</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tab 14: Subscribed Vendors & Plan Validity */}
-              <div
-                onClick={() => switchTab('vendor-subscriptions')}
-                role="button"
-                tabIndex={0}
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '18px 22px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  border: '1px solid #E8E0D5',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 5px rgba(37,44,53,0.03)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      backgroundColor: '#FAF6F0',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#722F37',
-                    }}
-                  >
-                    <CalendarCheck size={22} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>Vendor Subscriptions</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tab 15: Vendor Querry */}
-              <div
-                onClick={() => switchTab('vendor-querry')}
-                role="button"
-                tabIndex={0}
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  padding: '18px 22px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  border: '1px solid #E8E0D5',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 5px rgba(37,44,53,0.03)',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '12px',
-                      backgroundColor: '#FEF3C7',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#B45309',
-                    }}
-                  >
-                    <Ticket size={22} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>vendor querry</div>
-                  </div>
-                </div>
-                {openVendorQueriesCount > 0 && (
-                  <span
-                    style={{
-                      backgroundColor: '#DC2626',
-                      color: '#FFFFFF',
-                      borderRadius: '9999px',
-                      padding: '2px 9px',
-                      fontSize: '11.5px',
-                      fontWeight: 800,
-                    }}
-                  >
-                    {openVendorQueriesCount}
-                  </span>
-                )}
-              </div>
-            </div>
+            )}
           </div>
         )}
 

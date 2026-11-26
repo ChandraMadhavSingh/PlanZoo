@@ -56,20 +56,22 @@ export class PaymentsService {
   async getSummary(userId?: string) {
     const completedTotal = 0;
 
-    let userRows: any[] = [];
-    if (userId) {
-      userRows = await this.db.query('SELECT `saved_coupons` FROM `users` WHERE `id` = ? OR `email` = ? LIMIT 1', [userId, userId]);
-    }
-    if (userRows.length === 0) {
-      userRows = await this.db.query('SELECT `saved_coupons` FROM `users` WHERE `saved_coupons` IS NOT NULL LIMIT 1');
-    }
-    const user = userRows[0] || { saved_coupons: [] };
-
     let savedCoupons: any[] = [];
-    try {
-      savedCoupons = typeof user.saved_coupons === 'string' ? JSON.parse(user.saved_coupons) : user.saved_coupons || [];
-    } catch {
-      savedCoupons = [];
+    if (userId) {
+      const userRows: any[] = await this.db.query(
+        'SELECT `saved_coupons` FROM `users` WHERE `id` = ? OR `email` = ? LIMIT 1',
+        [userId, userId]
+      );
+      if (userRows.length > 0 && userRows[0].saved_coupons) {
+        try {
+          const parsed = typeof userRows[0].saved_coupons === 'string'
+            ? JSON.parse(userRows[0].saved_coupons)
+            : userRows[0].saved_coupons;
+          savedCoupons = Array.isArray(parsed) ? parsed : [];
+        } catch {
+          savedCoupons = [];
+        }
+      }
     }
 
     return {
@@ -82,15 +84,15 @@ export class PaymentsService {
   }
 
   async validateCoupon(code: string, amount: number, userId?: string) {
-    let userRows: any[] = [];
-    if (userId) {
-      userRows = await this.db.query('SELECT `saved_coupons` FROM `users` WHERE `id` = ? OR `email` = ? LIMIT 1', [userId, userId]);
+    if (!userId) {
+      return { valid: false, message: 'Please sign in to validate a coupon code' };
     }
-    if (userRows.length === 0) {
-      userRows = await this.db.query('SELECT `saved_coupons` FROM `users` WHERE `saved_coupons` IS NOT NULL');
-    }
+    const userRows: any[] = await this.db.query(
+      'SELECT `saved_coupons` FROM `users` WHERE `id` = ? OR `email` = ? LIMIT 1',
+      [userId, userId]
+    );
 
-    let coupons: any[] = [];
+    const coupons: any[] = [];
     for (const u of userRows) {
       try {
         const cList = typeof u.saved_coupons === 'string' ? JSON.parse(u.saved_coupons) : u.saved_coupons;

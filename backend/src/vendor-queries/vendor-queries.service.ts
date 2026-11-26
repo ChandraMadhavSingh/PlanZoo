@@ -176,6 +176,12 @@ export class VendorQueriesService {
     return this.mapRow(rows[0]);
   }
 
+  async findById(id: string): Promise<VendorQueryItem | undefined> {
+    const rows = await this.db.query('SELECT * FROM `vendor_queries` WHERE `id` = ? LIMIT 1', [id]);
+    if (!rows || rows.length === 0) return undefined;
+    return this.mapRow(rows[0]);
+  }
+
   async delete(id: string): Promise<boolean> {
     const res: any = await this.db.query('DELETE FROM `vendor_queries` WHERE `id` = ?', [id]);
     return res?.affectedRows > 0;

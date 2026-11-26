@@ -366,7 +366,7 @@ export default function VendorProfileSection({
               </span>
             </div>
             <p style={{ fontSize: '13px', color: '#94A3B8', marginTop: '6px', marginBottom: '12px' }}>
-              {profile.email} • {profile.city || 'Mumbai'}
+              {profile.email}{profile.city ? ` • ${profile.city}` : ''}
             </p>
 
             {/* Photo Options: Update Photo & Delete Photo */}
@@ -571,7 +571,7 @@ export default function VendorProfileSection({
                 {t('Phone Number', 'Phone Number')}
               </span>
               <span style={{ fontSize: '15px', fontWeight: 600, color: '#252C35' }}>
-                {profile.phone || '+91 98000 00000'}
+                {profile.phone || 'Not provided'}
               </span>
             </div>
           </div>
@@ -597,7 +597,7 @@ export default function VendorProfileSection({
                 {t('City / Location', 'City / Location')}
               </span>
               <span style={{ fontSize: '15px', fontWeight: 600, color: '#252C35' }}>
-                {profile.city || 'Mumbai'}
+                {profile.city || 'Not specified'}
               </span>
             </div>
           </div>

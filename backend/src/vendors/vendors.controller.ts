@@ -1,12 +1,28 @@
-import { Controller, Get, Post, Put, Delete, Param, Query, Body } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Query, Body, Req, UseGuards, ForbiddenException } from '@nestjs/common';
 import { VendorsService } from './vendors.service';
+import { AuthGuard, OptionalAuthGuard } from '../auth/auth.guard';
+import { Roles, AuthenticatedUser } from '../auth/auth.decorators';
+import { AuthService } from '../auth/auth.service';
 
 @Controller('vendors')
 export class VendorsController {
-  constructor(private readonly vendorsService: VendorsService) {}
+  constructor(
+    private readonly vendorsService: VendorsService,
+    private readonly authService: AuthService,
+  ) {}
+
+  private async ensureVendorOwnership(vendorId: string, actor: AuthenticatedUser): Promise<void> {
+    if (actor.role === 'admin') return;
+    const owns = await this.authService.isVendorOwner(vendorId, actor);
+    if (!owns) {
+      throw new ForbiddenException('You can only access or modify your own vendor services.');
+    }
+  }
 
   @Get()
+  @UseGuards(OptionalAuthGuard)
   async getAll(
+    @Req() req: any,
     @Query('query') query?: string,
     @Query('category') category?: string,
     @Query('subcategory') subcategory?: string,
@@ -35,7 +51,7 @@ export class VendorsController {
       sort,
     };
 
-    const data = await this.vendorsService.findAll(filters);
+    const data = await this.vendorsService.findAll(filters, req?.user || null);
     return {
       success: true,
       total: data.length,
@@ -44,8 +60,9 @@ export class VendorsController {
   }
 
   @Get('featured')
-  async getFeatured() {
-    const data = await this.vendorsService.getFeatured();
+  @UseGuards(OptionalAuthGuard)
+  async getFeatured(@Req() req: any) {
+    const data = await this.vendorsService.getFeatured(req?.user || null);
     return {
       success: true,
       data,
@@ -61,11 +78,35 @@ export class VendorsController {
     };
   }
 
-  // Visit Count & Visitor Analytics endpoint (Aggregated across vendor IDs or all vendors)
+  // Visit Count & Visitor Analytics endpoint (Aggregated across vendor IDs or admin)
   @Get('analytics/visits')
-  async getAggregatedAnalytics(@Query('vendorIds') vendorIds?: string) {
-    const ids = vendorIds ? vendorIds.split(',').map((id) => id.trim()).filter(Boolean) : [];
-    const data = await this.vendorsService.getVisitAnalytics(ids);
+  @UseGuards(AuthGuard)
+  @Roles('vendor', 'admin')
+  async getAggregatedAnalytics(@Req() req: any, @Query('vendorIds') vendorIds?: string) {
+    const actor = req.user as AuthenticatedUser;
+    const requestedIds = vendorIds ? vendorIds.split(',').map((id) => id.trim()).filter(Boolean) : [];
+    let targetIds = requestedIds;
+
+    if (actor.role !== 'admin') {
+      const owned = await this.authService.getOwnedVendorIds(actor);
+      if (requestedIds.length > 0) {
+        const forbidden = requestedIds.filter((id) => !owned.includes(id));
+        if (forbidden.length > 0) {
+          throw new ForbiddenException('You can only view visit analytics for your own services.');
+        }
+        targetIds = requestedIds;
+      } else {
+        targetIds = owned;
+      }
+      if (targetIds.length === 0) {
+        return {
+          success: true,
+          data: { totalVisits: 0, uniqueVisitors: 0, todayVisits: 0, monthVisits: 0, visits: [] },
+        };
+      }
+    }
+
+    const data = await this.vendorsService.getVisitAnalytics(targetIds);
     return {
       success: true,
       data,
@@ -74,9 +115,33 @@ export class VendorsController {
 
   // Lead Count & Contact Analytics endpoint (Chat, WhatsApp, Call)
   @Get('analytics/leads')
-  async getAggregatedLeads(@Query('vendorIds') vendorIds?: string) {
-    const ids = vendorIds ? vendorIds.split(',').map((id) => id.trim()).filter(Boolean) : [];
-    const data = await this.vendorsService.getLeadAnalytics(ids);
+  @UseGuards(AuthGuard)
+  @Roles('vendor', 'admin')
+  async getAggregatedLeads(@Req() req: any, @Query('vendorIds') vendorIds?: string) {
+    const actor = req.user as AuthenticatedUser;
+    const requestedIds = vendorIds ? vendorIds.split(',').map((id) => id.trim()).filter(Boolean) : [];
+    let targetIds = requestedIds;
+
+    if (actor.role !== 'admin') {
+      const owned = await this.authService.getOwnedVendorIds(actor);
+      if (requestedIds.length > 0) {
+        const forbidden = requestedIds.filter((id) => !owned.includes(id));
+        if (forbidden.length > 0) {
+          throw new ForbiddenException('You can only view lead analytics for your own services.');
+        }
+        targetIds = requestedIds;
+      } else {
+        targetIds = owned;
+      }
+      if (targetIds.length === 0) {
+        return {
+          success: true,
+          data: { totalLeads: 0, chatLeads: 0, whatsappLeads: 0, callLeads: 0, todayLeads: 0, monthLeads: 0, leads: [] },
+        };
+      }
+    }
+
+    const data = await this.vendorsService.getLeadAnalytics(targetIds);
     return {
       success: true,
       data,
@@ -85,6 +150,8 @@ export class VendorsController {
 
   // Admin Dashboard: All subscribed vendors, plan validity, and payment records
   @Get('admin/subscriptions')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async getAdminSubscriptions() {
     const data = await this.vendorsService.getAllVendorSubscriptionsAdmin();
     return {
@@ -94,8 +161,9 @@ export class VendorsController {
   }
 
   @Get(':id')
-  async getOne(@Param('id') id: string) {
-    const vendor = await this.vendorsService.findById(id);
+  @UseGuards(OptionalAuthGuard)
+  async getOne(@Req() req: any, @Param('id') id: string) {
+    const vendor = await this.vendorsService.findById(id, req?.user || null);
     if (!vendor) {
       return { success: false, message: 'Vendor not found', data: null };
     }
@@ -103,8 +171,18 @@ export class VendorsController {
   }
 
   @Post(':id/visit')
-  async recordVisit(@Param('id') vendorId: string, @Body() body: any) {
-    const data = await this.vendorsService.recordVisit(vendorId, body || {});
+  @UseGuards(OptionalAuthGuard)
+  async recordVisit(@Req() req: any, @Param('id') vendorId: string, @Body() body: any) {
+    const actor = req?.user as AuthenticatedUser | undefined;
+    const payload = actor
+      ? {
+          ...(body || {}),
+          visitorId: actor.id,
+          visitorName: actor.name || body?.visitorName,
+          ipAddress: req?.ip || body?.ipAddress || null,
+        }
+      : { ...(body || {}), ipAddress: req?.ip || null };
+    const data = await this.vendorsService.recordVisit(vendorId, payload);
     return {
       success: !data.ignored,
       message: data.ignored ? data.message : 'Vendor visit recorded successfully in database',
@@ -113,7 +191,10 @@ export class VendorsController {
   }
 
   @Get(':id/analytics/visits')
-  async getVendorAnalytics(@Param('id') vendorId: string) {
+  @UseGuards(AuthGuard)
+  @Roles('vendor', 'admin')
+  async getVendorAnalytics(@Req() req: any, @Param('id') vendorId: string) {
+    await this.ensureVendorOwnership(vendorId, req.user as AuthenticatedUser);
     const data = await this.vendorsService.getVisitAnalytics([vendorId]);
     return {
       success: true,
@@ -122,8 +203,19 @@ export class VendorsController {
   }
 
   @Post(':id/lead')
-  async recordLead(@Param('id') vendorId: string, @Body() body: any) {
-    const data = await this.vendorsService.recordLead(vendorId, body || {});
+  @UseGuards(OptionalAuthGuard)
+  async recordLead(@Req() req: any, @Param('id') vendorId: string, @Body() body: any) {
+    const actor = req?.user as AuthenticatedUser | undefined;
+    const payload = actor
+      ? {
+          ...(body || {}),
+          customerId: actor.id,
+          customerName: body?.customerName || actor.name || 'Customer',
+          customerEmail: actor.email || body?.customerEmail || null,
+          customerPhone: actor.phone || body?.customerPhone || null,
+        }
+      : (body || {});
+    const data = await this.vendorsService.recordLead(vendorId, payload);
     return {
       success: true,
       message: 'Vendor lead recorded successfully in database',
@@ -132,7 +224,10 @@ export class VendorsController {
   }
 
   @Get(':id/leads')
-  async getVendorLeads(@Param('id') vendorId: string) {
+  @UseGuards(AuthGuard)
+  @Roles('vendor', 'admin')
+  async getVendorLeads(@Req() req: any, @Param('id') vendorId: string) {
+    await this.ensureVendorOwnership(vendorId, req.user as AuthenticatedUser);
     const data = await this.vendorsService.getLeadAnalytics([vendorId]);
     return {
       success: true,
@@ -141,8 +236,9 @@ export class VendorsController {
   }
 
   @Get(':id/similar')
-  async getSimilar(@Param('id') id: string) {
-    const data = await this.vendorsService.getSimilar(id);
+  @UseGuards(OptionalAuthGuard)
+  async getSimilar(@Req() req: any, @Param('id') id: string) {
+    const data = await this.vendorsService.getSimilar(id, req?.user || null);
     return {
       success: true,
       data,
@@ -150,8 +246,10 @@ export class VendorsController {
   }
 
   @Post()
-  async create(@Body() body: any) {
-    const data = await this.vendorsService.create(body);
+  @UseGuards(AuthGuard)
+  @Roles('vendor', 'admin')
+  async create(@Req() req: any, @Body() body: any) {
+    const data = await this.vendorsService.create(body, req.user as AuthenticatedUser);
     return {
       success: true,
       message: 'Vendor service registered successfully',
@@ -160,8 +258,12 @@ export class VendorsController {
   }
 
   @Put(':id')
-  async update(@Param('id') id: string, @Body() body: any) {
-    const data = await this.vendorsService.update(id, body);
+  @UseGuards(AuthGuard)
+  @Roles('vendor', 'admin')
+  async update(@Req() req: any, @Param('id') id: string, @Body() body: any) {
+    const actor = req.user as AuthenticatedUser;
+    await this.ensureVendorOwnership(id, actor);
+    const data = await this.vendorsService.update(id, body, actor);
     return {
       success: true,
       message: 'Vendor service updated successfully',
@@ -170,6 +272,8 @@ export class VendorsController {
   }
 
   @Put(':id/suspend')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async suspendService(
     @Param('id') id: string,
     @Body() body: { suspend: boolean; reason?: string }
@@ -185,6 +289,8 @@ export class VendorsController {
   }
 
   @Put(':id/owner')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async updateOwner(
     @Param('id') id: string,
     @Body() body: { businessOwner: string }
@@ -198,11 +304,16 @@ export class VendorsController {
   }
 
   @Post(':id/subscribe')
+  @UseGuards(AuthGuard)
+  @Roles('vendor', 'admin')
   async subscribe(
+    @Req() req: any,
     @Param('id') id: string,
     @Body() body: { planDuration: 'monthly' | '6months' | 'yearly'; amount: number; paymentMethod?: string; tier?: string }
   ) {
-    const data = await this.vendorsService.subscribeVendor(id, body);
+    const actor = req.user as AuthenticatedUser;
+    await this.ensureVendorOwnership(id, actor);
+    const data = await this.vendorsService.subscribeVendor(id, body, actor);
     return {
       success: true,
       message: 'Subscription activated successfully. Your service is now live on PlanZoo!',
@@ -211,6 +322,8 @@ export class VendorsController {
   }
 
   @Post(':id/extend-subscription')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async extendSubscription(
     @Param('id') id: string,
     @Body() body: { days?: number; months?: number; years?: number; newExpiresAt?: string; planTier?: string; note?: string }
@@ -224,7 +337,10 @@ export class VendorsController {
   }
 
   @Get(':id/subscriptions')
-  async getSubscriptions(@Param('id') id: string) {
+  @UseGuards(AuthGuard)
+  @Roles('vendor', 'admin')
+  async getSubscriptions(@Req() req: any, @Param('id') id: string) {
+    await this.ensureVendorOwnership(id, req.user as AuthenticatedUser);
     const data = await this.vendorsService.getSubscriptions(id);
     return {
       success: true,
@@ -234,7 +350,10 @@ export class VendorsController {
   }
 
   @Delete(':id')
-  async delete(@Param('id') id: string) {
+  @UseGuards(AuthGuard)
+  @Roles('vendor', 'admin')
+  async delete(@Req() req: any, @Param('id') id: string) {
+    await this.ensureVendorOwnership(id, req.user as AuthenticatedUser);
     await this.vendorsService.delete(id);
     return {
       success: true,
@@ -263,7 +382,10 @@ export class VendorsController {
   }
 
   @Post(':id/packages')
-  async createPackage(@Param('id') vendorId: string, @Body() body: any) {
+  @UseGuards(AuthGuard)
+  @Roles('vendor', 'admin')
+  async createPackage(@Req() req: any, @Param('id') vendorId: string, @Body() body: any) {
+    await this.ensureVendorOwnership(vendorId, req.user as AuthenticatedUser);
     const data = await this.vendorsService.createPackage(vendorId, body);
     return {
       success: true,
@@ -273,11 +395,15 @@ export class VendorsController {
   }
 
   @Put(':id/packages/:pkgId')
+  @UseGuards(AuthGuard)
+  @Roles('vendor', 'admin')
   async updatePackage(
+    @Req() req: any,
     @Param('id') vendorId: string,
     @Param('pkgId') pkgId: string,
     @Body() body: any
   ) {
+    await this.ensureVendorOwnership(vendorId, req.user as AuthenticatedUser);
     const data = await this.vendorsService.updatePackage(vendorId, pkgId, body);
     return {
       success: true,
@@ -287,7 +413,10 @@ export class VendorsController {
   }
 
   @Delete(':id/packages/:pkgId')
-  async deletePackage(@Param('id') vendorId: string, @Param('pkgId') pkgId: string) {
+  @UseGuards(AuthGuard)
+  @Roles('vendor', 'admin')
+  async deletePackage(@Req() req: any, @Param('id') vendorId: string, @Param('pkgId') pkgId: string) {
+    await this.ensureVendorOwnership(vendorId, req.user as AuthenticatedUser);
     await this.vendorsService.deletePackage(vendorId, pkgId);
     return {
       success: true,

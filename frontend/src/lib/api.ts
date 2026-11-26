@@ -31,18 +31,58 @@ function getApiBase(): string {
   return 'http://localhost:4000/api';
 }
 
+function getAuthToken(endpoint = '', preferredPortal?: 'customer' | 'vendor' | 'admin'): string | null {
+  if (typeof window === 'undefined') return null;
+
+  if (preferredPortal === 'admin') {
+    return localStorage.getItem('planzoo_admin_token');
+  }
+  if (preferredPortal === 'vendor') {
+    return localStorage.getItem('planzoo_vendor_token');
+  }
+  if (preferredPortal === 'customer') {
+    return localStorage.getItem('planzoo_token') || localStorage.getItem('planzo_token');
+  }
+
+  const pathname = window.location.pathname || '';
+  if (pathname.startsWith('/admin') || endpoint.includes('admin=true') || endpoint.includes('/vendors/admin')) {
+    return localStorage.getItem('planzoo_admin_token');
+  }
+  if (pathname.startsWith('/vendor-dashboard') || pathname.startsWith('/vendor')) {
+    return localStorage.getItem('planzoo_vendor_token');
+  }
+
+  return localStorage.getItem('planzoo_token') || localStorage.getItem('planzo_token');
+}
+
+function getAuthHeaders(endpoint = '', preferredPortal?: 'customer' | 'vendor' | 'admin'): Record<string, string> {
+  const token = getAuthToken(endpoint, preferredPortal);
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function fetchJson<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  const authHeaders = getAuthHeaders(endpoint);
   const res = await fetch(`${getApiBase()}${endpoint}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...authHeaders,
       ...(options?.headers || {}),
     },
     cache: 'no-store',
   });
 
   if (!res.ok) {
-    throw new Error(`API error ${res.status}: ${res.statusText}`);
+    let serverMsg = res.statusText;
+    try {
+      const errBody = await res.json();
+      if (errBody?.message) {
+        serverMsg = Array.isArray(errBody.message) ? errBody.message.join(', ') : String(errBody.message);
+      }
+    } catch {}
+    const err: any = new Error(serverMsg || `API error ${res.status}`);
+    err.status = res.status;
+    throw err;
   }
 
   const json = await res.json();
@@ -671,7 +711,11 @@ export const api = {
   }> {
     try {
       const qs = userId ? `?userId=${encodeURIComponent(userId)}&role=customer` : '?role=customer';
-      const res = await fetch(`${getApiBase()}/notifications${qs}`, { cache: 'no-store' });
+      const res = await fetch(`${getApiBase()}/notifications${qs}`, {
+        headers: getAuthHeaders(`/notifications${qs}`, 'customer'),
+        cache: 'no-store',
+      });
+      if (!res.ok) return { unreadCount: 0, data: [] };
       return await res.json();
     } catch {
       return { unreadCount: 0, data: [] };
@@ -685,7 +729,11 @@ export const api = {
     try {
       const ids = Array.isArray(identifiers) ? identifiers.filter(Boolean).join(',') : identifiers;
       const qs = ids ? `?identifiers=${encodeURIComponent(ids)}&role=customer` : '?role=customer';
-      const res = await fetch(`${getApiBase()}/notifications${qs}`, { cache: 'no-store' });
+      const res = await fetch(`${getApiBase()}/notifications${qs}`, {
+        headers: getAuthHeaders(`/notifications${qs}`, 'customer'),
+        cache: 'no-store',
+      });
+      if (!res.ok) return { unreadCount: 0, data: [] };
       return await res.json();
     } catch {
       return { unreadCount: 0, data: [] };
@@ -698,9 +746,12 @@ export const api = {
   }> {
     try {
       const ids = Array.isArray(identifiers) ? identifiers.filter(Boolean).join(',') : identifiers;
-      const res = await fetch(`${getApiBase()}/notifications?identifiers=${encodeURIComponent(ids)}&role=vendor`, {
+      const endpoint = `/notifications?identifiers=${encodeURIComponent(ids)}&role=vendor`;
+      const res = await fetch(`${getApiBase()}${endpoint}`, {
+        headers: getAuthHeaders(endpoint, 'vendor'),
         cache: 'no-store',
       });
+      if (!res.ok) return { unreadCount: 0, data: [] };
       return await res.json();
     } catch {
       return { unreadCount: 0, data: [] };
@@ -712,7 +763,11 @@ export const api = {
     data: NotificationItem[];
   }> {
     try {
-      const res = await fetch(`${getApiBase()}/notifications?admin=true`, { cache: 'no-store' });
+      const res = await fetch(`${getApiBase()}/notifications?admin=true`, {
+        headers: getAuthHeaders('/notifications?admin=true', 'admin'),
+        cache: 'no-store',
+      });
+      if (!res.ok) return { unreadCount: 0, data: [] };
       return await res.json();
     } catch {
       return { unreadCount: 0, data: [] };
@@ -778,10 +833,11 @@ export const api = {
 
   async logoutUser(id?: string, portal?: 'customer' | 'vendor'): Promise<void> {
     try {
-      if (id) {
+      const authHeaders = getAuthHeaders('/users/logout', portal);
+      if (id || authHeaders.Authorization) {
         await fetch(`${getApiBase()}/users/logout`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...authHeaders },
           body: JSON.stringify({ id, portal }),
         });
       }
@@ -810,17 +866,18 @@ export const api = {
   },
 
 
-  async getUserProfile(id?: string): Promise<UserProfile | null> {
+  async getUserProfile(id?: string, explicitToken?: string): Promise<UserProfile | null> {
     try {
       const endpoint = id ? `/users/profile/${id}` : '/users/profile';
-      const data = await fetchJson<UserProfile>(endpoint);
+      const headers = explicitToken ? { Authorization: `Bearer ${explicitToken}` } : undefined;
+      const data = await fetchJson<UserProfile>(endpoint, headers ? { headers } : undefined);
       return data || null;
     } catch {
       return null;
     }
   },
 
-  async updateUserProfile(data: Partial<UserProfile>, id?: string): Promise<UserProfile> {
+  async updateUserProfile(data: Partial<UserProfile> & { currentPassword?: string }, id?: string): Promise<UserProfile> {
     const endpoint = id ? `/users/profile/${id}` : '/users/profile';
     return await fetchJson<UserProfile>(endpoint, {
       method: 'PUT',

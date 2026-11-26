@@ -94,12 +94,6 @@ const TIER_PLANS: TierPlanConfig[] = [
   },
 ];
 
-const DURATION_TABS: { key: DurationTab; label: string; discountBadge?: string; priceHint?: string }[] = [
-  { key: 'monthly', label: 'Monthly Plan', priceHint: 'Standard Billing' },
-  { key: '6months', label: '6 Month Plan', discountBadge: 'Save 10%', priceHint: 'Growth ₹5,399' },
-  { key: 'yearly', label: 'Yearly Plan', discountBadge: 'Save 20%', priceHint: 'Growth ₹9,599' },
-];
-
 export default function VendorSubscriptionModal({
   vendor,
   isOpen,
@@ -119,9 +113,9 @@ export default function VendorSubscriptionModal({
   } | null>(null);
 
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'netbanking'>('upi');
-  const [upiId, setUpiId] = useState('vendor@okhdfcbank');
-  const [cardNumber, setCardNumber] = useState('4532 •••• •••• 8892');
-  const [cardExpiry, setCardExpiry] = useState('08/28');
+  const [upiId, setUpiId] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
   const [selectedBank, setSelectedBank] = useState('HDFC Bank');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
@@ -187,10 +181,12 @@ export default function VendorSubscriptionModal({
 
     if (activeDuration === '6months') {
       amount = tier.sixMonthPrice;
-      subNote = `Billed ₹${tier.sixMonthPrice.toLocaleString('en-IN')} for 6 months (Save 10%)`;
+      const disc = tier.sixMonthDiscountPercent ?? 10;
+      subNote = `Billed ₹${tier.sixMonthPrice.toLocaleString('en-IN')} for 6 months (Save ${disc}%)`;
     } else if (activeDuration === 'yearly') {
       amount = tier.yearlyPrice;
-      subNote = `Billed ₹${tier.yearlyPrice.toLocaleString('en-IN')} annually (Save 20%)`;
+      const disc = tier.yearlyDiscountPercent ?? 20;
+      subNote = `Billed ₹${tier.yearlyPrice.toLocaleString('en-IN')} annually (Save ${disc}%)`;
     }
 
     const durationLabel =
@@ -606,91 +602,109 @@ export default function VendorSubscriptionModal({
                 margin: '0 auto 36px',
               }}
             >
-              {DURATION_TABS.map((tab) => {
-                const isActive = activeDuration === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setActiveDuration(tab.key)}
-                    className={`vendor-sub-duration-btn ${isActive ? 'active' : 'inactive'}`}
-                    style={{
-                      width: '100%',
-                      minHeight: '88px',
-                      padding: '16px 20px',
-                      backgroundColor: isActive ? '#722F37' : '#FFFFFF',
-                      border: isActive ? '2px solid #722F37' : '1.5px solid #E8E0D5',
-                      borderRadius: '16px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '4px',
-                      transition: 'all 0.2s ease',
-                      position: 'relative',
-                      boxShadow: isActive ? '0 8px 24px rgba(114, 47, 55, 0.25)' : '0 4px 14px rgba(0,0,0,0.03)',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isActive) {
-                        e.currentTarget.style.borderColor = '#722F37';
-                        e.currentTarget.style.backgroundColor = '#FAF6F0';
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isActive) {
-                        e.currentTarget.style.borderColor = '#E8E0D5';
-                        e.currentTarget.style.backgroundColor = '#FFFFFF';
-                      }
-                    }}
-                  >
-                    {tab.discountBadge && (
-                      <span
-                        className="duration-discount"
-                        style={{
-                          position: 'absolute',
-                          top: '-10px',
-                          right: '16px',
-                          backgroundColor: '#059669',
-                          color: '#FFFFFF',
-                          fontSize: '10.5px',
-                          fontWeight: 900,
-                          padding: '2px 8px',
-                          borderRadius: '999px',
-                          boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)',
-                        }}
-                      >
-                        {tab.discountBadge}
-                      </span>
-                    )}
-
-                    <span
-                      className="duration-label"
+              {(() => {
+                const popularPlan = tierPlans.find((p) => p.isPopular) || tierPlans[1] || tierPlans[0];
+                const dynamicDurationTabs: { key: DurationTab; label: string; discountBadge?: string; priceHint?: string }[] = [
+                  { key: 'monthly', label: 'Monthly Plan', priceHint: 'Standard Billing' },
+                  {
+                    key: '6months',
+                    label: '6 Month Plan',
+                    discountBadge: `Save ${popularPlan?.sixMonthDiscountPercent ?? 10}%`,
+                    priceHint: popularPlan ? `${popularPlan.name} ₹${Number(popularPlan.sixMonthPrice || 0).toLocaleString('en-IN')}` : undefined,
+                  },
+                  {
+                    key: 'yearly',
+                    label: 'Yearly Plan',
+                    discountBadge: `Save ${popularPlan?.yearlyDiscountPercent ?? 20}%`,
+                    priceHint: popularPlan ? `${popularPlan.name} ₹${Number(popularPlan.yearlyPrice || 0).toLocaleString('en-IN')}` : undefined,
+                  },
+                ];
+                return dynamicDurationTabs.map((tab) => {
+                  const isActive = activeDuration === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setActiveDuration(tab.key)}
+                      className={`vendor-sub-duration-btn ${isActive ? 'active' : 'inactive'}`}
                       style={{
-                        fontSize: '18px',
-                        fontWeight: 800,
-                        color: isActive ? '#FFFFFF' : '#252C35',
-                        letterSpacing: '-0.3px',
+                        width: '100%',
+                        minHeight: '88px',
+                        padding: '16px 20px',
+                        backgroundColor: isActive ? '#722F37' : '#FFFFFF',
+                        border: isActive ? '2px solid #722F37' : '1.5px solid #E8E0D5',
+                        borderRadius: '16px',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '4px',
+                        transition: 'all 0.2s ease',
+                        position: 'relative',
+                        boxShadow: isActive ? '0 8px 24px rgba(114, 47, 55, 0.25)' : '0 4px 14px rgba(0,0,0,0.03)',
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!isActive) {
+                          e.currentTarget.style.borderColor = '#722F37';
+                          e.currentTarget.style.backgroundColor = '#FAF6F0';
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!isActive) {
+                          e.currentTarget.style.borderColor = '#E8E0D5';
+                          e.currentTarget.style.backgroundColor = '#FFFFFF';
+                        }
                       }}
                     >
-                      {tab.label}
-                    </span>
+                      {tab.discountBadge && (
+                        <span
+                          className="duration-discount"
+                          style={{
+                            position: 'absolute',
+                            top: '-10px',
+                            right: '16px',
+                            backgroundColor: '#059669',
+                            color: '#FFFFFF',
+                            fontSize: '10.5px',
+                            fontWeight: 900,
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)',
+                          }}
+                        >
+                          {tab.discountBadge}
+                        </span>
+                      )}
 
-                    {tab.priceHint && (
                       <span
-                        className="desktop-only"
+                        className="duration-label"
                         style={{
-                          fontSize: '12.5px',
+                          fontSize: '18px',
                           fontWeight: 800,
-                          color: isActive ? '#F5EFE6' : '#5A6573',
+                          color: isActive ? '#FFFFFF' : '#252C35',
+                          letterSpacing: '-0.3px',
                         }}
                       >
-                        {tab.priceHint}
+                        {tab.label}
                       </span>
-                    )}
-                  </button>
-                );
-              })}
+
+                      {tab.priceHint && (
+                        <span
+                          className="desktop-only"
+                          style={{
+                            fontSize: '12.5px',
+                            fontWeight: 800,
+                            color: isActive ? '#F5EFE6' : '#5A6573',
+                          }}
+                        >
+                          {tab.priceHint}
+                        </span>
+                      )}
+                    </button>
+                  );
+                });
+              })()}
             </div>
 
             <p
@@ -722,13 +736,13 @@ export default function VendorSubscriptionModal({
                 let totalAmount = plan.monthlyPrice;
 
                 if (activeDuration === '6months') {
-                  const effectivePerMonth = plan.id === 'growth' ? 899 : Math.round(plan.sixMonthPrice / 6);
+                  const effectivePerMonth = Math.round(plan.sixMonthPrice / 6);
                   displayPrice = `₹${effectivePerMonth.toLocaleString('en-IN')}`;
                   billingCycle = '/ month';
                   subBillingNote = `Billed ₹${plan.sixMonthPrice.toLocaleString('en-IN')} for 6 months`;
                   totalAmount = plan.sixMonthPrice;
                 } else if (activeDuration === 'yearly') {
-                  const effectivePerMonth = plan.id === 'growth' ? 799 : Math.round(plan.yearlyPrice / 12);
+                  const effectivePerMonth = Math.round(plan.yearlyPrice / 12);
                   displayPrice = `₹${effectivePerMonth.toLocaleString('en-IN')}`;
                   billingCycle = '/ month';
                   subBillingNote = `Billed ₹${plan.yearlyPrice.toLocaleString('en-IN')} annually`;

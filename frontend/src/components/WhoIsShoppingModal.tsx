@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { X, Plus, Check } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useLanguage } from '@/lib/language';
@@ -11,6 +12,7 @@ interface WhoIsShoppingModalProps {
 }
 
 export default function WhoIsShoppingModal({ isOpen, onClose }: WhoIsShoppingModalProps) {
+  const router = useRouter();
   const { user, availableCustomers, loginAsCustomerId, register } = useAuth();
   const { t } = useLanguage();
   const [isAdding, setIsAdding] = useState(false);
@@ -32,6 +34,8 @@ export default function WhoIsShoppingModal({ isOpen, onClose }: WhoIsShoppingMod
       onClose();
     } catch (e) {
       console.warn('Could not switch profile:', e);
+      onClose();
+      router.push('/login');
     }
   };
 

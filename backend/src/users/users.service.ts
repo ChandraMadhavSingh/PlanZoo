@@ -1,9 +1,14 @@
-import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, BadRequestException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
+import { AuthService } from '../auth/auth.service';
+import { AuthenticatedUser } from '../auth/auth.decorators';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly authService: AuthService,
+  ) {}
 
   private mapUser(r: any) {
     const parseJson = (val: any, fallback: any) => {
@@ -76,37 +81,6 @@ export class UsersService {
         'SELECT id, name, email, phone, role FROM `users` WHERE LOWER(`email`) = ? OR `phone` LIKE ? OR LOWER(`name`) = ? LIMIT 1',
         [trimmed.toLowerCase(), `%${trimmed}%`, trimmed.toLowerCase()]
       );
-    }
-
-    // If not found in users table, check vendors table
-    if (rows.length === 0) {
-      let vRows: any[] = [];
-      if (isEmail) {
-        vRows = await this.db.query('SELECT id, name, contact_email, contact_phone, business_owner FROM `vendors` WHERE LOWER(`contact_email`) = ? LIMIT 1', [trimmed.toLowerCase()]);
-      } else if (clean10) {
-        vRows = await this.db.query(
-          `SELECT id, name, contact_email, contact_phone, business_owner FROM \`vendors\` 
-           WHERE REPLACE(REPLACE(REPLACE(REPLACE(\`contact_phone\`, ' ', ''), '-', ''), '+91', ''), '+', '') = ? 
-              OR \`contact_phone\` LIKE ? 
-           LIMIT 1`,
-          [clean10, `%${clean10}%`]
-        );
-      } else {
-        vRows = await this.db.query(
-          'SELECT id, name, contact_email, contact_phone, business_owner FROM `vendors` WHERE LOWER(`contact_email`) = ? OR `contact_phone` LIKE ? OR LOWER(`name`) = ? OR LOWER(`business_owner`) = ? LIMIT 1',
-          [trimmed.toLowerCase(), `%${trimmed}%`, trimmed.toLowerCase(), trimmed.toLowerCase()]
-        );
-      }
-
-      if (vRows.length > 0) {
-        return {
-          exists: true,
-          identifier: trimmed,
-          isEmail,
-          name: vRows[0].business_owner || vRows[0].name,
-          role: 'vendor',
-        };
-      }
     }
 
     // Special case for admin login with 'admin' keyword
@@ -188,32 +162,19 @@ export class UsersService {
   }
 
   async login(payload: { email?: string; phone?: string; identifier?: string; password?: string; customerId?: string; portal?: 'customer' | 'vendor' | 'admin' }) {
-    // 1. Direct switch / open any customer id
     if (payload.customerId) {
-      const user = await this.getProfile(payload.customerId);
-      if (!user) throw new BadRequestException(`Customer with ID "${payload.customerId}" not found`);
-      if (user.isSuspended || user.status === 'suspended') {
-        throw new UnauthorizedException(
-          user.suspensionReason
-            ? `Your account has been suspended: ${user.suspensionReason}. Please contact support.`
-            : 'Your account has been suspended by the administrator. Please contact support.'
-        );
-      }
-      const token = `session_${user.id}_${Date.now()}`;
-      const portal = payload.portal || 'customer';
-      await this.setExclusivePortal(user.email, user.phone, portal, token);
-      user.activePortal = portal;
-      user.activePortalToken = token;
-      return {
-        user,
-        token,
-      };
+      throw new UnauthorizedException('Password authentication is required to switch accounts.');
     }
 
-    // 2. Email or Phone + password authentication
+    // Email or Phone + strict password authentication
     const rawIdentifier = (payload.identifier || payload.email || payload.phone || '').trim();
     if (!rawIdentifier) {
       throw new BadRequestException('Please provide your mobile number or email address');
+    }
+
+    const providedPassword = typeof payload.password === 'string' ? payload.password : '';
+    if (!providedPassword.trim()) {
+      throw new UnauthorizedException('Password is required to sign in.');
     }
 
     let rows: any[] = [];
@@ -235,79 +196,10 @@ export class UsersService {
         [clean10, `%${clean10}%`]
       );
     } else {
-      // Fallback: search email, phone, name, or id
       rows = await this.db.query(
-        'SELECT * FROM `users` WHERE LOWER(`email`) = ? OR `phone` LIKE ? OR LOWER(`name`) = ? OR `id` = ? LIMIT 1',
-        [rawIdentifier.toLowerCase(), `%${rawIdentifier}%`, rawIdentifier.toLowerCase(), rawIdentifier]
+        'SELECT * FROM `users` WHERE LOWER(`email`) = ? OR `phone` LIKE ? OR `id` = ? LIMIT 1',
+        [rawIdentifier.toLowerCase(), `%${rawIdentifier}%`, rawIdentifier]
       );
-    }
-
-    // If still not found in users table, check vendors table
-    if (rows.length === 0) {
-      let vRows: any[] = [];
-      if (isEmail) {
-        vRows = await this.db.query('SELECT * FROM `vendors` WHERE LOWER(`contact_email`) = ? LIMIT 1', [rawIdentifier.toLowerCase()]);
-      } else if (clean10) {
-        vRows = await this.db.query(
-          `SELECT * FROM \`vendors\` 
-           WHERE REPLACE(REPLACE(REPLACE(REPLACE(\`contact_phone\`, ' ', ''), '-', ''), '+91', ''), '+', '') = ? 
-              OR \`contact_phone\` LIKE ? 
-           LIMIT 1`,
-          [clean10, `%${clean10}%`]
-        );
-      } else {
-        vRows = await this.db.query(
-          'SELECT * FROM `vendors` WHERE LOWER(`contact_email`) = ? OR `contact_phone` LIKE ? OR LOWER(`name`) = ? OR LOWER(`business_owner`) = ? OR `id` = ? LIMIT 1',
-          [rawIdentifier.toLowerCase(), `%${rawIdentifier}%`, rawIdentifier.toLowerCase(), rawIdentifier.toLowerCase(), rawIdentifier]
-        );
-      }
-
-      if (vRows.length > 0) {
-        const v = vRows[0];
-        const vEmail = (v.contact_email || '').trim().toLowerCase();
-        const vPhoneDigits = (v.contact_phone || '').replace(/\D/g, '');
-        const vClean10 = vPhoneDigits.length >= 10 ? vPhoneDigits.slice(-10) : '';
-
-        if (vEmail) {
-          rows = await this.db.query('SELECT * FROM `users` WHERE LOWER(`email`) = ? LIMIT 1', [vEmail]);
-        }
-        if (rows.length === 0 && vClean10) {
-          rows = await this.db.query(
-            `SELECT * FROM \`users\` 
-             WHERE REPLACE(REPLACE(REPLACE(REPLACE(\`phone\`, ' ', ''), '-', ''), '+91', ''), '+', '') = ? 
-                OR \`phone\` LIKE ? 
-             LIMIT 1`,
-            [vClean10, `%${vClean10}%`]
-          );
-        }
-
-        // If no user record exists yet for this vendor, auto-create one
-        if (rows.length === 0) {
-          const newUserId = `ven-user-${Date.now().toString(36)}`;
-          const userPassword = payload.password || 'Saumya';
-          const userName = v.business_owner || v.name || 'Vendor Partner';
-          const userPhone = v.contact_phone || '';
-          const userCity = v.city || 'Mumbai';
-
-          await this.db.query(
-            `INSERT INTO \`users\` (\`id\`, \`name\`, \`email\`, \`password\`, \`role\`, \`phone\`, \`avatar\`, \`address\`, \`city\`, \`preferences\`)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              newUserId,
-              userName,
-              vEmail || `${v.name.replace(/\s+/g, '').toLowerCase()}@planzoo.in`,
-              userPassword,
-              'vendor',
-              userPhone,
-              v.cover_image || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=80',
-              v.map_address || `101 Business Hub, ${userCity}`,
-              userCity,
-              JSON.stringify({ businessName: v.name, category: v.category }),
-            ]
-          );
-          rows = await this.db.query('SELECT * FROM `users` WHERE `id` = ? LIMIT 1', [newUserId]);
-        }
-      }
     }
 
     if (rows.length === 0) {
@@ -326,25 +218,34 @@ export class UsersService {
           : 'Your account has been suspended by the administrator. Please contact support.'
       );
     }
-    // If logging into admin portal or admin user
-    if (payload.portal === 'admin' || userRow.role === 'admin') {
-      if (userRow.role !== 'admin') {
-        throw new UnauthorizedException('Access denied. Administrator privileges required.');
-      }
-      if (payload.password !== userRow.password) {
-        throw new UnauthorizedException('Incorrect admin password. Please try again.');
-      }
-    } else {
-      // If password provided, verify strictly against database
-      if (payload.password || userRow.password) {
-        if (userRow.password !== payload.password) {
-          throw new UnauthorizedException('Incorrect password. Please try again.');
-        }
-      }
+
+    if (payload.portal === 'admin' && userRow.role !== 'admin') {
+      throw new UnauthorizedException('Access denied. Administrator privileges required.');
     }
 
-    const token = `session_${userRow.id}_${Date.now()}`;
+    const pwCheck = this.authService.verifyPassword(providedPassword, userRow.password);
+    if (!pwCheck.valid) {
+      throw new UnauthorizedException(
+        userRow.role === 'admin'
+          ? 'Incorrect admin password. Please try again.'
+          : 'Incorrect password. Please try again.'
+      );
+    }
+
+    // Transparently upgrade any legacy plaintext password to salted scrypt hash
+    if (pwCheck.needsRehash) {
+      const upgradedHash = this.authService.hashPassword(providedPassword);
+      await this.db.query('UPDATE `users` SET `password` = ? WHERE `id` = ?', [upgradedHash, userRow.id]).catch(() => {});
+    }
+
     const portal = payload.portal || (userRow.role === 'admin' ? 'admin' : userRow.role === 'vendor' ? 'vendor' : 'customer');
+    const token = await this.authService.signToken({
+      id: userRow.id,
+      role: userRow.role || 'customer',
+      email: userRow.email || '',
+      portal,
+    });
+
     if (portal !== 'admin') {
       await this.setExclusivePortal(userRow.email, userRow.phone, portal, token);
     }
@@ -368,32 +269,48 @@ export class UsersService {
       throw new BadRequestException('Name and email are required');
     }
 
+    if (data.role === 'admin') {
+      throw new ForbiddenException('Administrator accounts cannot be self-registered.');
+    }
+
     const email = data.email.trim().toLowerCase();
-    const existing = await this.db.query('SELECT id FROM `users` WHERE `email` = ? LIMIT 1', [email]);
+    const existing = await this.db.query('SELECT id FROM `users` WHERE LOWER(`email`) = ? LIMIT 1', [email]);
     if (existing.length > 0) {
       throw new BadRequestException('An account with this email already exists. Please log in.');
+    }
+
+    const phone = (data.phone || '').trim();
+    const phoneDigits = phone.replace(/\D/g, '');
+    const clean10 = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : '';
+    if (clean10) {
+      const existingPhone = await this.db.query(
+        `SELECT id FROM \`users\`
+         WHERE REPLACE(REPLACE(REPLACE(REPLACE(\`phone\`, ' ', ''), '-', ''), '+91', ''), '+', '') = ?
+         LIMIT 1`,
+        [clean10]
+      );
+      if (existingPhone.length > 0) {
+        throw new BadRequestException('An account with this mobile number already exists. Please log in.');
+      }
+    }
+
+    const plainPassword = typeof data.password === 'string' ? data.password.trim() : '';
+    if (plainPassword.length < 6) {
+      throw new BadRequestException('Password must be at least 6 characters long.');
     }
 
     const isVendor = data.role === 'vendor';
     const role = isVendor ? 'vendor' : 'customer';
     const newId = isVendor ? `ven-user-${Date.now().toString(36)}` : `cust-${Date.now().toString(36)}`;
-    const password = data.password ? data.password : `user_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
-    const phone = data.phone || '';
-    const city = data.city || 'Mumbai';
-    const avatar = isVendor
-      ? 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=80'
-      : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=300&q=80';
-    const walletBalance = isVendor ? 0 : 5000;
-    const loyaltyPoints = isVendor ? 1000 : 500;
-    const initialCoupons = [
-      { code: 'WELCOME10', discountPercent: 10, maxDiscount: 10000, minBooking: 25000, title: 'Welcome Privilege' },
-      { code: 'CELEBRATE5000', discount: 5000, minBooking: 50000, title: 'Wedding Season Special' },
-    ];
+    const passwordHash = this.authService.hashPassword(plainPassword);
+    const city = (data.city || '').trim();
+    const avatar = '';
+    const initialCoupons: any[] = [];
     const initialPreferences = {
-      eventTypes: ['Wedding', 'Birthday Party', 'Corporate'],
-      preferredCities: [city],
+      eventTypes: [],
+      preferredCities: city ? [city] : [],
       businessName: data.businessName || data.name,
-      category: data.category || 'Venues',
+      category: data.category || '',
       notifications: { email: true, whatsapp: true, sms: false },
     };
 
@@ -404,18 +321,23 @@ export class UsersService {
         newId,
         data.name.trim(),
         email,
-        password,
+        passwordHash,
         role,
         phone,
         avatar,
-        `101 Business Hub, ${city}`,
+        '',
         city,
         JSON.stringify(initialCoupons),
         JSON.stringify(initialPreferences),
       ]
     );
 
-    const token = `session_${newId}_${Date.now()}`;
+    const token = await this.authService.signToken({
+      id: newId,
+      role,
+      email,
+      portal: role,
+    });
     await this.setExclusivePortal(email, phone, role, token);
 
     const created = await this.getProfile(newId);
@@ -425,14 +347,16 @@ export class UsersService {
     };
   }
 
-  async updateProfile(data: any, id?: string) {
+  async updateProfile(data: any, id?: string, actor?: AuthenticatedUser) {
     if (!id) return null;
     const current = await this.getProfile(id);
     if (!current) return null;
 
+    const isAdminActor = actor?.role === 'admin';
     const mergedName = data.name !== undefined ? data.name : current.name;
     const mergedEmail = data.email !== undefined ? data.email : current.email;
-    const mergedRole = data.role !== undefined ? data.role : current.role;
+    // Prevent non-admin privilege escalation on role or suspension flags
+    const mergedRole = isAdminActor && data.role !== undefined ? data.role : current.role;
     const mergedPhone = data.phone !== undefined ? data.phone : current.phone;
     const mergedAvatar = data.avatar !== undefined ? data.avatar : current.avatar;
     const mergedAddress = data.address !== undefined ? data.address : current.address;
@@ -441,22 +365,43 @@ export class UsersService {
       ...current.preferences,
       ...(data.preferences || {}),
     };
-    const mergedStatus =
-      data.status !== undefined
+    const mergedStatus = isAdminActor
+      ? data.status !== undefined
         ? data.status
         : data.isSuspended !== undefined
         ? (data.isSuspended ? 'suspended' : 'active')
-        : (current.status || 'active');
-    const mergedIsSuspended =
-      data.isSuspended !== undefined
+        : (current.status || 'active')
+      : (current.status || 'active');
+    const mergedIsSuspended = isAdminActor
+      ? data.isSuspended !== undefined
         ? (data.isSuspended ? 1 : 0)
-        : (mergedStatus === 'suspended' ? 1 : 0);
-    const mergedSuspendedAt =
-      mergedIsSuspended ? (current.suspendedAt || new Date()) : null;
-    const mergedSuspensionReason =
-      data.suspensionReason !== undefined
-        ? data.suspensionReason
-        : (current.suspensionReason || null);
+        : (mergedStatus === 'suspended' ? 1 : 0)
+      : (current.isSuspended ? 1 : 0);
+    const mergedSuspendedAt = isAdminActor
+      ? (mergedIsSuspended ? (current.suspendedAt || new Date()) : null)
+      : (current.suspendedAt || null);
+    const mergedSuspensionReason = isAdminActor && data.suspensionReason !== undefined
+      ? data.suspensionReason
+      : (current.suspensionReason || null);
+
+    if (data.password && typeof data.password === 'string' && data.password.trim().length > 0) {
+      const nextPassword = data.password.trim();
+      if (nextPassword.length < 6) {
+        throw new BadRequestException('New password must be at least 6 characters long.');
+      }
+      if (!isAdminActor) {
+        const rawRows: any[] = await this.db.query('SELECT `password` FROM `users` WHERE `id` = ? LIMIT 1', [id]);
+        const existingStored = rawRows[0]?.password;
+        if (existingStored && String(existingStored).trim().length > 0) {
+          const check = this.authService.verifyPassword(String(data.currentPassword || ''), existingStored);
+          if (!check.valid) {
+            throw new UnauthorizedException('Current password is required and must be correct.');
+          }
+        }
+      }
+      const nextHash = this.authService.hashPassword(nextPassword);
+      await this.db.query('UPDATE `users` SET `password` = ? WHERE `id` = ?', [nextHash, id]);
+    }
 
     await this.db.query(
       `UPDATE \`users\` SET 
@@ -479,10 +424,6 @@ export class UsersService {
         id,
       ]
     );
-
-    if (data.password && typeof data.password === 'string' && data.password.trim().length >= 6) {
-      await this.db.query('UPDATE `users` SET `password` = ? WHERE `id` = ?', [data.password.trim(), id]);
-    }
 
     // Automatically synchronize updated avatar and name into vendor chat threads
     try {
@@ -512,6 +453,8 @@ export class UsersService {
 
   async createUser(data: any) {
     const id = data.id || `usr-${Date.now()}`;
+    const rawPassword = data.password ? String(data.password) : `user_${Math.random().toString(36).slice(2, 10)}`;
+    const passwordHash = this.authService.hashPassword(rawPassword);
     await this.db.query(
       `INSERT INTO \`users\` (\`id\`, \`name\`, \`email\`, \`password\`, \`role\`, \`phone\`, \`avatar\`, \`address\`, \`city\`, \`preferences\`)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -519,7 +462,7 @@ export class UsersService {
         id,
         data.name || 'New User',
         data.email,
-        data.password ? data.password : `user_${Math.random().toString(36).slice(2, 10)}`,
+        passwordHash,
         data.role || 'customer',
         data.phone || '',
         data.avatar || '',

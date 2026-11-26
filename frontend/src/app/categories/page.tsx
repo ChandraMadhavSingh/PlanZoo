@@ -235,6 +235,22 @@ export default function CategoriesDirectoryPage() {
     }));
   }, [filteredCategories]);
 
+  // Dynamic group list with live item counts from sourceCategories
+  const dynamicCategoryGroups = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const cat of sourceCategories) {
+      counts.set(cat.group, (counts.get(cat.group) || 0) + 1);
+    }
+    return Array.from(counts.entries()).map(([name, count]) => {
+      const meta = CATEGORY_GROUPS.find((g) => g.name === name);
+      return {
+        id: meta?.id || `group-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        name,
+        count,
+      };
+    });
+  }, [sourceCategories]);
+
   // Alphabetical sort for A-Z view
   const alphabeticalCategories = useMemo(() => {
     return [...filteredCategories].sort((a, b) => a.name.localeCompare(b.name));
@@ -313,7 +329,7 @@ export default function CategoriesDirectoryPage() {
                 <Search size={20} color="#722F37" style={{ flexShrink: 0 }} />
                 <input
                   type="text"
-                  placeholder="Search among 100 categories (e.g. Mehendi, Bartender, LED Screens, Pandits)..."
+                  placeholder={`Search among ${totalCount} categories (e.g. Mehendi, Bartender, LED Screens, Pandits)...`}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   style={{
@@ -442,7 +458,7 @@ export default function CategoriesDirectoryPage() {
               </button>
 
               {/* Each Pillar Pill */}
-              {CATEGORY_GROUPS.map((group) => {
+              {dynamicCategoryGroups.map((group) => {
                 const isActive = selectedGroup === group.name;
                 return (
                   <button
@@ -586,7 +602,7 @@ export default function CategoriesDirectoryPage() {
               No categories found for &ldquo;{searchQuery}&rdquo;
             </h3>
             <p style={{ fontSize: '14px', color: '#6E7B8D', marginBottom: '20px', lineHeight: 1.5 }}>
-              Try searching with a broader term (e.g. &ldquo;wedding&rdquo;, &ldquo;catering&rdquo;, &ldquo;music&rdquo;, &ldquo;lights&rdquo;), or browse all 100 celebration services.
+              Try searching with a broader term (e.g. &ldquo;wedding&rdquo;, &ldquo;catering&rdquo;, &ldquo;music&rdquo;, &ldquo;lights&rdquo;), or browse all {totalCount} celebration services.
             </p>
             <button
               type="button"

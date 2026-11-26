@@ -59,10 +59,12 @@ import {
   User,
   Bell,
   Ticket,
+  type LucideProps,
 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { Vendor, VendorPackage, City, Category } from '@/lib/types';
+import { Vendor, VendorPackage, City, Category, SubscriptionPlan } from '@/lib/types';
 import { useAuth } from '@/lib/auth';
+import { derivePlanLimits } from '@/lib/subscriptionPlans';
 import VendorChatSection from '@/components/VendorChatSection';
 import VendorVisitCountSection from '@/components/VendorVisitCountSection';
 import VendorNotificationsSection from '@/components/VendorNotificationsSection';
@@ -148,21 +150,58 @@ export default function VendorDashboardPage() {
   // Vendor Account Dropdown Menu State
   const [vendorMenuOpen, setVendorMenuOpen] = useState(false);
   const vendorMenuRef = useRef<HTMLDivElement>(null);
+  const vendorDrawerRef = useRef<HTMLElement>(null);
+
+  // Universal Vendor Portal Search Bar State
+  const [portalSearchQuery, setPortalSearchQuery] = useState<string>('');
+  const [portalSearchOpen, setPortalSearchOpen] = useState<boolean>(false);
+  const [portalSearchActiveIdx, setPortalSearchActiveIdx] = useState<number>(0);
+  const portalSearchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node;
-      if (vendorMenuRef.current && !vendorMenuRef.current.contains(target)) {
+      if (
+        vendorMenuRef.current &&
+        !vendorMenuRef.current.contains(target) &&
+        (!vendorDrawerRef.current || !vendorDrawerRef.current.contains(target))
+      ) {
         setVendorMenuOpen(false);
+      }
+      if (portalSearchRef.current && !portalSearchRef.current.contains(target)) {
+        setPortalSearchOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setVendorMenuOpen(false);
+        setPortalSearchOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('touchstart', handleClickOutside);
+    window.addEventListener('keydown', handleEsc);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
+      window.removeEventListener('keydown', handleEsc);
     };
   }, []);
+
+  // Lock body scroll on phone view while the sliding vendor drawer is open
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncScrollLock = () => {
+      const isPhone = window.matchMedia('(max-width: 768px)').matches;
+      document.body.style.overflow = vendorMenuOpen && isPhone ? 'hidden' : '';
+    };
+    syncScrollLock();
+    window.addEventListener('resize', syncScrollLock);
+    return () => {
+      window.removeEventListener('resize', syncScrollLock);
+      document.body.style.overflow = '';
+    };
+  }, [vendorMenuOpen]);
 
   // Navigation State
   const [activeTab, setActiveTab] = useState<'register' | 'services' | 'chat' | 'visits' | 'notifications' | 'profile' | 'settings' | 'raise-ticket'>('services');
@@ -172,6 +211,7 @@ export default function VendorDashboardPage() {
 
   // Backend Live Data
   const [vendorsList, setVendorsList] = useState<Vendor[]>([]);
+  const [dbSubscriptionPlans, setDbSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
   const [isLoadingData, setIsLoadingData] = useState<boolean>(true);
   const [expandedVendorId, setExpandedVendorId] = useState<string | null>(null);
 
@@ -327,10 +367,11 @@ export default function VendorDashboardPage() {
   const loadBackendData = async () => {
     setIsLoadingData(true);
     try {
-      const [v, citiesData, categoriesData] = await Promise.all([
+      const [v, citiesData, categoriesData, plansData] = await Promise.all([
         api.getVendors({ liveOnly: false }).catch(() => []),
         api.getCitiesList().catch(() => []),
         api.getCategories().catch(() => []),
+        api.getSubscriptionPlans().catch(() => []),
       ]);
       setVendorsList(v);
       if (citiesData && citiesData.length > 0) {
@@ -338,6 +379,9 @@ export default function VendorDashboardPage() {
       }
       if (categoriesData && categoriesData.length > 0) {
         setDbCategories(categoriesData);
+      }
+      if (Array.isArray(plansData) && plansData.length > 0) {
+        setDbSubscriptionPlans(plansData);
       }
     } catch (err) {
       console.error('Error loading vendor dashboard data:', err);
@@ -362,8 +406,9 @@ export default function VendorDashboardPage() {
         } catch {}
       }
 
-      if (!parsed || !parsed.id) {
-        // No authenticated vendor session -> redirect to vendor login
+      const vendorToken = localStorage.getItem('planzoo_vendor_token') || localStorage.getItem('planzo_vendor_token');
+      if (!parsed || !parsed.id || !vendorToken || !vendorToken.includes('.')) {
+        // No valid authenticated vendor session -> redirect to vendor login
         localStorage.removeItem('planzoo_vendor_user');
         localStorage.removeItem('planzoo_vendor_token');
         if (isMounted) {
@@ -417,9 +462,14 @@ export default function VendorDashboardPage() {
         parsed = liveVendor;
         localStorage.setItem('planzoo_vendor_user', JSON.stringify(liveVendor));
       } catch (err: any) {
-        // Only invalidate if the account was explicitly reported deleted or not found (404)
-        if (err?.status === 404 || err?.message?.toLowerCase().includes('not found')) {
-          console.warn('Vendor account not found in database, invalidating session.');
+        // Invalidate session if the token was rejected or the account no longer exists
+        if (
+          err?.status === 401 ||
+          err?.status === 403 ||
+          err?.status === 404 ||
+          err?.message?.toLowerCase().includes('not found')
+        ) {
+          console.warn('Vendor session invalid or account not found, redirecting to login.');
           localStorage.removeItem('planzoo_vendor_user');
           localStorage.removeItem('planzoo_vendor_token');
           if (isMounted) {
@@ -952,14 +1002,14 @@ export default function VendorDashboardPage() {
         coverImage,
         images,
         logo: coverImage,
-        rating: 5.0,
-        reviewCount: 1,
-        startingPrice: Number(startingPrice) || 10000,
+        rating: 0,
+        reviewCount: 0,
+        startingPrice: Number(startingPrice) || 0,
         priceUnit,
         location: {
           city,
-          area: area.trim() || 'Central',
-          distance: '1.5 km',
+          area: area.trim(),
+          distance: '',
           pincode: pincode.trim() || undefined,
           latitude: resolvedLat,
           longitude: resolvedLng,
@@ -991,35 +1041,13 @@ export default function VendorDashboardPage() {
         contactEmail,
         contactPhone,
         verificationStatus: 'PENDING',
-        documentsSubmittedAt: new Date().toISOString(),
       };
 
       const created = await api.createVendor(payload);
       setSuccessVendor(null);
 
-      // Pop notification at vendor portal as requested
+      // Pop notification at vendor portal (backend persists vendor & admin approval notifications atomically)
       setPendingNoticeToast('after verify by admin your service will visible at your dashboard');
-
-      // Save notification in database for this specific registered vendor
-      const vendorRecipient = vendorUser?.email || vendorUser?.id || created.contactEmail || created.id;
-      await api.createNotification({
-        userId: vendorRecipient,
-        targetRole: 'vendor',
-        title: 'Verification Submitted',
-        message: 'after verify by admin your service will visible at your dashboard',
-        type: 'info',
-        link: '/vendor-dashboard?tab=services',
-      }).catch(() => {});
-
-      // Send notification to admin portal for 'pending vendor approval'
-      await api.createNotification({
-        userId: 'admin',
-        targetRole: 'admin',
-        title: 'pending vendor approval',
-        message: `Pending vendor approval: ${serviceName} in ${city} has been submitted for admin approval.`,
-        type: 'alert',
-        link: '/admin?tab=vendor-verification',
-      }).catch(() => {});
 
       // Track created vendor ID for this vendor account
       const updatedIds = Array.from(new Set([...myVendorIds, created.id]));
@@ -1671,25 +1699,14 @@ export default function VendorDashboardPage() {
   }, [activeSubscriptionVendor]);
 
   const activePlanLimits = useMemo(() => {
-    switch (activePlanTier) {
-      case 'premium':
-        return { tier: 'premium', label: 'Premium Plan', maxServices: 10, maxSubServices: 10, maxPhotos: 30 };
-      case 'growth':
-        return { tier: 'growth', label: 'Growth Plan', maxServices: 3, maxSubServices: 3, maxPhotos: 15 };
-      case 'starter':
-        return { tier: 'starter', label: 'Starter Plan', maxServices: 1, maxSubServices: 1, maxPhotos: 5 };
-      default:
-        return { tier: 'starter', label: 'Starter Plan (Default)', maxServices: 1, maxSubServices: 1, maxPhotos: 5 };
-    }
-  }, [activePlanTier]);
+    return derivePlanLimits(activeSubscriptionVendor?.subscriptionPlan, dbSubscriptionPlans);
+  }, [activeSubscriptionVendor, dbSubscriptionPlans]);
 
   // Edit Modal photo and subservice limits based on vendor subscription tier
   const editPlanLimits = useMemo(() => {
-    const p = (editingVendor?.subscriptionPlan || activeSubscriptionVendor?.subscriptionPlan || '').toLowerCase();
-    if (p.includes('premium')) return { label: 'Premium Plan', maxServices: 10, maxSubServices: 10, maxPhotos: 30 };
-    if (p.includes('growth')) return { label: 'Growth Plan', maxServices: 3, maxSubServices: 3, maxPhotos: 15 };
-    return { label: 'Starter Plan', maxServices: 1, maxSubServices: 1, maxPhotos: 5 };
-  }, [editingVendor, activeSubscriptionVendor]);
+    const rawPlan = editingVendor?.subscriptionPlan || activeSubscriptionVendor?.subscriptionPlan;
+    return derivePlanLimits(rawPlan, dbSubscriptionPlans);
+  }, [editingVendor, activeSubscriptionVendor, dbSubscriptionPlans]);
 
   // Helper functions for Edit Modal photos
   const handleAddEditPhoto = () => {
@@ -1764,9 +1781,14 @@ export default function VendorDashboardPage() {
       } catch {}
     };
     fetchUnread();
+    const handleSync = () => fetchUnread();
+    window.addEventListener('planzoo_notification_updated', handleSync);
+    window.addEventListener('storage', handleSync);
     const interval = setInterval(fetchUnread, 12000);
     return () => {
       isCancelled = true;
+      window.removeEventListener('planzoo_notification_updated', handleSync);
+      window.removeEventListener('storage', handleSync);
       clearInterval(interval);
     };
   }, [vendorIdentifiers]);
@@ -1802,6 +1824,322 @@ export default function VendorDashboardPage() {
     return myVendors.reduce((acc, v) => acc + (Array.isArray(v.packages) ? v.packages.length : 0), 0);
   }, [myVendors]);
 
+  // Shared menu items for Vendor account menu (Desktop dropdown & Phone right-to-left drawer)
+  const vendorMenuItems: Array<{
+    tab: 'services' | 'chat' | 'notifications' | 'visits' | 'register' | 'profile' | 'settings' | 'raise-ticket';
+    label: string;
+    Icon: React.ComponentType<LucideProps>;
+    badge?: number;
+    desktopHighlight?: boolean;
+  }> = [
+    { tab: 'services', label: 'Vendor Dashboard', Icon: LayoutDashboard },
+    { tab: 'chat', label: 'Customer Chat', Icon: MessageSquare, badge: vendorChatUnreadCount },
+    { tab: 'notifications', label: 'Notifications', Icon: Bell, badge: vendorNotifsUnreadCount },
+    { tab: 'visits', label: 'visit count/ lead', Icon: TrendingUp },
+    { tab: 'register', label: 'Register New Service', Icon: PackagePlus },
+    { tab: 'profile', label: 'My Profile', Icon: User, desktopHighlight: true },
+    { tab: 'settings', label: 'Setting', Icon: Settings, desktopHighlight: true },
+    { tab: 'raise-ticket', label: 'raise a ticket', Icon: Ticket, desktopHighlight: true },
+  ];
+
+  // Universal Vendor Portal Search Index covering all tabs, pages, filters, services, subservices, and categories
+  const vendorPortalSearchItems = useMemo(() => {
+    const items: Array<{
+      id: string;
+      title: string;
+      subtitle: string;
+      badge: string;
+      keywords: string[];
+      Icon: React.ComponentType<LucideProps>;
+      onSelect: () => void;
+    }> = [
+      {
+        id: 'sec-dashboard',
+        title: `Your Dashboard (${myVendors.length})`,
+        subtitle: 'Overview of all registered services, categories, subservices & live status',
+        badge: 'Section',
+        keywords: ['dashboard', 'your dashboard', 'overview', 'home', 'my services', 'summary', 'categories'],
+        Icon: LayoutDashboard,
+        onSelect: () => {
+          setActiveTab('services');
+          setDashboardViewMode('overview');
+        },
+      },
+      {
+        id: 'sec-register',
+        title: 'Register New Service',
+        subtitle: 'Add a new venue, photography, catering, or event listing with photos & packages',
+        badge: 'Section',
+        keywords: ['register', 'register new service', 'add service', 'new service', 'create listing', 'photos', 'videos', 'amenities', 'map', 'pincode'],
+        Icon: PackagePlus,
+        onSelect: () => setActiveTab('register'),
+      },
+      {
+        id: 'sec-chat',
+        title: 'Customer Chat',
+        subtitle: 'Read and reply to direct customer enquiries and chat threads',
+        badge: vendorChatUnreadCount > 0 ? `${vendorChatUnreadCount} unread` : 'Section',
+        keywords: ['chat', 'customer chat', 'messages', 'inbox', 'enquiries', 'reply'],
+        Icon: MessageSquare,
+        onSelect: () => setActiveTab('chat'),
+      },
+      {
+        id: 'sec-visits',
+        title: 'visit count/ lead',
+        subtitle: 'View Day, Month & Overall visit analytics and Monthly Lead tracking',
+        badge: 'Analytics',
+        keywords: ['visit count', 'visits', 'lead', 'leads', 'day', 'month', 'over all', 'monthly lead', 'analytics', 'views', 'calls', 'whatsapp'],
+        Icon: TrendingUp,
+        onSelect: () => setActiveTab('visits'),
+      },
+      {
+        id: 'sec-notifications',
+        title: 'Notifications',
+        subtitle: 'Service approval notices, listing status updates, and admin broadcasts',
+        badge: vendorNotifsUnreadCount > 0 ? `${vendorNotifsUnreadCount} unread` : 'Alerts',
+        keywords: ['notifications', 'alerts', 'service approval', 'approvals', 'kyc', 'listing status', 'unread', 'broadcast', 'updates'],
+        Icon: Bell,
+        onSelect: () => setActiveTab('notifications'),
+      },
+      {
+        id: 'sec-profile',
+        title: 'My Profile',
+        subtitle: 'Manage vendor account photo, avatar, verified contact details & status',
+        badge: 'Account',
+        keywords: ['profile', 'my profile', 'avatar', 'photo', 'account', 'phone', 'email', 'delete account'],
+        Icon: User,
+        onSelect: () => setActiveTab('profile'),
+      },
+      {
+        id: 'sec-settings',
+        title: 'Setting',
+        subtitle: 'Business details, Email/WhatsApp/SMS notifications & password security',
+        badge: 'Preferences',
+        keywords: ['setting', 'settings', 'password', 'security', 'two factor', '2fa', 'email notifications', 'whatsapp', 'sms'],
+        Icon: Settings,
+        onSelect: () => setActiveTab('settings'),
+      },
+      {
+        id: 'sec-ticket',
+        title: 'raise a ticket',
+        subtitle: 'Submit support queries, billing questions & view admin replies',
+        badge: 'Support',
+        keywords: ['raise a ticket', 'ticket', 'query', 'querry', 'support', 'help', 'contact admin', 'reply'],
+        Icon: Ticket,
+        onSelect: () => setActiveTab('raise-ticket'),
+      },
+      {
+        id: 'page-subscription',
+        title: 'Subscription Plans & Pricing',
+        subtitle: 'Starter, Growth & Premium plans, billing cycle, UPI/Card payment & validity',
+        badge: 'Page',
+        keywords: ['subscription', 'plan', 'plans', 'pricing', 'starter', 'growth', 'premium', 'billing', 'payment', 'upi', 'card', 'renew', 'upgrade', 'validity'],
+        Icon: CreditCard,
+        onSelect: () => {
+          const targetVendor = allMyRegisteredVendors[0]?.id;
+          router.push(
+            targetVendor
+              ? `/vendor-dashboard/subscription?vendorId=${encodeURIComponent(targetVendor)}`
+              : '/vendor-dashboard/subscription'
+          );
+        },
+      },
+      {
+        id: 'page-subservices',
+        title: 'Manage & Edit Subservices',
+        subtitle: 'Dedicated sub-services & packages manager across your registered services',
+        badge: 'Page',
+        keywords: ['subservices', 'sub-services', 'packages', 'edit subservice', 'add subservice', 'package pricing'],
+        Icon: Layers,
+        onSelect: () => router.push('/vendor-dashboard/subservices'),
+      },
+      {
+        id: 'filter-all',
+        title: 'Overview Filter: ALL',
+        subtitle: 'Show all approved registered services and sub-services',
+        badge: 'Filter',
+        keywords: ['all', 'all services', 'overview filter'],
+        Icon: Layers,
+        onSelect: () => {
+          setActiveTab('services');
+          setDashboardViewMode('overview');
+          setDashboardOverviewTab('ALL');
+          setSelectedCategoryFilter('all');
+          setServiceSearch('');
+        },
+      },
+      {
+        id: 'filter-registered-service',
+        title: 'Overview Filter: REGISTERED SERVICE',
+        subtitle: 'Show only your main registered services on Your Dashboard',
+        badge: 'Filter',
+        keywords: ['registered service', 'main service', 'services only'],
+        Icon: Store,
+        onSelect: () => {
+          setActiveTab('services');
+          setDashboardViewMode('overview');
+          setDashboardOverviewTab('REGISTERED SERVICE');
+          setSelectedCategoryFilter('all');
+          setServiceSearch('');
+        },
+      },
+      {
+        id: 'filter-registered-subservice',
+        title: 'Overview Filter: REGISTERED SUBSERVICE',
+        subtitle: 'Show only sub-services and packages on Your Dashboard',
+        badge: 'Filter',
+        keywords: ['registered subservice', 'subservice filter', 'packages filter'],
+        Icon: Tag,
+        onSelect: () => {
+          setActiveTab('services');
+          setDashboardViewMode('overview');
+          setDashboardOverviewTab('REGISTERED SUBSERVICE');
+          setSelectedCategoryFilter('all');
+          setServiceSearch('');
+        },
+      },
+      {
+        id: 'filter-live',
+        title: 'Overview Filter: LIVE AT USER PORTAL',
+        subtitle: 'View services currently live and visible to customers',
+        badge: 'Live Filter',
+        keywords: ['live', 'live at user portal', 'active services', 'online'],
+        Icon: Eye,
+        onSelect: () => {
+          setActiveTab('services');
+          setDashboardViewMode('overview');
+          setDashboardOverviewTab('LIVE AT USER PORTAL');
+          setSelectedCategoryFilter('all');
+          setServiceSearch('');
+        },
+      },
+      {
+        id: 'filter-off-live',
+        title: 'Overview Filter: OFF LIVE',
+        subtitle: 'View paused / off-live services hidden from customer searches',
+        badge: 'Off Live',
+        keywords: ['off live', 'paused', 'hidden', 'inactive'],
+        Icon: EyeOff,
+        onSelect: () => {
+          setActiveTab('services');
+          setDashboardViewMode('overview');
+          setDashboardOverviewTab('OFF LIVE');
+          setSelectedCategoryFilter('all');
+          setServiceSearch('');
+        },
+      },
+    ];
+
+    myVendors.forEach((v) => {
+      items.push({
+        id: `vendor-${v.id}`,
+        title: v.name,
+        subtitle: `${v.category}${v.subcategory ? ` • ${v.subcategory}` : ''}${v.location?.city ? ` • ${v.location.city}` : ''} • ₹${(v.startingPrice || 0).toLocaleString('en-IN')}`,
+        badge: v.isLive === false ? 'Service • Off Live' : 'Service • Live',
+        keywords: [
+          v.name,
+          v.category || '',
+          v.subcategory || '',
+          v.location?.city || '',
+          v.location?.area || '',
+          v.pincode || '',
+          'service',
+        ],
+        Icon: Store,
+        onSelect: () => {
+          setActiveTab('services');
+          setSelectedCategoryFilter('all');
+          setServiceSearch('');
+          setSelectedServiceId(v.id);
+          setDashboardViewMode('fullscreen');
+        },
+      });
+
+      if (Array.isArray(v.packages)) {
+        v.packages.forEach((pkg) => {
+          items.push({
+            id: `pkg-${v.id}-${pkg.id}`,
+            title: pkg.name,
+            subtitle: `Sub-service under ${v.name} • ₹${(pkg.price || 0).toLocaleString('en-IN')}`,
+            badge: pkg.isLive === false || v.isLive === false ? 'Subservice • Off Live' : 'Subservice',
+            keywords: [pkg.name, pkg.description || '', v.name, v.category || '', 'subservice', 'package'],
+            Icon: Tag,
+            onSelect: () => {
+              setActiveTab('services');
+              setSelectedCategoryFilter('all');
+              setServiceSearch('');
+              setSelectedServiceId(v.id);
+              setDashboardViewMode('fullscreen');
+            },
+          });
+        });
+      }
+    });
+
+    pendingMyVendors.forEach((v) => {
+      items.push({
+        id: `pending-vendor-${v.id}`,
+        title: v.name,
+        subtitle: `${v.category}${v.location?.city ? ` • ${v.location.city}` : ''} • Pending Admin Approval`,
+        badge: 'Pending Approval',
+        keywords: [v.name, v.category || '', v.location?.city || '', 'pending', 'verification', 'approval'],
+        Icon: Clock,
+        onSelect: () => {
+          setActiveTab('services');
+          setDashboardViewMode('overview');
+        },
+      });
+    });
+
+    registeredCategoriesList.forEach(({ category: catName, count }) => {
+      items.push({
+        id: `cat-${catName}`,
+        title: `Category: ${catName} (${count})`,
+        subtitle: `Filter Your Dashboard listings in ${catName}`,
+        badge: 'Category',
+        keywords: [catName, 'category', 'filter category'],
+        Icon: Filter,
+        onSelect: () => {
+          setActiveTab('services');
+          setServiceSearch('');
+          setSelectedCategoryFilter(catName);
+          setDashboardViewMode('overview');
+        },
+      });
+    });
+
+    return items;
+  }, [
+    myVendors,
+    pendingMyVendors,
+    allMyRegisteredVendors,
+    registeredCategoriesList,
+    vendorChatUnreadCount,
+    vendorNotifsUnreadCount,
+    router,
+  ]);
+
+  const filteredPortalSearchItems = useMemo(() => {
+    const q = portalSearchQuery.toLowerCase().trim();
+    if (!q) {
+      return [];
+    }
+    const tokens = q.split(/\s+/);
+    return vendorPortalSearchItems.filter((item) => {
+      const searchable = `${item.title} ${item.subtitle} ${item.badge} ${item.keywords.join(' ')}`.toLowerCase();
+      return tokens.every((token) => searchable.includes(token));
+    });
+  }, [vendorPortalSearchItems, portalSearchQuery]);
+
+  const handleSelectPortalSearchItem = (item: (typeof vendorPortalSearchItems)[number]) => {
+    setPortalSearchOpen(false);
+    setPortalSearchQuery('');
+    item.onSelect();
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   if (isAuthChecking) {
     return (
       <div
@@ -1830,7 +2168,7 @@ export default function VendorDashboardPage() {
         color: '#252C35',
         fontFamily: 'var(--font-sans, system-ui, -apple-system, sans-serif)',
         position: 'relative',
-        overflowX: 'hidden',
+        overflowX: 'clip',
       }}
     >
       {/* Live / Off Live Status Notification Toast */}
@@ -2044,9 +2382,10 @@ export default function VendorDashboardPage() {
                   />
                 </button>
 
-                {/* Vendor Dropdown Menu */}
+                {/* Vendor Dropdown Menu (Desktop / Tablet Only) */}
                 {vendorMenuOpen && (
                   <div
+                    className="vendor-desktop-dropdown"
                     style={{
                       position: 'absolute',
                       right: 0,
@@ -2073,267 +2412,55 @@ export default function VendorDashboardPage() {
                       </div>
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveTab('services');
-                            setVendorMenuOpen(false);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            width: '100%',
-                            padding: '8px 10px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            backgroundColor: 'transparent',
-                            color: '#252C35',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            transition: 'background-color 0.15s ease',
-                          }}
-                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FAF6F0')}
-                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                        >
-                          <LayoutDashboard size={15} color="#722F37" />
-                          <span>Vendor Dashboard</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveTab('chat');
-                            setVendorMenuOpen(false);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            width: '100%',
-                            padding: '8px 10px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            backgroundColor: 'transparent',
-                            color: '#252C35',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            transition: 'background-color 0.15s ease',
-                          }}
-                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FAF6F0')}
-                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                        >
-                          <MessageSquare size={15} color="#722F37" />
-                          <span>Customer Chat</span>
-                          {vendorChatUnreadCount > 0 && (
-                            <span
-                              style={{
-                                marginLeft: 'auto',
-                                backgroundColor: '#EF4444',
-                                color: '#FFFFFF',
-                                borderRadius: '9999px',
-                                padding: '1px 6px',
-                                fontSize: '10px',
-                                fontWeight: 800,
+                        {vendorMenuItems.map(({ tab, label, Icon, badge, desktopHighlight }) => {
+                          const isHighlighted = Boolean(desktopHighlight && activeTab === tab);
+                          return (
+                            <button
+                              key={tab}
+                              type="button"
+                              onClick={() => {
+                                setActiveTab(tab);
+                                setVendorMenuOpen(false);
                               }}
-                            >
-                              {vendorChatUnreadCount}
-                            </span>
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveTab('notifications');
-                            setVendorMenuOpen(false);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            width: '100%',
-                            padding: '8px 10px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            backgroundColor: 'transparent',
-                            color: '#252C35',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            transition: 'background-color 0.15s ease',
-                          }}
-                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FAF6F0')}
-                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                        >
-                          <Bell size={15} color="#722F37" />
-                          <span>Notifications</span>
-                          {vendorNotifsUnreadCount > 0 && (
-                            <span
                               style={{
-                                marginLeft: 'auto',
-                                backgroundColor: '#EF4444',
-                                color: '#FFFFFF',
-                                borderRadius: '9999px',
-                                padding: '1px 6px',
-                                fontSize: '10px',
-                                fontWeight: 800,
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                width: '100%',
+                                padding: '8px 10px',
+                                borderRadius: '8px',
+                                border: 'none',
+                                backgroundColor: isHighlighted ? '#FAF6F0' : 'transparent',
+                                color: '#252C35',
+                                fontSize: '13px',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                                transition: 'background-color 0.15s ease',
                               }}
+                              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FAF6F0')}
+                              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = isHighlighted ? '#FAF6F0' : 'transparent')}
                             >
-                              {vendorNotifsUnreadCount}
-                            </span>
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveTab('visits');
-                            setVendorMenuOpen(false);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            width: '100%',
-                            padding: '8px 10px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            backgroundColor: 'transparent',
-                            color: '#252C35',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            transition: 'background-color 0.15s ease',
-                          }}
-                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FAF6F0')}
-                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                        >
-                          <TrendingUp size={15} color="#722F37" />
-                          <span>visit count/ lead</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveTab('register');
-                            setVendorMenuOpen(false);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            width: '100%',
-                            padding: '8px 10px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            backgroundColor: 'transparent',
-                            color: '#252C35',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            transition: 'background-color 0.15s ease',
-                          }}
-                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FAF6F0')}
-                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                        >
-                          <PackagePlus size={15} color="#722F37" />
-                          <span>Register New Service</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveTab('profile');
-                            setVendorMenuOpen(false);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            width: '100%',
-                            padding: '8px 10px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            backgroundColor: activeTab === 'profile' ? '#FAF6F0' : 'transparent',
-                            color: '#252C35',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            transition: 'background-color 0.15s ease',
-                          }}
-                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FAF6F0')}
-                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = activeTab === 'profile' ? '#FAF6F0' : 'transparent')}
-                        >
-                          <User size={15} color="#722F37" />
-                          <span>My Profile</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveTab('settings');
-                            setVendorMenuOpen(false);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            width: '100%',
-                            padding: '8px 10px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            backgroundColor: activeTab === 'settings' ? '#FAF6F0' : 'transparent',
-                            color: '#252C35',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            transition: 'background-color 0.15s ease',
-                          }}
-                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FAF6F0')}
-                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = activeTab === 'settings' ? '#FAF6F0' : 'transparent')}
-                        >
-                          <Settings size={15} color="#722F37" />
-                          <span>Setting</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveTab('raise-ticket');
-                            setVendorMenuOpen(false);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            width: '100%',
-                            padding: '8px 10px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            backgroundColor: activeTab === 'raise-ticket' ? '#FAF6F0' : 'transparent',
-                            color: '#252C35',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            transition: 'background-color 0.15s ease',
-                          }}
-                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FAF6F0')}
-                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = activeTab === 'raise-ticket' ? '#FAF6F0' : 'transparent')}
-                        >
-                          <Ticket size={15} color="#722F37" />
-                          <span>raise a ticket</span>
-                        </button>
+                              <Icon size={15} color="#722F37" />
+                              <span>{label}</span>
+                              {typeof badge === 'number' && badge > 0 && (
+                                <span
+                                  style={{
+                                    marginLeft: 'auto',
+                                    backgroundColor: '#EF4444',
+                                    color: '#FFFFFF',
+                                    borderRadius: '9999px',
+                                    padding: '1px 6px',
+                                    fontSize: '10px',
+                                    fontWeight: 800,
+                                  }}
+                                >
+                                  {badge}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
 
                         <div style={{ height: '1px', backgroundColor: '#F1F5F9', margin: '6px 0' }} />
 
@@ -2397,8 +2524,450 @@ export default function VendorDashboardPage() {
         </div>
       </header>
 
+      {/* ============================================================ */}
+      {/* FULL-SCREEN-BREADTH UNIVERSAL SEARCH BAR BELOW NAVBAR        */}
+      {/* ============================================================ */}
+      <div ref={portalSearchRef} className="vendor-portal-search-strip">
+        <div className="vendor-portal-search-box">
+          <Search size={18} color="#722F37" style={{ flexShrink: 0 }} />
+          <input
+            type="text"
+            value={portalSearchQuery}
+            onFocus={() => {
+              if (portalSearchQuery.trim()) setPortalSearchOpen(true);
+            }}
+            onChange={(e) => {
+              const val = e.target.value;
+              setPortalSearchQuery(val);
+              setPortalSearchOpen(Boolean(val.trim()));
+              setPortalSearchActiveIdx(0);
+            }}
+            onKeyDown={(e) => {
+              if (!portalSearchOpen && portalSearchQuery.trim() && (e.key === 'ArrowDown' || e.key === 'Enter')) {
+                setPortalSearchOpen(true);
+                return;
+              }
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setPortalSearchActiveIdx((prev) =>
+                  filteredPortalSearchItems.length > 0 ? (prev + 1) % filteredPortalSearchItems.length : 0
+                );
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setPortalSearchActiveIdx((prev) =>
+                  filteredPortalSearchItems.length > 0
+                    ? (prev - 1 + filteredPortalSearchItems.length) % filteredPortalSearchItems.length
+                    : 0
+                );
+              } else if (e.key === 'Enter' && portalSearchOpen && filteredPortalSearchItems.length > 0) {
+                e.preventDefault();
+                const targetItem =
+                  filteredPortalSearchItems[portalSearchActiveIdx] || filteredPortalSearchItems[0];
+                handleSelectPortalSearchItem(targetItem);
+              } else if (e.key === 'Escape') {
+                setPortalSearchOpen(false);
+              }
+            }}
+            placeholder="Search anything at Vendor Portal (services, subservices, tabs, visits, chat, subscription, profile, settings, ticket...)"
+            aria-label="Search vendor portal"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              border: 'none',
+              outline: 'none',
+              backgroundColor: 'transparent',
+              color: '#252C35',
+              fontSize: '14px',
+              fontWeight: 500,
+              fontFamily: 'inherit',
+            }}
+          />
+          {portalSearchQuery.trim() && (
+            <span
+              style={{
+                fontSize: '11.5px',
+                fontWeight: 700,
+                color: '#722F37',
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #E8E0D5',
+                borderRadius: '9999px',
+                padding: '2px 9px',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }}
+            >
+              {filteredPortalSearchItems.length} found
+            </span>
+          )}
+          {portalSearchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                setPortalSearchQuery('');
+                setPortalSearchActiveIdx(0);
+                setPortalSearchOpen(false);
+              }}
+              aria-label="Clear vendor portal search"
+              style={{
+                background: '#E8E0D5',
+                border: 'none',
+                borderRadius: '50%',
+                width: '22px',
+                height: '22px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                color: '#252C35',
+                flexShrink: 0,
+              }}
+            >
+              <X size={13} />
+            </button>
+          )}
+        </div>
+
+        {/* Interactive Search Results Dropdown (Shown only when typing a query) */}
+        {portalSearchOpen && portalSearchQuery.trim() && (
+          <div className="vendor-portal-search-dropdown" role="listbox" aria-label="Vendor portal search results">
+            <div
+              style={{
+                padding: '10px 16px',
+                backgroundColor: '#FAF6F0',
+                borderBottom: '1px solid #E8E0D5',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '8px',
+                position: 'sticky',
+                top: 0,
+                zIndex: 1,
+              }}
+            >
+              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#722F37', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Search Results ({filteredPortalSearchItems.length})
+              </span>
+              <span style={{ fontSize: '11px', color: '#6E7B8D' }}>Click or press Enter</span>
+            </div>
+
+            {filteredPortalSearchItems.length === 0 ? (
+              <div style={{ padding: '28px 18px', textAlign: 'center', color: '#6E7B8D' }}>
+                <div style={{ fontSize: '14px', fontWeight: 700, color: '#252C35', marginBottom: '4px' }}>
+                  No matching item found in Vendor Portal
+                </div>
+                <div style={{ fontSize: '12.5px' }}>
+                  Try searching for a service name, sub-service, &ldquo;subscription&rdquo;, &ldquo;visit count&rdquo;, &ldquo;notifications&rdquo;, &ldquo;settings&rdquo;, or &ldquo;ticket&rdquo;.
+                </div>
+              </div>
+            ) : (
+              <div style={{ padding: '6px' }}>
+                {filteredPortalSearchItems.map((item, idx) => {
+                  const IconComponent = item.Icon;
+                  const isActive = idx === portalSearchActiveIdx;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isActive}
+                      onClick={() => handleSelectPortalSearchItem(item)}
+                      onMouseEnter={() => setPortalSearchActiveIdx(idx)}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        padding: '10px 12px',
+                        borderRadius: '10px',
+                        border: 'none',
+                        backgroundColor: isActive ? '#FAF6F0' : 'transparent',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        transition: 'background-color 0.12s ease',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '10px',
+                          backgroundColor: isActive ? '#722F37' : '#F8F4EE',
+                          color: isActive ? '#FFFFFF' : '#722F37',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                          transition: 'all 0.12s ease',
+                        }}
+                      >
+                        <IconComponent size={17} />
+                      </div>
+                      <div
+                        style={{
+                          minWidth: 0,
+                          flex: 1,
+                          fontSize: '13.5px',
+                          fontWeight: 700,
+                          color: '#252C35',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {item.title}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* ============================================================ */}
+      {/* PHONE-VIEW ONLY: Sliding Vendor Drawer (Right to Left)       */}
+      {/* Full screen length (height), Website Theme Brown, White text */}
+      {/* ============================================================ */}
+      {vendorUser && (
+        <>
+          <div
+            className="vendor-phone-drawer-backdrop"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(0, 0, 0, 0.55)',
+              zIndex: 9998,
+              backdropFilter: 'blur(2px)',
+              opacity: vendorMenuOpen ? 1 : 0,
+              pointerEvents: vendorMenuOpen ? 'auto' : 'none',
+              transition: 'opacity 0.28s ease',
+            }}
+            onClick={() => setVendorMenuOpen(false)}
+            aria-hidden="true"
+          />
+
+          <aside
+            ref={vendorDrawerRef}
+            className="vendor-phone-drawer notranslate"
+            data-no-translate="true"
+            aria-label="Vendor Account Drawer"
+            aria-hidden={!vendorMenuOpen}
+            style={{
+              position: 'fixed',
+              top: 0,
+              bottom: 0,
+              right: 0,
+              height: '100dvh',
+              width: '280px',
+              maxWidth: '82vw',
+              backgroundColor: '#722F37',
+              color: '#FFFFFF',
+              zIndex: 9999,
+              boxShadow: vendorMenuOpen ? '-6px 0 28px rgba(0, 0, 0, 0.45)' : 'none',
+              transform: vendorMenuOpen ? 'translateX(0)' : 'translateX(100%)',
+              transition: 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+              pointerEvents: vendorMenuOpen ? 'auto' : 'none',
+              flexDirection: 'column',
+              overflowY: 'auto',
+              WebkitOverflowScrolling: 'touch',
+            }}
+          >
+            {/* Drawer Header */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '16px 18px',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.15)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '18px', fontWeight: 800, color: '#FFFFFF', letterSpacing: '0.02em' }}>
+                  PlanZoo
+                </span>
+                <span
+                  style={{
+                    fontSize: '10px',
+                    fontWeight: 800,
+                    color: '#D8C6A2',
+                    border: '1px solid rgba(216, 198, 162, 0.45)',
+                    padding: '2px 6px',
+                    borderRadius: '5px',
+                    letterSpacing: '0.04em',
+                  }}
+                >
+                  VENDOR
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVendorMenuOpen(false)}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.15)',
+                  border: 'none',
+                  borderRadius: '8px',
+                  color: '#FFFFFF',
+                  width: '32px',
+                  height: '32px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+                aria-label="Close vendor menu"
+              >
+                <X size={18} color="#FFFFFF" />
+              </button>
+            </div>
+
+            {/* Vendor Identity Block */}
+            <div style={{ padding: '16px 18px', borderBottom: '1px solid rgba(255, 255, 255, 0.15)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '42px',
+                    height: '42px',
+                    borderRadius: '50%',
+                    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+                    color: '#FFFFFF',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '17px',
+                    fontWeight: 700,
+                    border: '2px solid rgba(255, 255, 255, 0.45)',
+                    flexShrink: 0,
+                  }}
+                >
+                  {(vendorUser.name || 'V').trim().charAt(0).toUpperCase()}
+                </div>
+                <div style={{ overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      fontSize: '15.5px',
+                      fontWeight: 700,
+                      color: '#FFFFFF',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {vendorUser.name}
+                  </div>
+                  {(vendorUser.email || vendorUser.phone) && (
+                    <div
+                      style={{
+                        fontSize: '12px',
+                        color: 'rgba(255, 255, 255, 0.8)',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {vendorUser.email || vendorUser.phone}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Vendor Menu Navigation Options */}
+            <div style={{ padding: '14px 12px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              {vendorMenuItems.map(({ tab, label, Icon, badge }) => {
+                const isActive = activeTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab);
+                      setVendorMenuOpen(false);
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      width: '100%',
+                      padding: '11px 14px',
+                      fontSize: '15px',
+                      fontWeight: 600,
+                      color: '#FFFFFF',
+                      borderRadius: '10px',
+                      border: isActive ? '1px solid rgba(255, 255, 255, 0.28)' : '1px solid transparent',
+                      backgroundColor: isActive ? 'rgba(255, 255, 255, 0.18)' : 'transparent',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      transition: 'background-color 0.15s ease',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.15)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = isActive ? 'rgba(255, 255, 255, 0.18)' : 'transparent')}
+                  >
+                    <Icon size={18} color="#FFFFFF" strokeWidth={1.9} />
+                    <span style={{ color: '#FFFFFF' }}>{label}</span>
+                    {typeof badge === 'number' && badge > 0 && (
+                      <span
+                        style={{
+                          marginLeft: 'auto',
+                          backgroundColor: '#EF4444',
+                          color: '#FFFFFF',
+                          border: '1.5px solid rgba(255, 255, 255, 0.6)',
+                          borderRadius: '9999px',
+                          padding: '1px 7px',
+                          fontSize: '11px',
+                          fontWeight: 800,
+                        }}
+                      >
+                        {badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Drawer Footer (Sign Out) */}
+            <div
+              style={{
+                marginTop: 'auto',
+                padding: '16px 14px',
+                borderTop: '1px solid rgba(255, 255, 255, 0.15)',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setVendorMenuOpen(false);
+                  handleVendorLogout();
+                }}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  padding: '11px',
+                  borderRadius: '9px',
+                  border: '1px solid rgba(255, 255, 255, 0.3)',
+                  backgroundColor: 'rgba(255, 255, 255, 0.12)',
+                  color: '#FFFFFF',
+                  fontSize: '14px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  transition: 'background-color 0.15s ease',
+                }}
+              >
+                <LogOut size={16} color="#FFFFFF" />
+                <span style={{ color: '#FFFFFF' }}>Sign Out</span>
+              </button>
+            </div>
+          </aside>
+        </>
+      )}
+
       {/* Main Container */}
-      <main className="vendor-main-container" style={{ maxWidth: '1440px', margin: '0 auto', padding: '24px 24px 80px', position: 'relative', zIndex: 1 }}>
+      <main className="vendor-main-container" style={{ maxWidth: '1440px', margin: '0 auto', padding: '24px 24px 80px', position: 'relative' }}>
         {/* Verification Pending Popup Notification Toast */}
         {pendingNoticeToast && (
           <div
@@ -3826,7 +4395,7 @@ export default function VendorDashboardPage() {
                       after verify by admin your service will visible at your dashboard
                     </p>
                     <div style={{ fontSize: '12.5px', color: '#92400E', marginTop: '4px' }}>
-                      <strong>Submitted:</strong> {pendingMyVendors.map((p) => p.name).join(', ')} — Aadhaar &amp; PAN documents sent for verification.
+                      <strong>Submitted:</strong> {pendingMyVendors.map((p) => p.name).join(', ')} — awaiting Admin service verification &amp; approval.
                     </div>
                   </div>
                 </div>
@@ -4248,8 +4817,8 @@ export default function VendorDashboardPage() {
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontWeight: 700, color: '#252C35' }}>
                             <Star size={17} fill="#F59E0B" color="#F59E0B" />
-                            <span>{Number(activeService.rating || 5).toFixed(1)}</span>
-                            <span style={{ color: '#64748B', fontWeight: 500 }}>({activeService.reviewCount || 1} customer review)</span>
+                            <span>{Number(activeService.rating || 0) > 0 ? Number(activeService.rating).toFixed(1) : 'New'}</span>
+                            <span style={{ color: '#64748B', fontWeight: 500 }}>({activeService.reviewCount || 0} customer reviews)</span>
                           </div>
 
                           <span style={{ color: '#CBD5E1' }}>•</span>
@@ -4257,7 +4826,7 @@ export default function VendorDashboardPage() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <MapPin size={17} color="#722F37" />
                             <span style={{ color: '#334155', fontWeight: 600 }}>
-                              {activeService.location?.area ? `${activeService.location.area}, ` : ''}{activeService.location?.city || 'India'}
+                              {[activeService.location?.area, activeService.location?.city].filter(Boolean).join(', ') || 'Location not specified'}
                             </span>
                           </div>
 
@@ -4361,7 +4930,7 @@ export default function VendorDashboardPage() {
                           About {activeService.name}
                         </h3>
                         <p style={{ fontSize: '14px', color: '#475569', lineHeight: 1.7, margin: '0 0 20px' }}>
-                          {activeService.about || 'Top-rated wedding and event service provider delivering bespoke experiences.'}
+                          {activeService.about || 'No service description added yet.'}
                         </p>
 
                         {Array.isArray(activeService.amenities) && activeService.amenities.length > 0 && (
@@ -4416,15 +4985,15 @@ export default function VendorDashboardPage() {
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13.5px', color: '#334155' }}>
                               <Mail size={16} color="#722F37" />
-                              <span>{activeService.contactEmail || 'shahi.banquets@planzoo.in'}</span>
+                              <span>{activeService.contactEmail || 'Not provided'}</span>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13.5px', color: '#334155' }}>
                               <Phone size={16} color="#722F37" />
-                              <span>{activeService.contactPhone || '+91 98201 12345'}</span>
+                              <span>{activeService.contactPhone || 'Not provided'}</span>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13.5px', color: '#334155' }}>
                               <MapPin size={16} color="#722F37" />
-                              <span>{activeService.location?.area ? `${activeService.location.area}, ` : ''}{activeService.location?.city || 'Mumbai'}</span>
+                              <span>{[activeService.location?.area, activeService.location?.city].filter(Boolean).join(', ') || 'Location not specified'}</span>
                             </div>
                           </div>
                         </div>
@@ -4487,6 +5056,7 @@ export default function VendorDashboardPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '100%' }}>
                 {/* 1. Category Filter Pills & Summary Row */}
                 <div
+                  className="vendor-overview-filter-card"
                   style={{
                     backgroundColor: '#FFFFFF',
                     borderRadius: '16px',
@@ -4500,6 +5070,7 @@ export default function VendorDashboardPage() {
                 >
                   {/* Category Pills & Register Subservice Header */}
                   <div
+                    className="vendor-overview-top-row"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -4509,13 +5080,14 @@ export default function VendorDashboardPage() {
                     }}
                   >
                     {/* Category Filter Pills */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748B', marginRight: '4px' }}>
+                    <div className="vendor-overview-category-pills" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span className="vendor-overview-category-label" style={{ fontSize: '12px', fontWeight: 700, color: '#64748B', marginRight: '4px' }}>
                         Filter by Category:
                       </span>
 
                       <button
                         type="button"
+                        className="vendor-overview-cat-pill"
                         onClick={() => setSelectedCategoryFilter('all')}
                         style={{
                           padding: '6px 14px',
@@ -4538,6 +5110,7 @@ export default function VendorDashboardPage() {
                           <button
                             key={catObj.category}
                             type="button"
+                            className="vendor-overview-cat-pill"
                             onClick={() => setSelectedCategoryFilter(catObj.category)}
                             style={{
                               padding: '6px 14px',
@@ -4560,6 +5133,7 @@ export default function VendorDashboardPage() {
                     {/* Right Top Corner: Register Subservice Button */}
                     <button
                       type="button"
+                      className="vendor-overview-register-sub-btn"
                       onClick={() => handleOpenAddSubServiceModal(myVendors[0]?.id)}
                       style={{
                         display: 'inline-flex',
@@ -4661,7 +5235,11 @@ export default function VendorDashboardPage() {
                         <button
                           key={tab.key}
                           type="button"
-                          className="vendor-overview-filter-btn"
+                          className={
+                            tab.key === 'ALL'
+                              ? 'vendor-overview-filter-btn vendor-overview-filter-btn-all'
+                              : 'vendor-overview-filter-btn'
+                          }
                           onClick={() => setDashboardOverviewTab(tab.key)}
                           style={{
                             display: 'flex',
@@ -4703,6 +5281,7 @@ export default function VendorDashboardPage() {
                         >
                           {tab.isLive && (
                             <span
+                              className="vendor-overview-status-dot"
                               style={{
                                 width: '8px',
                                 height: '8px',
@@ -4715,6 +5294,7 @@ export default function VendorDashboardPage() {
                           )}
                           {tab.isOffLive && (
                             <span
+                              className="vendor-overview-status-dot"
                               style={{
                                 width: '8px',
                                 height: '8px',
@@ -4726,8 +5306,9 @@ export default function VendorDashboardPage() {
                             />
                           )}
                           <IconComponent size={15} color={isActive ? '#FFFFFF' : '#5A232A'} />
-                          <span>{tab.label}</span>
+                          <span className="vendor-overview-filter-label">{tab.label}</span>
                           <span
+                            className="vendor-overview-filter-count"
                             style={{
                               fontSize: '11.5px',
                               fontWeight: 800,
@@ -4974,7 +5555,7 @@ export default function VendorDashboardPage() {
                                   borderBottom: '1px solid #F8F4EE',
                                 }}
                               >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flex: 1, minWidth: '160px' }}>
+                                <div className="vendor-service-card-title" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flex: 1, minWidth: '160px' }}>
                                   <h3
                                     style={{
                                       fontSize: '18px',
@@ -4989,11 +5570,12 @@ export default function VendorDashboardPage() {
                                 </div>
 
                                 {/* Live & Off Live Buttons */}
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                <div className="vendor-service-card-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                                   {/* If active subscription exists, display plan & validity badge */}
                                   {vendor.subscriptionStatus === 'active' && vendor.subscriptionExpiresAt && (
                                     <button
                                       type="button"
+                                      className="vendor-service-plan-pill"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         router.push(`/vendor-dashboard/subscription?vendorId=${vendor.id}`);
@@ -5039,6 +5621,7 @@ export default function VendorDashboardPage() {
                                   {vendor.isLive !== false ? (
                                     <button
                                       type="button"
+                                      className="vendor-service-toggle-btn"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         router.push(`/vendor-dashboard/subscription?vendorId=${vendor.id}`);
@@ -5083,6 +5666,7 @@ export default function VendorDashboardPage() {
                                   ) : (
                                     <button
                                       type="button"
+                                      className="vendor-service-toggle-btn"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         const hasActiveSub =
@@ -5148,6 +5732,7 @@ export default function VendorDashboardPage() {
                                   {/* Off Live Button */}
                                   <button
                                     type="button"
+                                    className="vendor-service-toggle-btn"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       handleToggleServiceLive(vendor.id, false);
@@ -5284,7 +5869,7 @@ export default function VendorDashboardPage() {
                                       borderBottom: '1px solid #F8F4EE',
                                     }}
                                   >
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flex: 1, minWidth: '160px' }}>
+                                    <div className="vendor-service-card-title" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flex: 1, minWidth: '160px' }}>
                                       <h3
                                         style={{
                                           fontSize: '18px',
@@ -5298,10 +5883,11 @@ export default function VendorDashboardPage() {
                                       </h3>
                                     </div>
 
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <div className="vendor-service-card-actions vendor-subservice-card-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                       {/* Edit Subservice Button */}
                                       <button
                                         type="button"
+                                        className="vendor-service-toggle-btn"
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           handleOpenEditSubServiceModal(vendor.id, pkg);
@@ -5337,6 +5923,7 @@ export default function VendorDashboardPage() {
                                       {isPkgLive ? (
                                         <button
                                           type="button"
+                                          className="vendor-service-toggle-btn"
                                           onClick={(e) => {
                                             e.stopPropagation();
                                             setLiveSuccessToast('your service is live at user dashboard');
@@ -5382,6 +5969,7 @@ export default function VendorDashboardPage() {
                                       ) : (
                                         <button
                                           type="button"
+                                          className="vendor-service-toggle-btn"
                                           onClick={(e) => {
                                             e.stopPropagation();
                                             handleToggleSubServiceLive(vendor.id, pkg.id, true);
@@ -5439,6 +6027,7 @@ export default function VendorDashboardPage() {
                                       {/* Off Live Button */}
                                       <button
                                         type="button"
+                                        className="vendor-service-toggle-btn"
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           handleToggleSubServiceLive(vendor.id, pkg.id, false);
@@ -5607,13 +6196,13 @@ export default function VendorDashboardPage() {
             style={{
               position: 'fixed',
               inset: 0,
-              zIndex: 100,
+              zIndex: 10000,
               backgroundColor: 'rgba(15, 23, 42, 0.65)',
               backdropFilter: 'blur(6px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: '20px',
+              padding: '24px 20px',
               overflowY: 'auto',
             }}
             onClick={() => setEditingVendor(null)}
@@ -6393,14 +6982,14 @@ export default function VendorDashboardPage() {
             style={{
               position: 'fixed',
               inset: 0,
-              zIndex: 9999,
+              zIndex: 10000,
               backgroundColor: 'rgba(15, 23, 42, 0.72)',
               backdropFilter: 'blur(8px)',
               WebkitBackdropFilter: 'blur(8px)',
               display: 'flex',
-              alignItems: 'flex-start',
+              alignItems: 'center',
               justifyContent: 'center',
-              padding: '40px 16px',
+              padding: '24px 16px',
               overflowY: 'auto',
             }}
             onClick={() => setIsSubServiceModalOpen(false)}
@@ -6411,8 +7000,8 @@ export default function VendorDashboardPage() {
                 borderRadius: '24px',
                 width: '100%',
                 maxWidth: '740px',
-                margin: 'auto 0',
-                maxHeight: 'calc(100vh - 80px)',
+                margin: 'auto',
+                maxHeight: 'calc(100dvh - 48px)',
                 display: 'flex',
                 flexDirection: 'column',
                 boxShadow: '0 25px 60px -15px rgba(30, 27, 75, 0.35), 0 0 0 1px rgba(114, 47, 55, 0.12)',
@@ -6470,11 +7059,11 @@ export default function VendorDashboardPage() {
                         {subServiceMode === 'edit' ? 'Edit Mode' : 'Package Tier'}
                       </span>
                     </div>
-                    <p style={{ fontSize: '13px', color: '#64748B', margin: '4px 0 0', fontWeight: 500 }}>
-                      {subServiceMode === 'edit'
-                        ? `View and update deliverables, pricing, and media for ${subServiceName || 'this subservice'}`
-                        : 'Add a customized package tier or specialized subservice under your listing'}
-                    </p>
+                    {subServiceMode === 'edit' && (
+                      <p style={{ fontSize: '13px', color: '#64748B', margin: '4px 0 0', fontWeight: 500 }}>
+                        {`View and update deliverables, pricing, and media for ${subServiceName || 'this subservice'}`}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <button
@@ -6905,13 +7494,10 @@ export default function VendorDashboardPage() {
                       <label style={{ fontSize: '13px', fontWeight: 700, color: '#252C35' }}>
                         Key Inclusions & Features ({subServiceFeatures.length} added)
                       </label>
-                      <span style={{ fontSize: '11.5px', color: '#64748B' }}>
-                        Type deliverable and press Enter or click + Add
-                      </span>
                     </div>
 
                     {/* Chips Display */}
-                    {subServiceFeatures.length > 0 ? (
+                    {subServiceFeatures.length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
                         {subServiceFeatures.map((feat, idx) => (
                           <span
@@ -6950,18 +7536,6 @@ export default function VendorDashboardPage() {
                             </button>
                           </span>
                         ))}
-                      </div>
-                    ) : (
-                      <div
-                        style={{
-                          fontSize: '12px',
-                          color: '#94A3B8',
-                          fontStyle: 'italic',
-                          marginBottom: '8px',
-                          padding: '6px 2px',
-                        }}
-                      >
-                        No inclusions added yet. Add custom deliverables below (e.g. 4K Drone Coverage, Bridal Suite, Valet Parking).
                       </div>
                     )}
 
@@ -7040,24 +7614,12 @@ export default function VendorDashboardPage() {
                     backgroundColor: '#FAF9FF',
                     borderTop: '1.5px solid #F8F4EE',
                     display: 'flex',
-                    justifyContent: 'space-between',
+                    justifyContent: 'flex-end',
                     alignItems: 'center',
                     flexShrink: 0,
                     gap: '12px',
                   }}
                 >
-                  <div
-                    style={{
-                      fontSize: '12px',
-                      color: '#64748B',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                  >
-                    <CheckCircle2 size={14} color="#10B981" />
-                    <span>Live immediately under your registered service</span>
-                  </div>
                   <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                     {subServiceMode === 'edit' && subServiceEditingPkgId && (
                       <button

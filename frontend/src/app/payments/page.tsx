@@ -81,7 +81,7 @@ export default function PaymentsPage() {
               <Wallet size={20} color="var(--gold-500)" />
             </div>
             <h2 style={{ fontSize: '32px', fontWeight: 800, marginTop: '12px', color: '#FFF' }}>
-              ₹{summary?.walletBalance?.toLocaleString() || '12,500'}
+              ₹{(summary?.walletBalance ?? 0).toLocaleString('en-IN')}
             </h2>
             <p style={{ fontSize: '12px', color: '#94A3B8', marginTop: '4px' }}>
               Instant refund & advance settlement credit
@@ -105,10 +105,10 @@ export default function PaymentsPage() {
               <Coins size={20} color="var(--brand-primary)" />
             </div>
             <h2 style={{ fontSize: '32px', fontWeight: 800, marginTop: '12px', color: 'var(--text-primary)' }}>
-              {summary?.loyaltyPoints?.toLocaleString() || '3,450'} <span style={{ fontSize: '14px', fontWeight: 600 }}>Coins</span>
+              {(summary?.loyaltyPoints ?? 0).toLocaleString('en-IN')} <span style={{ fontSize: '14px', fontWeight: 600 }}>Coins</span>
             </h2>
             <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-              Worth ₹3,450 off future bookings (5% cash back earned)
+              {summary?.loyaltyPoints ? `Worth ₹${summary.loyaltyPoints.toLocaleString('en-IN')} off future bookings` : 'Earn loyalty coins on verified PlanZoo bookings'}
             </p>
           </div>
 
@@ -129,7 +129,7 @@ export default function PaymentsPage() {
               <ShieldCheck size={20} color="#059669" />
             </div>
             <h2 style={{ fontSize: '32px', fontWeight: 800, marginTop: '12px', color: 'var(--text-primary)' }}>
-              ₹{summary?.completedTotal?.toLocaleString() || '2,27,250'}
+              ₹{(summary?.completedTotal ?? 0).toLocaleString('en-IN')}
             </h2>
             <p style={{ fontSize: '12px', color: '#059669', marginTop: '4px', fontWeight: 600 }}>
               100% covered under PlanZoo Buyer Escrow Guarantee
@@ -140,43 +140,60 @@ export default function PaymentsPage() {
         {/* Saved Coupons Section */}
         <div style={{ marginBottom: '40px' }}>
           <h3 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '16px' }}>Your Active Celebration Coupons</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '16px' }}>
-            {[
-              { code: 'CELEBRATE5000', title: 'Wedding Season Special', value: '₹5,000 Flat Off', min: 'Min Booking ₹50,000' },
-              { code: 'PLANZOO10', title: 'First Booking Privilege', value: '10% Off (up to ₹15,000)', min: 'Min Booking ₹25,000' },
-              { code: 'FESTIVEFLORA', title: 'Decor & Styling Boost', value: '₹8,000 Flat Off', min: 'Min Booking ₹80,000' },
-            ].map((c) => (
-              <div
-                key={c.code}
-                style={{
-                  backgroundColor: '#FFF',
-                  borderRadius: 'var(--radius-lg)',
-                  border: '1.5px dashed var(--brand-primary)',
-                  padding: '20px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <div>
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--brand-primary)', textTransform: 'uppercase' }}>
-                    {c.title}
-                  </span>
-                  <h4 style={{ fontSize: '17px', fontWeight: 800, marginTop: '2px' }}>{c.code}</h4>
-                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 600 }}>{c.value}</p>
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{c.min}</span>
-                </div>
-                <button
-                  onClick={() => copyCoupon(c.code)}
-                  className="btn-secondary"
-                  style={{ padding: '8px 14px', fontSize: '12px', borderRadius: 'var(--radius-pill)' }}
+          {Array.isArray(summary?.savedCoupons) && summary.savedCoupons.length > 0 ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '16px' }}>
+              {summary.savedCoupons.map((c: any) => (
+                <div
+                  key={c.code}
+                  style={{
+                    backgroundColor: '#FFF',
+                    borderRadius: 'var(--radius-lg)',
+                    border: '1.5px dashed var(--brand-primary)',
+                    padding: '20px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
                 >
-                  {copiedCoupon === c.code ? <Check size={14} color="#059669" /> : <Copy size={14} />}
-                  {copiedCoupon === c.code ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-            ))}
-          </div>
+                  <div>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--brand-primary)', textTransform: 'uppercase' }}>
+                      {c.title || 'Special Offer'}
+                    </span>
+                    <h4 style={{ fontSize: '17px', fontWeight: 800, marginTop: '2px' }}>{c.code}</h4>
+                    <p style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                      {c.discountPercent ? `${c.discountPercent}% Off${c.maxDiscount ? ` (up to ₹${Number(c.maxDiscount).toLocaleString('en-IN')})` : ''}` : c.discount ? `₹${Number(c.discount).toLocaleString('en-IN')} Flat Off` : (c.value || '')}
+                    </p>
+                    {(c.minBooking || c.min) && (
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        {c.min || `Min Booking ₹${Number(c.minBooking).toLocaleString('en-IN')}`}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => copyCoupon(c.code)}
+                    className="btn-secondary"
+                    style={{ padding: '8px 14px', fontSize: '12px', borderRadius: 'var(--radius-pill)' }}
+                  >
+                    {copiedCoupon === c.code ? <Check size={14} color="#059669" /> : <Copy size={14} />}
+                    {copiedCoupon === c.code ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div
+              style={{
+                backgroundColor: '#FFF',
+                borderRadius: 'var(--radius-lg)',
+                border: '1px dashed var(--border-light)',
+                padding: '20px 24px',
+                fontSize: '13.5px',
+                color: 'var(--text-muted)',
+              }}
+            >
+              No active celebration coupons available on your account yet.
+            </div>
+          )}
         </div>
 
         {/* Transaction History Table */}

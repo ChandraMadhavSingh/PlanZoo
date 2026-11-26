@@ -36,6 +36,7 @@ import {
   AdminSubscribedVendor,
   AdminSubscriptionTransaction,
   AdminSubscriptionsData,
+  SubscriptionPlan,
   Vendor,
 } from '@/lib/types';
 
@@ -64,6 +65,7 @@ export default function VendorSubscriptionsTab({
     },
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [dbPlans, setDbPlans] = useState<SubscriptionPlan[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'expiring_soon' | 'expired'>('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -142,7 +144,13 @@ export default function VendorSubscriptionsTab({
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const res: any = await api.getAdminSubscriptions();
+      const [res, plansRes]: any[] = await Promise.all([
+        api.getAdminSubscriptions(),
+        api.getSubscriptionPlans().catch(() => []),
+      ]);
+      if (Array.isArray(plansRes) && plansRes.length > 0) {
+        setDbPlans(plansRes);
+      }
       const payload = res?.vendors ? res : (res?.data || res);
       setData({
         vendors: Array.isArray(payload?.vendors) ? payload.vendors : [],
@@ -1540,9 +1548,18 @@ export default function VendorSubscriptionsTab({
                     cursor: 'pointer',
                   }}
                 >
-                  <option value="Starter">Starter Tier</option>
-                  <option value="Growth">Growth Tier (Recommended)</option>
-                  <option value="Premium">Premium Tier</option>
+                  {(dbPlans.length > 0
+                    ? dbPlans
+                    : [
+                        { id: 'starter', name: 'Starter', isPopular: false },
+                        { id: 'growth', name: 'Growth', isPopular: true },
+                        { id: 'premium', name: 'Premium', isPopular: false },
+                      ]
+                  ).map((plan) => (
+                    <option key={plan.id} value={plan.name}>
+                      {plan.name} Tier{plan.isPopular ? ' (Recommended)' : ''}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -1898,7 +1915,7 @@ export default function VendorSubscriptionsTab({
                   Inflow by Subscription Tier
                 </h4>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-                  {(['Starter', 'Growth', 'Premium'] as const).map((tier) => {
+                  {(dbPlans.length > 0 ? dbPlans.map((p) => p.name) : ['Starter', 'Growth', 'Premium']).map((tier) => {
                     const tData = data.summary.revenueByTier?.[tier] || { revenue: 0, count: 0 };
                     return (
                       <div key={tier} style={{ padding: '12px', borderRadius: '10px', border: '1px solid #E8E0D5', backgroundColor: '#FFFFFF' }}>

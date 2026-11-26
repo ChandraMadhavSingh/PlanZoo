@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   TrendingUp,
   Calendar,
@@ -22,9 +23,7 @@ import {
   Package,
   Phone,
   PhoneCall,
-  Search,
   Filter,
-  Mail,
   ExternalLink,
   Sparkles,
   UserCheck,
@@ -43,12 +42,30 @@ export default function VendorVisitCountSection({
   vendorUser,
   onNavigateToTab,
 }: VendorVisitCountSectionProps) {
+  const router = useRouter();
+
   // Four sub-tabs: 'day', 'month', 'over all', 'monthly lead'
   const [selectedTab, setSelectedTab] = useState<'day' | 'month' | 'over all' | 'monthly lead' | 'lead'>('day');
-  const [leadSearch, setLeadSearch] = useState<string>('');
   const [selectedVendorId, setSelectedVendorId] = useState<string>('all');
   const [analytics, setAnalytics] = useState<VendorVisitAnalytics | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const subtab = new URLSearchParams(window.location.search).get('subtab');
+    if (subtab === 'monthly-lead' || subtab === 'lead') {
+      setSelectedTab('monthly lead');
+    }
+  }, []);
+
+  const openMonthlyLeadsPage = (channelType: 'all' | 'chat' | 'whatsapp' | 'call') => {
+    const qs = new URLSearchParams();
+    qs.set('type', channelType);
+    if (selectedVendorId && selectedVendorId !== 'all') {
+      qs.set('vendorId', selectedVendorId);
+    }
+    router.push(`/vendor-dashboard/leads?${qs.toString()}`);
+  };
 
   const vendorIds = useMemo(() => {
     return Array.from(new Set(myVendors.map((v) => v.id).filter(Boolean)));
@@ -100,37 +117,6 @@ export default function VendorVisitCountSection({
       return 'Today';
     }
   };
-
-  const formatLeadDate = (dateStr: string) => {
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
-  const filteredLeads = useMemo(() => {
-    if (!analytics?.leads?.leads) return [];
-    return analytics.leads.leads.filter((lead) => {
-      if (leadSearch.trim()) {
-        const q = leadSearch.toLowerCase().trim();
-        const nameMatch = lead.customerName?.toLowerCase().includes(q);
-        const phoneMatch = lead.customerPhone?.toLowerCase().includes(q);
-        const emailMatch = lead.customerEmail?.toLowerCase().includes(q);
-        const serviceMatch = lead.subserviceName?.toLowerCase().includes(q);
-        const vendorMatch = lead.vendorName?.toLowerCase().includes(q);
-        return Boolean(nameMatch || phoneMatch || emailMatch || serviceMatch || vendorMatch);
-      }
-      return true;
-    });
-  }, [analytics?.leads?.leads, leadSearch]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -1380,7 +1366,7 @@ export default function VendorVisitCountSection({
                 </button>
               </div>
 
-              {/* 4 Metric KPI Cards */}
+              {/* 4 Clickable Metric KPI Cards (open dedicated page for each channel) */}
               <div
                 style={{
                   display: 'grid',
@@ -1388,592 +1374,155 @@ export default function VendorVisitCountSection({
                   gap: '16px',
                 }}
               >
-                {/* Monthly Leads */}
-                <div
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: '16px',
-                    padding: '20px',
+                {[
+                  {
+                    type: 'all' as const,
+                    label: 'Monthly Leads',
+                    count: analytics.leads?.monthLeads ?? analytics.leads?.totalLeads ?? 0,
+                    countColor: '#722F37',
+                    iconBg: '#FDF2F4',
+                    iconColor: '#722F37',
                     border: '1.5px solid #F1D4D8',
                     boxShadow: '0 4px 14px rgba(114, 47, 55, 0.05)',
-                    position: 'relative',
-                    overflow: 'hidden',
-                  }}
-                >
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '4px',
-                      height: '100%',
-                      backgroundColor: '#722F37',
-                    }}
-                  />
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                    <span style={{ fontSize: '13px', fontWeight: 700, color: '#64748B' }}>Monthly Leads</span>
-                    <div
-                      style={{
-                        width: '38px',
-                        height: '38px',
-                        borderRadius: '10px',
-                        backgroundColor: '#FDF2F4',
-                        color: '#722F37',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Users size={19} />
-                    </div>
-                  </div>
-                  <div style={{ fontSize: '32px', fontWeight: 900, color: '#722F37', marginBottom: '8px' }}>
-                    {analytics.leads?.monthLeads ?? analytics.leads?.totalLeads ?? 0}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <span
-                      style={{
-                        padding: '2px 8px',
-                        borderRadius: '6px',
-                        fontSize: '11px',
-                        fontWeight: 800,
-                        backgroundColor: '#FDF2F4',
-                        color: '#722F37',
-                      }}
-                    >
-                      {analytics.leads?.todayLeads || 0} today
-                    </span>
-                    <span style={{ fontSize: '12px', color: '#64748B' }}>
-                      Auto-resets each month
-                    </span>
-                  </div>
-                </div>
-
-                {/* Monthly Portal Chat Leads */}
-                <div
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: '16px',
-                    padding: '20px',
+                    hasAccentBar: true,
+                    todayCount: analytics.leads?.todayLeads || 0,
+                    subtext: 'Auto-resets each month',
+                    Icon: Users,
+                  },
+                  {
+                    type: 'chat' as const,
+                    label: 'Monthly Portal Chat',
+                    count: analytics.leads?.chatLeads || 0,
+                    countColor: '#252C35',
+                    iconBg: '#FAF6F0',
+                    iconColor: '#722F37',
                     border: '1px solid #E8E0D5',
                     boxShadow: '0 2px 10px rgba(0, 0, 0, 0.03)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                    <span style={{ fontSize: '13px', fontWeight: 700, color: '#64748B' }}>Monthly Portal Chat</span>
-                    <div
-                      style={{
-                        width: '38px',
-                        height: '38px',
-                        borderRadius: '10px',
-                        backgroundColor: '#FAF6F0',
-                        color: '#722F37',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <MessageSquare size={19} />
-                    </div>
-                  </div>
-                  <div style={{ fontSize: '32px', fontWeight: 900, color: '#252C35', marginBottom: '8px' }}>
-                    {analytics.leads?.chatLeads || 0}
-                  </div>
-                  <span style={{ fontSize: '12px', color: '#64748B' }}>
-                    This month&apos;s customer messages
-                  </span>
-                </div>
-
-                {/* Monthly WhatsApp Inquiries */}
-                <div
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: '16px',
-                    padding: '20px',
+                    subtext: "This month's customer messages",
+                    Icon: MessageSquare,
+                  },
+                  {
+                    type: 'whatsapp' as const,
+                    label: 'Monthly WhatsApp',
+                    count: analytics.leads?.whatsappLeads || 0,
+                    countColor: '#16A34A',
+                    iconBg: '#F0FDF4',
+                    iconColor: '#16A34A',
                     border: '1px solid #E8E0D5',
                     boxShadow: '0 2px 10px rgba(0, 0, 0, 0.03)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                    <span style={{ fontSize: '13px', fontWeight: 700, color: '#64748B' }}>Monthly WhatsApp</span>
-                    <div
-                      style={{
-                        width: '38px',
-                        height: '38px',
-                        borderRadius: '10px',
-                        backgroundColor: '#F0FDF4',
-                        color: '#16A34A',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Smartphone size={19} />
-                    </div>
-                  </div>
-                  <div style={{ fontSize: '32px', fontWeight: 900, color: '#16A34A', marginBottom: '8px' }}>
-                    {analytics.leads?.whatsappLeads || 0}
-                  </div>
-                  <span style={{ fontSize: '12px', color: '#64748B' }}>
-                    This month&apos;s WhatsApp clicks
-                  </span>
-                </div>
-
-                {/* Monthly Direct Phone Calls */}
-                <div
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: '16px',
-                    padding: '20px',
+                    subtext: "This month's WhatsApp clicks",
+                    Icon: Smartphone,
+                  },
+                  {
+                    type: 'call' as const,
+                    label: 'Monthly Direct Calls',
+                    count: analytics.leads?.callLeads || 0,
+                    countColor: '#2563EB',
+                    iconBg: '#EFF6FF',
+                    iconColor: '#2563EB',
                     border: '1px solid #E8E0D5',
                     boxShadow: '0 2px 10px rgba(0, 0, 0, 0.03)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                    <span style={{ fontSize: '13px', fontWeight: 700, color: '#64748B' }}>Monthly Direct Calls</span>
+                    subtext: "This month's phone call clicks",
+                    Icon: PhoneCall,
+                  },
+                ].map((card) => {
+                  const CardIcon = card.Icon;
+                  return (
                     <div
-                      style={{
-                        width: '38px',
-                        height: '38px',
-                        borderRadius: '10px',
-                        backgroundColor: '#EFF6FF',
-                        color: '#2563EB',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
+                      key={card.type}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openMonthlyLeadsPage(card.type)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openMonthlyLeadsPage(card.type);
+                        }
                       }}
-                    >
-                      <PhoneCall size={19} />
-                    </div>
-                  </div>
-                  <div style={{ fontSize: '32px', fontWeight: 900, color: '#2563EB', marginBottom: '8px' }}>
-                    {analytics.leads?.callLeads || 0}
-                  </div>
-                  <span style={{ fontSize: '12px', color: '#64748B' }}>
-                    This month&apos;s phone call clicks
-                  </span>
-                </div>
-              </div>
-
-              {/* Detailed Customer Leads List */}
-              <div
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '16px',
-                  border: '1px solid #E8E0D5',
-                  boxShadow: '0 2px 10px rgba(114, 47, 55, 0.04)',
-                  overflow: 'hidden',
-                }}
-              >
-                <div
-                  style={{
-                    padding: '16px 20px',
-                    borderBottom: '1px solid #F1F5F9',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '12px',
-                    backgroundColor: '#FAFAF9',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: '#252C35', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Users size={16} color="#722F37" />
-                      <span>Monthly Inquiries Log</span>
-                    </h4>
-                    <span style={{ fontSize: '12.5px', color: '#64748B', fontWeight: 600 }}>
-                      Showing {filteredLeads.length} of {analytics.leads?.monthLeads ?? analytics.leads?.totalLeads ?? 0} leads this month
-                    </span>
-                  </div>
-
-                  {/* Search Input Box */}
-                  <div style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
-                    <Search
-                      size={15}
-                      color="#94A3B8"
-                      style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
-                    />
-                    <input
-                      type="text"
-                      value={leadSearch}
-                      onChange={(e) => setLeadSearch(e.target.value)}
-                      placeholder="Search customer, phone, service..."
+                      title={`Open ${card.label} details page`}
                       style={{
-                        width: '100%',
-                        padding: '7px 12px 7px 34px',
-                        borderRadius: '8px',
-                        border: '1.5px solid #E2E8F0',
                         backgroundColor: '#FFFFFF',
-                        fontSize: '12.5px',
-                        fontWeight: 600,
-                        color: '#252C35',
-                        outline: 'none',
+                        borderRadius: '16px',
+                        padding: '20px',
+                        border: card.border,
+                        boxShadow: card.boxShadow,
+                        position: 'relative',
+                        overflow: 'hidden',
+                        cursor: 'pointer',
+                        transition: 'transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease',
                       }}
-                    />
-                    {leadSearch && (
-                      <button
-                        type="button"
-                        onClick={() => setLeadSearch('')}
-                        style={{
-                          position: 'absolute',
-                          right: '10px',
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          border: 'none',
-                          background: 'none',
-                          fontSize: '13px',
-                          color: '#94A3B8',
-                          cursor: 'pointer',
-                          fontWeight: 800,
-                        }}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {filteredLeads.length === 0 ? (
-                  <div style={{ padding: '60px 20px', textAlign: 'center' }}>
-                    <div
-                      style={{
-                        width: '64px',
-                        height: '64px',
-                        borderRadius: '50%',
-                        backgroundColor: '#FAF6F0',
-                        color: '#722F37',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        margin: '0 auto 16px auto',
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.transform = 'translateY(-2px)';
+                        e.currentTarget.style.boxShadow = '0 10px 24px rgba(114, 47, 55, 0.12)';
+                        e.currentTarget.style.borderColor = '#722F37';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.transform = 'translateY(0)';
+                        e.currentTarget.style.boxShadow = card.boxShadow;
+                        e.currentTarget.style.borderColor = card.hasAccentBar ? '#F1D4D8' : '#E8E0D5';
                       }}
                     >
-                      <Users size={28} />
-                    </div>
-                    <h4 style={{ fontSize: '16px', fontWeight: 800, color: '#252C35', margin: '0 0 6px 0' }}>
-                      {leadSearch ? 'No matching leads found' : 'No customer leads recorded yet'}
-                    </h4>
-                    <p style={{ fontSize: '13px', color: '#64748B', maxWidth: '480px', margin: '0 auto 16px auto' }}>
-                      {leadSearch
-                        ? 'Try clearing your search query to see all customer leads.'
-                        : 'When customers reach out to your registered services through PlanZoo Customer Chat, click WhatsApp enquiry, or click Call Vendor, they will appear right here with full contact details.'}
-                    </p>
-                    {leadSearch && (
-                      <button
-                        type="button"
-                        onClick={() => setLeadSearch('')}
-                        style={{
-                          padding: '8px 18px',
-                          borderRadius: '8px',
-                          border: 'none',
-                          backgroundColor: '#722F37',
-                          color: '#FFFFFF',
-                          fontSize: '13px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Clear Search
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    {filteredLeads.map((lead, idx) => {
-                      const channelType = (lead.type || 'chat').toLowerCase();
-                      const isChat = channelType === 'chat';
-                      const isWhatsApp = channelType === 'whatsapp';
-                      const isCall = channelType === 'call';
-
-                      const rawPhone = lead.customerPhone || '';
-                      const cleanPhone = rawPhone.replace(/[^0-9]/g, '');
-
-                      return (
+                      {card.hasAccentBar && (
                         <div
-                          key={lead.id || idx}
                           style={{
-                            padding: '18px 20px',
-                            borderBottom: idx < filteredLeads.length - 1 ? '1px solid #F1F5F9' : 'none',
+                            position: 'absolute',
+                            top: 0,
+                            left: 0,
+                            width: '4px',
+                            height: '100%',
+                            backgroundColor: '#722F37',
+                          }}
+                        />
+                      )}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 700, color: '#64748B', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                          <span>{card.label}</span>
+                          <ArrowUpRight size={14} color={card.iconColor} />
+                        </span>
+                        <div
+                          style={{
+                            width: '38px',
+                            height: '38px',
+                            borderRadius: '10px',
+                            backgroundColor: card.iconBg,
+                            color: card.iconColor,
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'space-between',
-                            flexWrap: 'wrap',
-                            gap: '16px',
-                            transition: 'background-color 0.15s ease',
+                            justifyContent: 'center',
                           }}
-                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FAF9F6')}
-                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
                         >
-                          {/* Customer & Inquiry Details */}
-                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', minWidth: 0, flex: '1 1 220px' }}>
-                            {/* Avatar Circle */}
-                            <div
-                              style={{
-                                width: '44px',
-                                height: '44px',
-                                borderRadius: '50%',
-                                backgroundColor: isChat ? '#FDF2F4' : isWhatsApp ? '#F0FDF4' : '#EFF6FF',
-                                color: isChat ? '#722F37' : isWhatsApp ? '#16A34A' : '#2563EB',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontSize: '17px',
-                                fontWeight: 900,
-                                flexShrink: 0,
-                                border: `1.5px solid ${isChat ? '#F1D4D8' : isWhatsApp ? '#BBF7D0' : '#BFDBFE'}`,
-                              }}
-                            >
-                              {(lead.customerName || 'Customer').charAt(0).toUpperCase()}
-                            </div>
-
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                <span style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>
-                                  {lead.customerName || 'PlanZoo Customer'}
-                                </span>
-
-                                {/* Channel Badge */}
-                                {isChat && (
-                                  <span
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '4px',
-                                      padding: '2px 8px',
-                                      borderRadius: '6px',
-                                      fontSize: '11px',
-                                      fontWeight: 800,
-                                      backgroundColor: '#FDF2F4',
-                                      color: '#722F37',
-                                      border: '1px solid #F1D4D8',
-                                    }}
-                                  >
-                                    <MessageSquare size={11} />
-                                    <span>Portal Chat</span>
-                                  </span>
-                                )}
-                                {isWhatsApp && (
-                                  <span
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '4px',
-                                      padding: '2px 8px',
-                                      borderRadius: '6px',
-                                      fontSize: '11px',
-                                      fontWeight: 800,
-                                      backgroundColor: '#F0FDF4',
-                                      color: '#15803D',
-                                      border: '1px solid #BBF7D0',
-                                    }}
-                                  >
-                                    <Smartphone size={11} />
-                                    <span>WhatsApp</span>
-                                  </span>
-                                )}
-                                {isCall && (
-                                  <span
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '4px',
-                                      padding: '2px 8px',
-                                      borderRadius: '6px',
-                                      fontSize: '11px',
-                                      fontWeight: 800,
-                                      backgroundColor: '#EFF6FF',
-                                      color: '#1D4ED8',
-                                      border: '1px solid #BFDBFE',
-                                    }}
-                                  >
-                                    <Phone size={11} />
-                                    <span>Phone Call</span>
-                                  </span>
-                                )}
-                              </div>
-
-                              {/* Inquired Subservice or Service */}
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#475569' }}>
-                                <Package size={13} color="#722F37" />
-                                <span style={{ fontWeight: 600 }}>
-                                  Inquiry:{' '}
-                                  <strong style={{ color: '#252C35' }}>
-                                    {lead.subserviceName || 'General Service Profile'}
-                                  </strong>
-                                </span>
-                                {lead.vendorName && myVendors.length > 1 && (
-                                  <span style={{ fontSize: '11.5px', color: '#94A3B8' }}>
-                                    • {lead.vendorName}
-                                  </span>
-                                )}
-                              </div>
-
-                              {/* Customer Contact Details */}
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginTop: '2px' }}>
-                                {lead.customerPhone && (
-                                  <a
-                                    href={`tel:${lead.customerPhone}`}
-                                    style={{
-                                      fontSize: '12px',
-                                      fontWeight: 700,
-                                      color: '#2563EB',
-                                      textDecoration: 'none',
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '4px',
-                                    }}
-                                  >
-                                    <Phone size={11} />
-                                    <span>{lead.customerPhone}</span>
-                                  </a>
-                                )}
-                                {lead.customerEmail && (
-                                  <a
-                                    href={`mailto:${lead.customerEmail}`}
-                                    style={{
-                                      fontSize: '12px',
-                                      fontWeight: 600,
-                                      color: '#64748B',
-                                      textDecoration: 'none',
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '4px',
-                                    }}
-                                  >
-                                    <Mail size={11} />
-                                    <span>{lead.customerEmail}</span>
-                                  </a>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Timestamp & Direct Contact Actions */}
-                          <div
+                          <CardIcon size={19} />
+                        </div>
+                      </div>
+                      <div style={{ fontSize: '32px', fontWeight: 900, color: card.countColor, marginBottom: '8px' }}>
+                        {card.count}
+                      </div>
+                      {card.hasAccentBar ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span
                             style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '12px',
-                              flexWrap: 'wrap',
+                              padding: '2px 8px',
+                              borderRadius: '6px',
+                              fontSize: '11px',
+                              fontWeight: 800,
+                              backgroundColor: '#FDF2F4',
+                              color: '#722F37',
                             }}
                           >
-                            <div style={{ textAlign: 'right', marginRight: '6px' }}>
-                              <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#252C35' }}>
-                                {formatLeadDate(lead.createdAt)}
-                              </div>
-                              <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '2px' }}>
-                                {formatTimeAgo(lead.createdAt)}
-                              </div>
-                            </div>
-
-                            {/* Action Buttons */}
-                            {/* 1. Open Portal Chat */}
-                            {isChat && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (onNavigateToTab) {
-                                    onNavigateToTab('chat');
-                                  } else {
-                                    window.location.href = '/vendor-dashboard?tab=chat';
-                                  }
-                                }}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '6px',
-                                  padding: '8px 14px',
-                                  borderRadius: '8px',
-                                  border: 'none',
-                                  backgroundColor: '#722F37',
-                                  color: '#FFFFFF',
-                                  fontSize: '12.5px',
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
-                                  boxShadow: '0 2px 6px rgba(114, 47, 55, 0.2)',
-                                  transition: 'background-color 0.15s ease',
-                                }}
-                                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#582128')}
-                                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#722F37')}
-                              >
-                                <MessageSquare size={13} />
-                                <span>Open Chat</span>
-                              </button>
-                            )}
-
-                            {/* 2. WhatsApp Customer */}
-                            {cleanPhone && (
-                              <a
-                                href={`https://wa.me/${cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone}?text=${encodeURIComponent(
-                                  `Hi ${lead.customerName || 'there'}, thank you for contacting ${
-                                    lead.vendorName || activeVendorName
-                                  } on PlanZoo regarding ${lead.subserviceName || 'our services'}. How may we assist you?`
-                                )}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '6px',
-                                  padding: '8px 14px',
-                                  borderRadius: '8px',
-                                  border: 'none',
-                                  backgroundColor: '#16A34A',
-                                  color: '#FFFFFF',
-                                  fontSize: '12.5px',
-                                  fontWeight: 700,
-                                  textDecoration: 'none',
-                                  boxShadow: '0 2px 6px rgba(22, 163, 74, 0.2)',
-                                  transition: 'background-color 0.15s ease',
-                                }}
-                                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#15803D')}
-                                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#16A34A')}
-                              >
-                                <Smartphone size={13} />
-                                <span>WhatsApp</span>
-                              </a>
-                            )}
-
-                            {/* 3. Call Customer */}
-                            {cleanPhone && (
-                              <a
-                                href={`tel:${cleanPhone}`}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '6px',
-                                  padding: '8px 14px',
-                                  borderRadius: '8px',
-                                  border: '1.5px solid #CBD5E1',
-                                  backgroundColor: '#FFFFFF',
-                                  color: '#0F172A',
-                                  fontSize: '12.5px',
-                                  fontWeight: 700,
-                                  textDecoration: 'none',
-                                  transition: 'all 0.15s ease',
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.borderColor = '#2563EB';
-                                  e.currentTarget.style.color = '#2563EB';
-                                  e.currentTarget.style.backgroundColor = '#EFF6FF';
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.borderColor = '#CBD5E1';
-                                  e.currentTarget.style.color = '#0F172A';
-                                  e.currentTarget.style.backgroundColor = '#FFFFFF';
-                                }}
-                              >
-                                <Phone size={13} color="#2563EB" />
-                                <span>Call</span>
-                              </a>
-                            )}
-                          </div>
+                            {card.todayCount} today
+                          </span>
+                          <span style={{ fontSize: '12px', color: '#64748B' }}>
+                            {card.subtext}
+                          </span>
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
+                      ) : (
+                        <span style={{ fontSize: '12px', color: '#64748B' }}>
+                          {card.subtext}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

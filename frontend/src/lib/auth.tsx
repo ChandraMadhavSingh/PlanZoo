@@ -25,40 +25,62 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const SAVED_ACCOUNTS_KEY = 'planzoo_saved_customer_accounts';
+
+interface SavedCustomerAccount {
+  user: UserProfile;
+  token: string;
+}
+
+function readSavedAccounts(): SavedCustomerAccount[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(SAVED_ACCOUNTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((a) => a?.user?.id && typeof a?.token === 'string' && a.token.includes('.'))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCustomerAccount(user: UserProfile, token: string): UserProfile[] {
+  if (typeof window === 'undefined' || !user?.id || !token || !token.includes('.')) return [];
+  const current = readSavedAccounts().filter((a) => a.user.id !== user.id);
+  const next = [{ user, token }, ...current].slice(0, 6);
+  try {
+    localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(next));
+  } catch {}
+  return next.map((a) => a.user);
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [availableCustomers, setAvailableCustomers] = useState<UserProfile[]>([]);
 
-  // Load available customers from MySQL
+  // Load ONLY accounts signed in / created inside this browser session (never fetch global customer list)
   const loadCustomers = async () => {
-    try {
-      const list = await api.getCustomers();
-      setAvailableCustomers(list);
-    } catch (e) {
-      console.warn('Could not load customers list:', e);
-    }
+    setAvailableCustomers(readSavedAccounts().map((a) => a.user));
   };
 
   useEffect(() => {
     let isMounted = true;
     const initAuth = async () => {
       try {
-        // 1. Validate user session against database so deleted accounts cannot stay logged in
         if (typeof window !== 'undefined') {
           const storedUser = localStorage.getItem('planzoo_user') || localStorage.getItem('planzo_user');
           const storedToken = localStorage.getItem('planzoo_token') || localStorage.getItem('planzo_token');
-          if (storedUser) {
+          if (storedUser && storedToken && storedToken.includes('.')) {
             try {
               const parsed = JSON.parse(storedUser);
               if (parsed?.id) {
-                // Verify against MySQL database
                 const liveUser = await api.getUserProfile(parsed.id);
                 if (liveUser && liveUser.id) {
-                  // Mutual exclusion: Check if user is active on Vendor Portal with same contact
                   if (shouldCustomerLogoutDueToVendor(liveUser)) {
-                    console.warn(`[PlanZoo Auth] User ${liveUser.name} is currently logged in to Vendor Portal with same contact. Logging out customer session.`);
                     clearCustomerSession();
                     if (isMounted) {
                       setUser(null);
@@ -66,14 +88,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     }
                   } else if (isMounted) {
                     setUser(liveUser);
-                    setToken(storedToken || `session_${liveUser.id}`);
+                    setToken(storedToken);
                     localStorage.setItem('planzoo_user', JSON.stringify(liveUser));
+                    saveCustomerAccount(liveUser, storedToken);
                   }
                 } else {
-                  // Account was removed or deleted from the database
-                  console.warn(`[PlanZoo Auth] User account ${parsed.id} no longer exists in database. Clearing session.`);
-                  localStorage.removeItem('planzoo_user');
-                  localStorage.removeItem('planzoo_token');
+                  clearCustomerSession();
                   if (isMounted) {
                     setUser(null);
                     setToken(null);
@@ -81,16 +101,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 }
               }
             } catch {
-              localStorage.removeItem('planzoo_user');
-              localStorage.removeItem('planzoo_token');
+              clearCustomerSession();
               if (isMounted) {
                 setUser(null);
                 setToken(null);
               }
             }
+          } else if (storedUser || storedToken) {
+            clearCustomerSession();
           }
         }
-        // 2. Load available customers list in background
         await loadCustomers();
       } catch (e) {
         console.warn('Error initializing auth:', e);
@@ -194,6 +214,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem('planzoo_logged_out');
       localStorage.setItem('planzoo_user', JSON.stringify(res.user));
       localStorage.setItem('planzoo_token', res.token);
+      setAvailableCustomers(saveCustomerAccount(res.user, res.token));
       // Automatically log out from Vendor Portal if same contact is active there
       handleCustomerLoggedIn(res.user);
       window.dispatchEvent(new Event('planzoo_auth_changed'));
@@ -202,18 +223,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const loginAsCustomerId = async (customerId: string): Promise<UserProfile> => {
-    const res = await api.login({ customerId, portal: 'customer' });
-    setUser(res.user);
-    setToken(res.token);
+    const saved = readSavedAccounts().find((a) => a.user.id === customerId);
+    if (!saved?.token) {
+      throw new Error('Please sign in with your password to switch to that account.');
+    }
+    const verifiedUser = await api.getUserProfile(customerId, saved.token);
+    if (!verifiedUser || !verifiedUser.id) {
+      throw new Error('Saved session expired. Please sign in with your password.');
+    }
+    setUser(verifiedUser);
+    setToken(saved.token);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('planzoo_logged_out');
-      localStorage.setItem('planzoo_user', JSON.stringify(res.user));
-      localStorage.setItem('planzoo_token', res.token);
-      // Automatically log out from Vendor Portal if same contact is active there
-      handleCustomerLoggedIn(res.user);
+      localStorage.setItem('planzoo_user', JSON.stringify(verifiedUser));
+      localStorage.setItem('planzoo_token', saved.token);
+      setAvailableCustomers(saveCustomerAccount(verifiedUser, saved.token));
+      handleCustomerLoggedIn(verifiedUser);
       window.dispatchEvent(new Event('planzoo_auth_changed'));
     }
-    return res.user;
+    return verifiedUser;
   };
 
   const register = async (payload: { name: string; email: string; password?: string; phone?: string; city?: string }): Promise<UserProfile> => {
@@ -224,11 +252,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem('planzoo_logged_out');
       localStorage.setItem('planzoo_user', JSON.stringify(res.user));
       localStorage.setItem('planzoo_token', res.token);
+      setAvailableCustomers(saveCustomerAccount(res.user, res.token));
       // Automatically log out from Vendor Portal if same contact is active there
       handleCustomerLoggedIn(res.user);
       window.dispatchEvent(new Event('planzoo_auth_changed'));
     }
-    await loadCustomers(); // Refresh list with new customer
     return res.user;
   };
 

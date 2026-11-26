@@ -10,6 +10,7 @@ export class ReviewsService {
     return {
       id: r.id,
       vendorId: r.vendor_id,
+      userId: r.user_id || undefined,
       customerName: r.customer_name,
       customerAvatar: r.customer_avatar,
       rating: parseFloat(r.rating),
@@ -57,11 +58,12 @@ export class ReviewsService {
 
     await this.db.query(
       `INSERT INTO \`reviews\`
-      (\`id\`, \`vendor_id\`, \`customer_name\`, \`customer_avatar\`, \`rating\`, \`ratings\`, \`comment\`, \`event_type\`, \`event_date\`, \`photos\`, \`verified_booking\`)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      (\`id\`, \`vendor_id\`, \`user_id\`, \`customer_name\`, \`customer_avatar\`, \`rating\`, \`ratings\`, \`comment\`, \`event_type\`, \`event_date\`, \`photos\`, \`verified_booking\`)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
       [
         id,
         vendorId,
+        data.userId || null,
         customerName,
         customerAvatar,
         rating,
@@ -145,7 +147,7 @@ export class ReviewsService {
       'SELECT AVG(rating) as avgRating, COUNT(*) as revCount FROM `reviews` WHERE `vendor_id` = ?',
       [existing.vendorId]
     );
-    const avgRating = avgRows.length > 0 && avgRows[0].revCount > 0 ? Number(Number(avgRows[0].avgRating).toFixed(1)) : 5.0;
+    const avgRating = avgRows.length > 0 && avgRows[0].revCount > 0 ? Number(Number(avgRows[0].avgRating).toFixed(1)) : 0;
     const revCount = avgRows.length > 0 ? Number(avgRows[0].revCount) : 0;
     await this.db.query(
       'UPDATE `vendors` SET `rating` = ?, `review_count` = ? WHERE `id` = ?',

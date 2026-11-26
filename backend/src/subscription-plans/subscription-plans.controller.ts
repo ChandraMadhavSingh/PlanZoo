@@ -7,11 +7,14 @@ import {
   Param,
   Body,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
   SubscriptionPlansService,
   SubscriptionPlanRecord,
 } from './subscription-plans.service';
+import { AuthGuard } from '../auth/auth.guard';
+import { Roles } from '../auth/auth.decorators';
 
 @Controller('subscription-plans')
 export class SubscriptionPlansController {
@@ -37,6 +40,8 @@ export class SubscriptionPlansController {
   }
 
   @Post()
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async create(
     @Body()
     body: {
@@ -63,6 +68,8 @@ export class SubscriptionPlansController {
   }
 
   @Put(':id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async update(
     @Param('id') id: string,
     @Body() body: Partial<SubscriptionPlanRecord>
@@ -76,6 +83,8 @@ export class SubscriptionPlansController {
   }
 
   @Delete(':id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async delete(@Param('id') id: string) {
     const data = await this.service.delete(id);
     return {

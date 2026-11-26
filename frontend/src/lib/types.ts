@@ -113,12 +113,7 @@ export interface Vendor {
   availability: string[];
   contactEmail: string;
   contactPhone: string;
-  aadhaarNumber?: string;
-  aadhaarCardUrl?: string;
-  panNumber?: string;
-  panCardUrl?: string;
   verificationStatus?: string;
-  documentsSubmittedAt?: string;
   serviceStatus?: 'active' | 'suspended';
   isSuspended?: boolean;
   suspensionReason?: string;

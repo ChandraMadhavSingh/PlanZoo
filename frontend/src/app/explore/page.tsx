@@ -469,6 +469,7 @@ function ExploreContent() {
         <div style={{ marginBottom: '20px' }}>
           <h1
             suppressHydrationWarning
+            className="explore-page-title"
             style={{ fontSize: '32px', fontWeight: 800, margin: '0 0 10px 0' }}
           >
             {sectionHeadline}
@@ -478,44 +479,51 @@ function ExploreContent() {
           {activeRelatedServices.length > 0 && (
             <div
               suppressHydrationWarning
+              className="explore-related-services"
               style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}
             >
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#722F37', textTransform: 'uppercase', letterSpacing: '0.03em', marginRight: '4px' }}>
+              <span
+                className="explore-related-label"
+                style={{ fontSize: '12px', fontWeight: 700, color: '#722F37', textTransform: 'uppercase', letterSpacing: '0.03em', marginRight: '4px' }}
+              >
                 Related Services:
               </span>
-              {activeRelatedServices.map((service) => {
-                const isSelected = query.toLowerCase() === service.toLowerCase();
-                return (
-                  <button
-                    key={service}
-                    type="button"
-                    onClick={() => {
-                      const nextQ = isSelected ? '' : service;
-                      setQuery(nextQ);
-                      const currentCat = category !== 'all' ? category : (activeCatId ? `cat-${activeCatId}` : '');
-                      const catParam = currentCat ? `&category=${currentCat}` : '';
-                      const catIdParam = activeCatId ? `&catId=${activeCatId}` : '';
-                      const qParam = nextQ ? `query=${encodeURIComponent(nextQ)}` : '';
-                      const newSearch = [qParam, catParam.replace('&', ''), catIdParam.replace('&', '')].filter(Boolean).join('&');
-                      router.push(`/explore${newSearch ? `?${newSearch}` : ''}`, { scroll: false });
-                    }}
-                    style={{
-                      padding: '5px 12px',
-                      borderRadius: '9999px',
-                      fontSize: '12.5px',
-                      fontWeight: isSelected ? 700 : 500,
-                      backgroundColor: isSelected ? '#722F37' : '#F8F4EE',
-                      color: isSelected ? '#FFFFFF' : '#252C35',
-                      border: `1px solid ${isSelected ? '#722F37' : '#E8E0D5'}`,
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                      boxShadow: '0 1px 3px rgba(37, 44, 53, 0.04)',
-                    }}
-                  >
-                    {service}
-                  </button>
-                );
-              })}
+              <div className="explore-related-pills">
+                {activeRelatedServices.map((service) => {
+                  const isSelected = query.toLowerCase() === service.toLowerCase();
+                  return (
+                    <button
+                      key={service}
+                      type="button"
+                      className={`explore-related-pill${isSelected ? ' active' : ''}`}
+                      onClick={() => {
+                        const nextQ = isSelected ? '' : service;
+                        setQuery(nextQ);
+                        const currentCat = category !== 'all' ? category : (activeCatId ? `cat-${activeCatId}` : '');
+                        const catParam = currentCat ? `&category=${currentCat}` : '';
+                        const catIdParam = activeCatId ? `&catId=${activeCatId}` : '';
+                        const qParam = nextQ ? `query=${encodeURIComponent(nextQ)}` : '';
+                        const newSearch = [qParam, catParam.replace('&', ''), catIdParam.replace('&', '')].filter(Boolean).join('&');
+                        router.push(`/explore${newSearch ? `?${newSearch}` : ''}`, { scroll: false });
+                      }}
+                      style={{
+                        padding: '5px 12px',
+                        borderRadius: '9999px',
+                        fontSize: '12.5px',
+                        fontWeight: isSelected ? 700 : 500,
+                        backgroundColor: isSelected ? '#722F37' : '#F8F4EE',
+                        color: isSelected ? '#FFFFFF' : '#252C35',
+                        border: `1px solid ${isSelected ? '#722F37' : '#E8E0D5'}`,
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease',
+                        boxShadow: '0 1px 3px rgba(37, 44, 53, 0.04)',
+                      }}
+                    >
+                      {service}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

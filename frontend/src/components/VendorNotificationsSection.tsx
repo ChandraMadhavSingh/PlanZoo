@@ -70,6 +70,18 @@ export default function VendorNotificationsSection({
     } else {
       setIsLoading(false);
     }
+
+    const handleSync = () => {
+      if (vendorIdentifiers.length > 0) {
+        loadNotifications();
+      }
+    };
+    window.addEventListener('planzoo_notification_updated', handleSync);
+    window.addEventListener('storage', handleSync);
+    return () => {
+      window.removeEventListener('planzoo_notification_updated', handleSync);
+      window.removeEventListener('storage', handleSync);
+    };
   }, [vendorIdentifiers]);
 
   const handleMarkAsRead = async (notifId: string) => {
@@ -137,10 +149,7 @@ export default function VendorNotificationsSection({
         return (
           titleL.includes('approv') ||
           titleL.includes('verif') ||
-          titleL.includes('kyc') ||
-          msgL.includes('verified') ||
-          msgL.includes('aadhaar') ||
-          msgL.includes('pan')
+          msgL.includes('verified')
         );
       }
       if (filterType === 'listings') {
@@ -174,7 +183,7 @@ export default function VendorNotificationsSection({
         </div>
       );
     }
-    if (t.includes('verif') || t.includes('kyc') || t.includes('document')) {
+    if (t.includes('verif')) {
       return (
         <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#F8F4EE', color: '#722F37', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <ShieldCheck size={20} />
@@ -345,7 +354,7 @@ export default function VendorNotificationsSection({
               cursor: 'pointer',
             }}
           >
-            KYC & Approvals
+            service approval
           </button>
 
           <button

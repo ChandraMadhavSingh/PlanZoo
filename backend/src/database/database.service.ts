@@ -24,7 +24,8 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async initPool() {
-    // 1. Ensure planzoo database exists
+    const dbName = (process.env.DB_NAME || 'planzoo').replace(/`/g, '');
+    // 1. Ensure database exists
     const rootConn = await mysql.createConnection({
       host: process.env.DB_HOST || '127.0.0.1',
       port: Number(process.env.DB_PORT) || 3306,
@@ -32,7 +33,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       password: process.env.DB_PASSWORD || '',
     });
 
-    await rootConn.query('CREATE DATABASE IF NOT EXISTS `planzoo` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
+    await rootConn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
     try {
       await rootConn.query('SET GLOBAL max_allowed_packet = 67108864;');
     } catch (e) {
@@ -40,19 +41,19 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     }
     await rootConn.end();
 
-    // 2. Create connection pool to planzoo
+    // 2. Create connection pool to configured database
     this.pool = mysql.createPool({
       host: process.env.DB_HOST || '127.0.0.1',
       port: Number(process.env.DB_PORT) || 3306,
       user: process.env.DB_USER || 'root',
       password: process.env.DB_PASSWORD || '',
-      database: process.env.DB_NAME || 'planzoo',
+      database: dbName,
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0,
     });
 
-    console.log('✅ Connected to MySQL database "planzoo"');
+    console.log(`✅ Connected to MySQL database "${dbName}"`);
   }
 
   async query<T = any>(sql: string, params?: any[]): Promise<T[]> {
@@ -408,6 +409,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       CREATE TABLE IF NOT EXISTS \`notifications\` (
         \`id\` VARCHAR(64) PRIMARY KEY,
         \`user_id\` VARCHAR(64) NOT NULL,
+        \`target_role\` VARCHAR(64) DEFAULT 'all',
         \`title\` VARCHAR(191) NOT NULL,
         \`message\` TEXT,
         \`type\` VARCHAR(64),
@@ -417,6 +419,11 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
+    try {
+      await this.pool.query(
+        "ALTER TABLE `notifications` ADD COLUMN `target_role` VARCHAR(64) DEFAULT 'all' AFTER `user_id`"
+      );
+    } catch {}
 
 
     // Users table
@@ -626,6 +633,23 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
+    // System settings table (auth HMAC key, config)
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS \`system_settings\` (
+        \`setting_key\` VARCHAR(128) PRIMARY KEY,
+        \`setting_value\` TEXT NOT NULL,
+        \`updated_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    // Safe ownership columns for vendors & reviews
+    try {
+      await this.pool.query('ALTER TABLE `vendors` ADD COLUMN `owner_user_id` VARCHAR(64) DEFAULT NULL AFTER `business_owner`');
+    } catch {}
+    try {
+      await this.pool.query('ALTER TABLE `reviews` ADD COLUMN `user_id` VARCHAR(64) DEFAULT NULL AFTER `vendor_id`');
+    } catch {}
+
     // Seed subscription plans if empty
     try {
       await this.seedSubscriptionPlans();
@@ -729,51 +753,44 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   }
 
   async seedSiteContent(): Promise<void> {
-    // 1. Seed site sections
-    for (const sec of INITIAL_SITE_SECTIONS) {
-      await this.pool.query(
-        `INSERT INTO \`site_sections\` (\`id\`, \`section_key\`, \`title\`, \`subtitle\`, \`badge\`, \`image_url\`, \`metadata\`, \`is_active\`)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE
-           \`title\` = VALUES(\`title\`),
-           \`subtitle\` = VALUES(\`subtitle\`),
-           \`badge\` = VALUES(\`badge\`),
-           \`image_url\` = VALUES(\`image_url\`),
-           \`metadata\` = VALUES(\`metadata\`),
-           \`is_active\` = VALUES(\`is_active\`)`,
-        [
-          sec.id,
-          sec.section_key,
-          sec.title,
-          sec.subtitle,
-          sec.badge || null,
-          sec.image_url || null,
-          sec.metadata ? JSON.stringify(sec.metadata) : null,
-          sec.is_active ? 1 : 0,
-        ]
-      );
+    // 1. Seed site sections ONLY if table is empty (preserve Admin CMS edits across restarts)
+    const [existingSections]: any = await this.pool.query('SELECT COUNT(*) as count FROM `site_sections`');
+    if (!existingSections || existingSections[0]?.count === 0) {
+      for (const sec of INITIAL_SITE_SECTIONS) {
+        await this.pool.query(
+          `INSERT IGNORE INTO \`site_sections\` (\`id\`, \`section_key\`, \`title\`, \`subtitle\`, \`badge\`, \`image_url\`, \`metadata\`, \`is_active\`)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            sec.id,
+            sec.section_key,
+            sec.title,
+            sec.subtitle,
+            sec.badge || null,
+            sec.image_url || null,
+            sec.metadata ? JSON.stringify(sec.metadata) : null,
+            sec.is_active ? 1 : 0,
+          ]
+        );
+      }
     }
 
-    // 2. Seed popular locations
-    for (const loc of INITIAL_POPULAR_LOCATIONS) {
-      await this.pool.query(
-        `INSERT INTO \`popular_locations\` (\`id\`, \`pincode\`, \`city\`, \`state\`, \`is_default\`, \`display_order\`, \`is_active\`)
-         VALUES (?, ?, ?, ?, ?, ?, 1)
-         ON DUPLICATE KEY UPDATE
-           \`city\` = VALUES(\`city\`),
-           \`state\` = VALUES(\`state\`),
-           \`is_default\` = VALUES(\`is_default\`),
-           \`display_order\` = VALUES(\`display_order\`),
-           \`is_active\` = 1`,
-        [
-          loc.id,
-          loc.pincode,
-          loc.city,
-          loc.state,
-          loc.is_default ? 1 : 0,
-          loc.display_order,
-        ]
-      );
+    // 2. Seed popular locations ONLY if table is empty (preserve Admin location edits across restarts)
+    const [existingLocations]: any = await this.pool.query('SELECT COUNT(*) as count FROM `popular_locations`');
+    if (!existingLocations || existingLocations[0]?.count === 0) {
+      for (const loc of INITIAL_POPULAR_LOCATIONS) {
+        await this.pool.query(
+          `INSERT IGNORE INTO \`popular_locations\` (\`id\`, \`pincode\`, \`city\`, \`state\`, \`is_default\`, \`display_order\`, \`is_active\`)
+           VALUES (?, ?, ?, ?, ?, ?, 1)`,
+          [
+            loc.id,
+            loc.pincode,
+            loc.city,
+            loc.state,
+            loc.is_default ? 1 : 0,
+            loc.display_order,
+          ]
+        );
+      }
     }
 
     // 4. Seed or sync category tabs with categories table

@@ -59,7 +59,12 @@ export class ChatService {
     };
   }
 
-  async getThreads(filter?: { vendorId?: string; customerId?: string }): Promise<ChatThread[]> {
+  async getThreadRow(threadId: string): Promise<any | null> {
+    const rows = await this.db.query('SELECT * FROM `chat_threads` WHERE `id` = ? LIMIT 1', [threadId]);
+    return rows && rows.length > 0 ? rows[0] : null;
+  }
+
+  async getThreads(filter?: { vendorId?: string; customerId?: string; customerEmail?: string }): Promise<ChatThread[]> {
     let sql = `
       SELECT t.*, u.avatar AS live_customer_avatar
       FROM \`chat_threads\` t
@@ -76,9 +81,15 @@ export class ChatService {
       }
     }
 
-    if (filter?.customerId) {
+    if (filter?.customerId && filter?.customerEmail) {
+      clauses.push('(t.`customer_id` = ? OR t.`customer_email` = ? OR LOWER(t.`customer_email`) = LOWER(?))');
+      params.push(filter.customerId, filter.customerId, filter.customerEmail);
+    } else if (filter?.customerId) {
       clauses.push('(t.`customer_id` = ? OR t.`customer_email` = ?)');
       params.push(filter.customerId, filter.customerId);
+    } else if (filter?.customerEmail) {
+      clauses.push('LOWER(t.`customer_email`) = LOWER(?)');
+      params.push(filter.customerEmail);
     }
 
     if (clauses.length > 0) {

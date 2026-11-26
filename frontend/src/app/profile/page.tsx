@@ -348,7 +348,7 @@ export default function ProfilePage() {
                 </span>
               </div>
               <p style={{ fontSize: '13px', color: '#94A3B8', marginTop: '6px', marginBottom: '12px' }}>
-                {profile.email} • {profile.city || 'Mumbai'}
+                {profile.email}{profile.city ? ` • ${profile.city}` : ''}
               </p>
 
               {/* Photo Options: Update Photo, URL, Delete Photo */}
@@ -553,7 +553,7 @@ export default function ProfilePage() {
                   {t('Phone Number', 'Phone Number')}
                 </span>
                 <span style={{ fontSize: '15px', fontWeight: 600, color: '#252C35' }}>
-                  {profile.phone || '+91 98765 43210'}
+                  {profile.phone || 'Not provided'}
                 </span>
               </div>
             </div>
@@ -579,7 +579,7 @@ export default function ProfilePage() {
                   {t('City / Location', 'City / Location')}
                 </span>
                 <span style={{ fontSize: '15px', fontWeight: 600, color: '#252C35' }}>
-                  {profile.city || 'Mumbai'}
+                  {profile.city || 'Not specified'}
                 </span>
               </div>
             </div>

@@ -20,7 +20,8 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { Vendor, VendorPackage } from '@/lib/types';
+import { SubscriptionPlan, Vendor, VendorPackage } from '@/lib/types';
+import { derivePlanLimits } from '@/lib/subscriptionPlans';
 import {
   shouldVendorLogoutDueToCustomer,
   isSameContact,
@@ -50,6 +51,7 @@ export default function VendorSubservicesPage() {
   const router = useRouter();
 
   const [vendorsList, setVendorsList] = useState<Vendor[]>([]);
+  const [dbSubscriptionPlans, setDbSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [vendorUser, setVendorUser] = useState<any>(null);
   const [myVendorIds, setMyVendorIds] = useState<string[]>([]);
@@ -92,7 +94,8 @@ export default function VendorSubservicesPage() {
         } catch {}
       }
 
-      if (!parsed || !parsed.id) {
+      const vendorToken = localStorage.getItem('planzoo_vendor_token') || localStorage.getItem('planzo_vendor_token');
+      if (!parsed || !parsed.id || !vendorToken || !vendorToken.includes('.')) {
         // No authenticated vendor session -> redirect to vendor login
         clearVendorSession();
         router.push('/vendor/login');
@@ -210,8 +213,14 @@ export default function VendorSubservicesPage() {
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const list = await api.getVendors().catch(() => []);
+      const [list, plans] = await Promise.all([
+        api.getVendors().catch(() => []),
+        api.getSubscriptionPlans().catch(() => []),
+      ]);
       setVendorsList(list);
+      if (Array.isArray(plans) && plans.length > 0) {
+        setDbSubscriptionPlans(plans);
+      }
     } catch (err) {
       console.error('Failed to load vendors:', err);
     } finally {
@@ -315,17 +324,8 @@ export default function VendorSubservicesPage() {
   }, [activeSubscriptionVendor]);
 
   const activePlanLimits = useMemo(() => {
-    switch (activePlanTier) {
-      case 'premium':
-        return { tier: 'premium', label: 'Premium Plan', maxServices: 10, maxSubServices: 10, maxPhotos: 30 };
-      case 'growth':
-        return { tier: 'growth', label: 'Growth Plan', maxServices: 3, maxSubServices: 3, maxPhotos: 15 };
-      case 'starter':
-        return { tier: 'starter', label: 'Starter Plan', maxServices: 1, maxSubServices: 1, maxPhotos: 5 };
-      default:
-        return { tier: 'starter', label: 'Starter Plan (Default)', maxServices: 1, maxSubServices: 1, maxPhotos: 5 };
-    }
-  }, [activePlanTier]);
+    return derivePlanLimits(activeSubscriptionVendor?.subscriptionPlan, dbSubscriptionPlans);
+  }, [activeSubscriptionVendor, dbSubscriptionPlans]);
 
   // Open Modal to Add Sub Service
   const handleOpenAddModal = (vendorId?: string) => {
@@ -747,7 +747,7 @@ export default function VendorSubservicesPage() {
       </header>
 
       {/* MAIN CONTAINER */}
-      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '32px 24px', position: 'relative', zIndex: 1 }}>
+      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '32px 24px', position: 'relative' }}>
         {/* LOADING STATE */}
         {isLoading ? (
           <div style={{ textAlign: 'center', padding: '80px 20px', color: '#64748B' }}>
@@ -1020,13 +1020,13 @@ export default function VendorSubservicesPage() {
           style={{
             position: 'fixed',
             inset: 0,
-            zIndex: 100,
+            zIndex: 10000,
             backgroundColor: 'rgba(15, 23, 42, 0.7)',
             backdropFilter: 'blur(6px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '20px',
+            padding: '24px 20px',
           }}
           onClick={() => setIsModalOpen(false)}
         >

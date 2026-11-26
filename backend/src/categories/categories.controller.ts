@@ -1,5 +1,7 @@
-import { Controller, Get, Post, Put, Delete, Param, Query, Body, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Query, Body, NotFoundException, UseGuards } from '@nestjs/common';
 import { CategoriesService } from './categories.service';
+import { AuthGuard } from '../auth/auth.guard';
+import { Roles } from '../auth/auth.decorators';
 
 @Controller('categories')
 export class CategoriesController {
@@ -54,6 +56,8 @@ export class CategoriesController {
   }
 
   @Post()
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async createCategory(@Body() body: any) {
     const created = await this.categoriesService.createCategory(body);
     return {
@@ -64,6 +68,8 @@ export class CategoriesController {
   }
 
   @Post('subcategories')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async createSubcategory(@Body() body: any) {
     const created = await this.categoriesService.createSubcategory(body);
     return {
@@ -74,6 +80,8 @@ export class CategoriesController {
   }
 
   @Put(':id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async updateCategory(@Param('id') id: string, @Body() body: any) {
     const updated = await this.categoriesService.updateCategory(id, body);
     return {
@@ -84,6 +92,8 @@ export class CategoriesController {
   }
 
   @Put('subcategories/:id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async updateSubcategory(@Param('id') id: string, @Body() body: any) {
     const updated = await this.categoriesService.updateSubcategory(id, body);
     return {
@@ -94,6 +104,8 @@ export class CategoriesController {
   }
 
   @Delete('subcategories/:id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async deleteSubcategory(@Param('id') id: string) {
     await this.categoriesService.deleteSubcategory(id);
     return {
@@ -103,6 +115,8 @@ export class CategoriesController {
   }
 
   @Delete(':id')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async deleteCategory(@Param('id') id: string) {
     await this.categoriesService.deleteCategory(id);
     return {
@@ -112,6 +126,8 @@ export class CategoriesController {
   }
 
   @Post('seed/sync')
+  @UseGuards(AuthGuard)
+  @Roles('admin')
   async triggerSeed() {
     const result = await this.categoriesService.seed();
     return {

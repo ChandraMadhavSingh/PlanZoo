@@ -1,5 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
+import { AuthService } from '../auth/auth.service';
+import { AuthenticatedUser } from '../auth/auth.decorators';
 import { Vendor, VendorPackage, VendorSubscription } from '../types';
 
 export interface VendorFilterOptions {
@@ -19,7 +21,10 @@ export interface VendorFilterOptions {
 
 @Injectable()
 export class VendorsService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly authService: AuthService,
+  ) {}
 
   private mapPackageRow(r: any): VendorPackage {
     const parseJson = (val: any, fallback: any) => {
@@ -143,7 +148,7 @@ export class VendorsService {
     }
   }
 
-  private mapRow(r: any): Vendor {
+  private mapRow(r: any, actor?: AuthenticatedUser | null): Vendor {
     const parseJson = (val: any, fallback: any) => {
       if (!val) return fallback;
       if (typeof val === 'string') {
@@ -158,17 +163,20 @@ export class VendorsService {
 
     const images = parseJson(r.images, []);
     const coverImage = r.cover_image || (Array.isArray(images) && images[0]) || '';
+    const isAuthenticated = Boolean(actor);
+    const isPrivileged = Boolean(actor && (actor.role === 'admin' || this.authService.matchesVendorRow(r, actor)));
 
     return {
       id: r.id,
       name: r.name,
       businessOwner: r.business_owner || '',
+      ...(isPrivileged && r.owner_user_id ? { ownerUserId: r.owner_user_id } : {}),
       category: r.category,
       subcategory: r.subcategory,
       coverImage,
       images: Array.isArray(images) ? images : [],
       logo: r.logo || coverImage,
-      rating: parseFloat(r.rating) || 5.0,
+      rating: r.rating !== null && r.rating !== undefined && !isNaN(Number(r.rating)) ? Number(r.rating) : 0,
       reviewCount: Number(r.review_count) || 0,
       startingPrice: Number(r.starting_price) || 0,
       priceUnit: r.price_unit || 'per event',
@@ -178,9 +186,9 @@ export class VendorsService {
       googleMapsUrl: r.google_maps_url || '',
       mapAddress: r.map_address || '',
       location: {
-        city: r.city || 'Mumbai',
-        area: r.area || 'Central',
-        distance: r.distance || '1.5 km',
+        city: r.city || '',
+        area: r.area || '',
+        distance: r.distance || '',
         pincode: r.pincode || '',
         latitude: r.latitude !== null && r.latitude !== undefined ? Number(r.latitude) : null,
         longitude: r.longitude !== null && r.longitude !== undefined ? Number(r.longitude) : null,
@@ -203,14 +211,9 @@ export class VendorsService {
         : (parseJson(r.portfolio, {})?.videoUrl ? [parseJson(r.portfolio, {})?.videoUrl] : []),
       video: parseJson(r.portfolio, {})?.videoUrl || (Array.isArray(parseJson(r.portfolio, {})?.videos) ? parseJson(r.portfolio, {})?.videos[0] : '') || '',
       availability: Array.isArray(parseJson(r.availability, [])) ? parseJson(r.availability, []) : [],
-      contactEmail: r.contact_email || '',
-      contactPhone: r.contact_phone || '',
-      aadhaarNumber: r.aadhaar_number || '',
-      aadhaarCardUrl: r.aadhaar_card_url || '',
-      panNumber: r.pan_number || '',
-      panCardUrl: r.pan_card_url || '',
+      contactEmail: isPrivileged ? (r.contact_email || '') : '',
+      contactPhone: isAuthenticated ? (r.contact_phone || '') : '',
       verificationStatus: r.verification_status || (Boolean(r.verified) ? 'VERIFIED' : 'PENDING'),
-      documentsSubmittedAt: r.documents_submitted_at ? new Date(r.documents_submitted_at).toISOString() : '',
       serviceStatus: (r.service_status || (r.is_suspended ? 'suspended' : 'active')) as 'active' | 'suspended',
       isSuspended: Boolean(r.is_suspended || r.service_status === 'suspended'),
       suspensionReason: r.suspension_reason || '',
@@ -225,7 +228,7 @@ export class VendorsService {
     };
   }
 
-  async findAll(filters: VendorFilterOptions = {}): Promise<Vendor[]> {
+  async findAll(filters: VendorFilterOptions = {}, actor?: AuthenticatedUser | null): Promise<Vendor[]> {
     let sql = 'SELECT * FROM `vendors` WHERE 1=1';
     const params: any[] = [];
 
@@ -338,15 +341,15 @@ export class VendorsService {
     }
 
     const rows = await this.db.query(sql, params);
-    let results = rows.map((r) => this.mapRow(r));
+    let results = rows.map((r) => this.mapRow(r, actor));
 
     return await this.attachPackagesToVendors(results);
   }
 
-  async findById(id: string): Promise<Vendor | undefined> {
+  async findById(id: string, actor?: AuthenticatedUser | null): Promise<Vendor | undefined> {
     const rows = await this.db.query('SELECT * FROM `vendors` WHERE `id` = ? LIMIT 1', [id]);
     if (rows.length === 0) return undefined;
-    const vendor = this.mapRow(rows[0]);
+    const vendor = this.mapRow(rows[0], actor);
     const packageRows = await this.db.query(
       'SELECT * FROM `vendor_packages` WHERE `vendor_id` = ? ORDER BY `display_order` ASC, `created_at` ASC',
       [id]
@@ -362,8 +365,8 @@ export class VendorsService {
     return vendor;
   }
 
-  async getSimilar(vendorId: string): Promise<Vendor[]> {
-    const current = await this.findById(vendorId);
+  async getSimilar(vendorId: string, actor?: AuthenticatedUser | null): Promise<Vendor[]> {
+    const current = await this.findById(vendorId, actor);
     if (!current) {
       return [];
     }
@@ -372,12 +375,12 @@ export class VendorsService {
       'SELECT * FROM `vendors` WHERE `id` != ? AND (`category` = ? OR `city` = ?) AND (`is_live` = 1 OR `is_live` IS NULL) LIMIT 3',
       [vendorId, current.category, current.location.city]
     );
-    return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r)));
+    return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r, actor)));
   }
 
-  async getFeatured(): Promise<Vendor[]> {
+  async getFeatured(actor?: AuthenticatedUser | null): Promise<Vendor[]> {
     const rows = await this.db.query('SELECT * FROM `vendors` WHERE (`featured` = 1 OR `rating` >= 4.9) AND (`is_live` = 1 OR `is_live` IS NULL) LIMIT 6');
-    return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r)));
+    return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r, actor)));
   }
 
   async getCities(): Promise<string[]> {
@@ -398,18 +401,19 @@ export class VendorsService {
     }
   }
 
-  async create(data: any): Promise<Vendor> {
+  async create(data: any, actor?: AuthenticatedUser): Promise<Vendor> {
+    const isAdminActor = actor?.role === 'admin';
     const id = data.id || `ven-${Date.now()}`;
     const imagesArray = Array.isArray(data.images) ? data.images : (data.images ? [data.images] : []);
     const coverImage = data.coverImage || imagesArray[0] || 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80';
     const logo = data.logo || coverImage;
-    const rating = data.rating ? parseFloat(data.rating) : 5.0;
-    const reviewCount = data.reviewCount || 0;
-    const startingPrice = Number(data.startingPrice) || 10000;
+    const rating = isAdminActor && data.rating !== undefined && data.rating !== '' && !isNaN(parseFloat(data.rating)) ? parseFloat(data.rating) : 0;
+    const reviewCount = isAdminActor ? (Number(data.reviewCount) || 0) : 0;
+    const startingPrice = Number(data.startingPrice) || 0;
     const priceUnit = data.priceUnit || 'per event';
-    const city = (data.city || data.location?.city || 'Mumbai').trim();
-    const area = data.area || data.location?.area || 'Central';
-    const distance = data.distance || data.location?.distance || '2.0 km';
+    const city = (data.city || data.location?.city || '').trim();
+    const area = data.area || data.location?.area || '';
+    const distance = data.distance || data.location?.distance || '';
 
     // Auto-save city to cities table if not already present
     if (city) {
@@ -430,10 +434,10 @@ export class VendorsService {
         console.warn('Could not auto-save vendor city to database:', err);
       }
     }
-    const verified = data.verified !== undefined ? (data.verified ? 1 : 0) : 1;
-    const isLive = data.isLive !== undefined ? (data.isLive ? 1 : 0) : 0;
-    const featured = data.featured ? 1 : 0;
-    const badge = data.badge || 'Verified Partner';
+    const verified = isAdminActor ? (data.verified !== undefined ? (data.verified ? 1 : 0) : 1) : 0;
+    const isLive = isAdminActor ? (data.isLive !== undefined ? (data.isLive ? 1 : 0) : 0) : 0;
+    const featured = isAdminActor && data.featured ? 1 : 0;
+    const badge = isAdminActor ? (data.badge || 'Verified Partner') : '';
     const about = data.about || '';
     const services = Array.isArray(data.services) ? data.services : [];
     const packages = Array.isArray(data.packages) ? data.packages : [];
@@ -447,10 +451,11 @@ export class VendorsService {
       videos: rawVideos,
     };
     const availability = Array.isArray(data.availability) ? data.availability : [];
-    const contactEmail = data.contactEmail || 'partner@planzoo.in';
-    const contactPhone = data.contactPhone || '+91 98765 43210';
+    const contactEmail = data.contactEmail || (!isAdminActor && actor?.email) || '';
+    const contactPhone = data.contactPhone || (!isAdminActor && actor?.phone) || '';
 
-    const businessOwner = data.businessOwner || data.business_owner || data.ownerName || data.owner || null;
+    const businessOwner = data.businessOwner || data.business_owner || data.ownerName || data.owner || (!isAdminActor ? actor?.name : null) || null;
+    const ownerUserId = !isAdminActor && actor ? actor.id : (data.ownerUserId || null);
 
     // Enforce Subscription Plan Rules:
     // 1. Service Listing count limit: Starter (1), Growth (3), Premium (10)
@@ -477,7 +482,7 @@ export class VendorsService {
         new Date(v.subscription_expires_at).getTime() > Date.now()
     );
 
-    const limits = this.getSubscriptionLimits(
+    const limits = await this.resolveSubscriptionLimits(
       activeSubVendor?.subscription_plan,
       activeSubVendor?.subscription_status,
       activeSubVendor?.subscription_expires_at
@@ -497,12 +502,7 @@ export class VendorsService {
     const subcategoryValue = data.subcategory && data.subcategory.trim() ? data.subcategory.trim() : null;
     const pincode = data.pincode || data.location?.pincode || (city && city.toLowerCase().includes('bhilai') ? '490023' : null);
 
-    const aadhaarNumber = data.aadhaarNumber || data.aadhaar_number || null;
-    const aadhaarCardUrl = data.aadhaarCardUrl || data.aadhaar_card_url || null;
-    const panNumber = data.panNumber || data.pan_number || null;
-    const panCardUrl = data.panCardUrl || data.pan_card_url || null;
-    const verificationStatus = data.verificationStatus || (verified ? 'VERIFIED' : 'PENDING');
-    const documentsSubmittedAt = (aadhaarCardUrl || panCardUrl || aadhaarNumber || panNumber) ? new Date() : null;
+    const verificationStatus = isAdminActor ? (data.verificationStatus || (verified ? 'VERIFIED' : 'PENDING')) : 'PENDING';
 
     const CITY_DEFAULT_COORDS: Record<string, { lat: number; lng: number }> = {
       bhilai: { lat: 21.2298182, lng: 81.3455204 },
@@ -540,17 +540,18 @@ export class VendorsService {
 
     await this.db.query(
       `INSERT INTO \`vendors\` (
-        \`id\`, \`name\`, \`business_owner\`, \`category\`, \`subcategory\`, \`cover_image\`, \`images\`, \`logo\`,
+        \`id\`, \`name\`, \`business_owner\`, \`owner_user_id\`, \`category\`, \`subcategory\`, \`cover_image\`, \`images\`, \`logo\`,
         \`rating\`, \`review_count\`, \`starting_price\`, \`price_unit\`, \`city\`, \`area\`, \`pincode\`,
         \`latitude\`, \`longitude\`, \`google_maps_url\`, \`map_address\`,
         \`distance\`, \`verified\`, \`is_live\`, \`featured\`, \`badge\`, \`about\`, \`services\`, \`packages\`,
         \`amenities\`, \`policies\`, \`faqs\`, \`portfolio\`, \`availability\`, \`contact_email\`, \`contact_phone\`,
-        \`aadhaar_number\`, \`aadhaar_card_url\`, \`pan_number\`, \`pan_card_url\`, \`verification_status\`, \`documents_submitted_at\`
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        \`verification_status\`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         data.name || 'New Service',
         businessOwner,
+        ownerUserId,
         data.category || 'Venues',
         subcategoryValue,
         coverImage,
@@ -582,12 +583,7 @@ export class VendorsService {
         JSON.stringify(availability),
         contactEmail,
         contactPhone,
-        aadhaarNumber,
-        aadhaarCardUrl,
-        panNumber,
-        panCardUrl,
         verificationStatus,
-        documentsSubmittedAt,
       ]
     );
 
@@ -595,16 +591,43 @@ export class VendorsService {
       await this.syncVendorPackages(id, finalPackages);
     }
 
-    return (await this.findById(id))!;
+    // Generate vendor & admin approval notifications server-side when pending verification
+    if (!verified) {
+      const nowMs = Date.now();
+      const vendorRecipient = actor?.email || actor?.id || contactEmail || id;
+      await this.db.query(
+        `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
+         VALUES (?, ?, 'vendor', ?, ?, 'info', 'Just now', 0, '/vendor-dashboard?tab=services')`,
+        [
+          `notif-${nowMs}-ven-sub`,
+          vendorRecipient,
+          'Verification Submitted',
+          'after verify by admin your service will visible at your dashboard',
+        ]
+      ).catch(() => {});
+
+      await this.db.query(
+        `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
+         VALUES (?, 'admin', 'admin', ?, ?, 'alert', 'Just now', 0, '/admin?tab=vendor-verification')`,
+        [
+          `notif-${nowMs}-adm-sub`,
+          'pending vendor approval',
+          `Pending vendor approval: ${data.name || 'New Service'} in ${city || 'India'} has been submitted for admin approval.`,
+        ]
+      ).catch(() => {});
+    }
+
+    return (await this.findById(id, actor))!;
   }
 
-  async update(id: string, data: any): Promise<Vendor> {
-    const current = await this.findById(id);
+  async update(id: string, data: any, actor?: AuthenticatedUser): Promise<Vendor> {
+    const isAdminActor = actor?.role === 'admin';
+    const current = await this.findById(id, actor);
     if (!current) {
       throw new Error(`Vendor with ID ${id} not found`);
     }
 
-    const limits = this.getSubscriptionLimits(current.subscriptionPlan, current.subscriptionStatus, current.subscriptionExpiresAt);
+    const limits = await this.resolveSubscriptionLimits(current.subscriptionPlan, current.subscriptionStatus, current.subscriptionExpiresAt);
     const imagesArray = data.images !== undefined ? (Array.isArray(data.images) ? data.images : [data.images]) : (current.images || []);
     const finalImagesArray = imagesArray.slice(0, limits.maxPhotos);
     const coverImage = data.coverImage !== undefined ? data.coverImage : (current.coverImage || finalImagesArray[0] || '');
@@ -617,8 +640,8 @@ export class VendorsService {
       ? Math.round(Number(data.startingPrice))
       : (Number.isFinite(Number(current.startingPrice)) ? Math.round(Number(current.startingPrice)) : 0);
     const priceUnit = data.priceUnit !== undefined ? data.priceUnit : (current.priceUnit || 'per event');
-    const city = data.city || data.location?.city || current.location?.city || 'Mumbai';
-    const area = data.area || data.location?.area || current.location?.area || 'Central';
+    const city = (data.city ?? data.location?.city ?? current.location?.city ?? '').trim();
+    const area = data.area ?? data.location?.area ?? current.location?.area ?? '';
     const about = data.about !== undefined ? data.about : (current.about || '');
     const rawPackages = data.packages !== undefined ? (Array.isArray(data.packages) ? data.packages : []) : (current.packages || []);
     const packages = rawPackages.slice(0, limits.maxSubServices);
@@ -646,32 +669,33 @@ export class VendorsService {
 
     const pincode = data.pincode !== undefined ? (data.pincode ? String(data.pincode).trim() : null) : (data.location?.pincode !== undefined ? (data.location.pincode ? String(data.location.pincode).trim() : null) : ((current as any).pincode || null));
 
-    const verified = data.verified !== undefined
+    const verified = isAdminActor && data.verified !== undefined
       ? (data.verified ? 1 : 0)
       : (current.verified ? 1 : 0);
 
-    const badge = data.badge !== undefined
+    const badge = isAdminActor && data.badge !== undefined
       ? data.badge
       : (verified ? (current.badge || 'Verified Partner') : (current.badge === 'Verified Partner' ? '' : (current.badge || '')));
 
-    const aadhaarNumber = data.aadhaarNumber !== undefined ? (data.aadhaarNumber || null) : (current.aadhaarNumber || null);
-    const aadhaarCardUrl = data.aadhaarCardUrl !== undefined ? (data.aadhaarCardUrl || null) : (current.aadhaarCardUrl || null);
-    const panNumber = data.panNumber !== undefined ? (data.panNumber || null) : (current.panNumber || null);
-    const panCardUrl = data.panCardUrl !== undefined ? (data.panCardUrl || null) : (current.panCardUrl || null);
-    const verificationStatus = data.verificationStatus !== undefined ? data.verificationStatus : (current.verificationStatus || (verified ? 'VERIFIED' : 'PENDING'));
-    const documentsSubmittedAt = (aadhaarCardUrl || panCardUrl || aadhaarNumber || panNumber) ? (current.documentsSubmittedAt || new Date()) : (current.documentsSubmittedAt || null);
+    const verificationStatus = isAdminActor && data.verificationStatus !== undefined
+      ? data.verificationStatus
+      : (current.verificationStatus || (verified ? 'VERIFIED' : 'PENDING'));
 
-    const isSuspended = data.isSuspended !== undefined
-      ? (data.isSuspended ? 1 : 0)
-      : (data.is_suspended !== undefined
-        ? (data.is_suspended ? 1 : 0)
-        : (current.isSuspended ? 1 : 0));
-    const serviceStatus = data.serviceStatus !== undefined
-      ? data.serviceStatus
-      : (data.service_status !== undefined
-        ? data.service_status
-        : (isSuspended ? 'suspended' : (current.serviceStatus || 'active')));
-    const suspensionReason = data.suspensionReason !== undefined
+    const isSuspended = isAdminActor
+      ? (data.isSuspended !== undefined
+        ? (data.isSuspended ? 1 : 0)
+        : (data.is_suspended !== undefined
+          ? (data.is_suspended ? 1 : 0)
+          : (current.isSuspended ? 1 : 0)))
+      : (current.isSuspended ? 1 : 0);
+    const serviceStatus = isAdminActor
+      ? (data.serviceStatus !== undefined
+        ? data.serviceStatus
+        : (data.service_status !== undefined
+          ? data.service_status
+          : (isSuspended ? 'suspended' : (current.serviceStatus || 'active'))))
+      : (isSuspended ? 'suspended' : (current.serviceStatus || 'active'));
+    const suspensionReason = isAdminActor && data.suspensionReason !== undefined
       ? (data.suspensionReason || null)
       : (data.suspension_reason !== undefined
         ? (data.suspension_reason || null)
@@ -725,12 +749,7 @@ export class VendorsService {
         \`is_live\` = ?,
         \`verified\` = ?,
         \`badge\` = ?,
-        \`aadhaar_number\` = ?,
-        \`aadhaar_card_url\` = ?,
-        \`pan_number\` = ?,
-        \`pan_card_url\` = ?,
         \`verification_status\` = ?,
-        \`documents_submitted_at\` = ?,
         \`service_status\` = ?,
         \`is_suspended\` = ?,
         \`suspension_reason\` = ?,
@@ -763,12 +782,7 @@ export class VendorsService {
         isLive,
         verified,
         badge,
-        aadhaarNumber,
-        aadhaarCardUrl,
-        panNumber,
-        panCardUrl,
         verificationStatus,
-        documentsSubmittedAt,
         serviceStatus,
         isSuspended,
         suspensionReason,
@@ -777,13 +791,16 @@ export class VendorsService {
       ]
     );
 
-    // Support updating subscription fields if passed
+    // Support updating subscription fields if passed by administrator
     if (
-      data.subscriptionPlan !== undefined ||
-      data.subscriptionStatus !== undefined ||
-      data.subscriptionExpiresAt !== undefined ||
-      data.subscriptionAmount !== undefined ||
-      data.subscriptionStartDate !== undefined
+      isAdminActor &&
+      (
+        data.subscriptionPlan !== undefined ||
+        data.subscriptionStatus !== undefined ||
+        data.subscriptionExpiresAt !== undefined ||
+        data.subscriptionAmount !== undefined ||
+        data.subscriptionStartDate !== undefined
+      )
     ) {
       const subPlan = data.subscriptionPlan !== undefined ? data.subscriptionPlan : (current.subscriptionPlan || null);
       const subStatus = data.subscriptionStatus !== undefined ? data.subscriptionStatus : (current.subscriptionStatus || 'inactive');
@@ -811,7 +828,7 @@ export class VendorsService {
       await this.syncVendorPackages(id, data.packages);
     }
 
-    return (await this.findById(id))!;
+    return (await this.findById(id, actor))!;
   }
 
   async suspendService(id: string, suspend: boolean, reason?: string): Promise<Vendor> {
@@ -932,7 +949,7 @@ export class VendorsService {
   async createPackage(vendorId: string, pkgData: any): Promise<VendorPackage> {
     const vendor = await this.findById(vendorId);
     if (vendor) {
-      const limits = this.getSubscriptionLimits(vendor.subscriptionPlan, vendor.subscriptionStatus, vendor.subscriptionExpiresAt);
+      const limits = await this.resolveSubscriptionLimits(vendor.subscriptionPlan, vendor.subscriptionStatus, vendor.subscriptionExpiresAt);
       const existing = await this.getPackages(vendorId);
       if (existing.length >= limits.maxSubServices) {
         throw new BadRequestException(
@@ -1051,10 +1068,10 @@ export class VendorsService {
     const pageUrl = data.pageUrl || `/vendors/${vendorId}`;
     const subserviceId = data.subserviceId || null;
     const subserviceName = data.subserviceName || null;
-    const city = data.city || 'Bhilai';
-    const referrer = data.referrer || 'Direct Visit';
-    const device = data.device || 'Desktop';
-    const ipAddress = data.ipAddress || '127.0.0.1';
+    const city = data.city || '';
+    const referrer = data.referrer || 'Direct';
+    const device = data.device || 'Unknown';
+    const ipAddress = data.ipAddress || null;
 
     await this.db.query(
       `INSERT INTO \`vendor_visits\` (\`id\`, \`vendor_id\`, \`visitor_id\`, \`visitor_name\`, \`page_url\`, \`subservice_id\`, \`subservice_name\`, \`city\`, \`referrer\`, \`device\`, \`ip_address\`, \`visited_at\`)
@@ -1597,17 +1614,47 @@ export class VendorsService {
       amount: number;
       paymentMethod?: string;
       tier?: string;
-    }
+    },
+    actor?: AuthenticatedUser,
   ): Promise<{ vendor: Vendor; subscription: VendorSubscription }> {
-    const current = await this.findById(vendorId);
+    const current = await this.findById(vendorId, actor);
     if (!current) {
       throw new Error(`Vendor with ID ${vendorId} not found`);
     }
 
     const duration = dto.planDuration || 'monthly';
-    const amount = Number(dto.amount) || 0;
+    let amount = Number(dto.amount) || 0;
     const paymentMethod = dto.paymentMethod || 'UPI';
-    const tier = dto.tier || '';
+    const tier = (dto.tier || '').trim();
+
+    // Enforce authoritative server-side plan pricing from subscription_plans table
+    try {
+      const planRows: any[] = await this.db.query(
+        'SELECT `id`, `name`, `monthly_price`, `six_month_price`, `yearly_price` FROM `subscription_plans` WHERE `is_active` = 1'
+      );
+      if (Array.isArray(planRows) && planRows.length > 0) {
+        const lowerTier = tier.toLowerCase();
+        const matchedPlan = lowerTier
+          ? planRows.find((p) => {
+              const pName = String(p.name || '').toLowerCase();
+              const pId = String(p.id || '').toLowerCase();
+              return pId === lowerTier || pName === lowerTier || pName.includes(lowerTier) || lowerTier.includes(pName);
+            })
+          : planRows[0];
+        if (matchedPlan) {
+          const serverPrice =
+            duration === 'yearly'
+              ? Number(matchedPlan.yearly_price)
+              : duration === '6months'
+              ? Number(matchedPlan.six_month_price)
+              : Number(matchedPlan.monthly_price);
+          if (Number.isFinite(serverPrice) && serverPrice > 0) {
+            amount = serverPrice;
+          }
+        }
+      }
+    } catch {}
+
     const planName = tier ? `${duration}_${tier}` : duration;
     const subId = `sub-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     const txnId = `PLZ-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -1677,7 +1724,7 @@ export class VendorsService {
       [planName, amount, sqlStartDate, sqlExpiresAt, featured, badge, vendorId]
     );
 
-    const updatedVendor = await this.findById(vendorId);
+    const updatedVendor = await this.findById(vendorId, actor);
     const subscription: VendorSubscription = {
       id: subId,
       vendorId,
@@ -1713,10 +1760,95 @@ export class VendorsService {
     }));
   }
 
-  // Enforce Subscription Plan Rules & Limits
-  // Starter: 1 service listing with 1 sub-service, up to 5 photos
-  // Growth: up to 3 service listings with 3 sub-services, up to 15 photos
-  // Premium: up to 10 service listings with 10 sub-services, up to 30 photos
+  private parseCountToken(token?: string | null): number | null {
+    if (!token) return null;
+    const t = token.toLowerCase().trim();
+    const num = parseInt(t, 10);
+    if (!isNaN(num) && num > 0) return num;
+    const words: Record<string, number> = {
+      one: 1, two: 2, three: 3, four: 4, five: 5,
+      six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+      fifteen: 15, twenty: 20, thirty: 30, fifty: 50,
+    };
+    return words[t] ?? null;
+  }
+
+  private extractLimitsFromPlanRow(planRow: any, fallbackTier: 'starter' | 'growth' | 'premium') {
+    const baseDefaults =
+      fallbackTier === 'premium'
+        ? { maxServices: 10, maxSubServices: 10, maxPhotos: 30 }
+        : fallbackTier === 'growth'
+        ? { maxServices: 3, maxSubServices: 3, maxPhotos: 15 }
+        : { maxServices: 1, maxSubServices: 1, maxPhotos: 5 };
+
+    let features: string[] = [];
+    try {
+      const raw = typeof planRow?.features === 'string' ? JSON.parse(planRow.features) : planRow?.features;
+      if (Array.isArray(raw)) features = raw.map((f: any) => String(f || ''));
+    } catch {
+      features = [];
+    }
+
+    let maxServices = baseDefaults.maxServices;
+    let maxSubServices = baseDefaults.maxSubServices;
+    let maxPhotos = baseDefaults.maxPhotos;
+
+    for (const line of features) {
+      const svcMatch = line.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+service\s+listing/i);
+      if (svcMatch) {
+        const parsed = this.parseCountToken(svcMatch[1]);
+        if (parsed !== null) maxServices = parsed;
+      }
+      const subMatch = line.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+sub-?service/i);
+      if (subMatch) {
+        const parsed = this.parseCountToken(subMatch[1]);
+        if (parsed !== null) maxSubServices = parsed;
+      }
+      const photoMatch = line.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|fifty|\d+)\s+(?:service\s+)?photo/i);
+      if (photoMatch) {
+        const parsed = this.parseCountToken(photoMatch[1]);
+        if (parsed !== null) maxPhotos = parsed;
+      }
+    }
+
+    return { maxServices, maxSubServices, maxPhotos };
+  }
+
+  // Enforce Subscription Plan Rules & Limits dynamically from database `subscription_plans`
+  public async resolveSubscriptionLimits(rawPlan?: string | null, status?: string | null, expiresAt?: Date | string | null): Promise<{
+    tier: 'starter' | 'growth' | 'premium';
+    tierName: string;
+    maxServices: number;
+    maxSubServices: number;
+    maxPhotos: number;
+    isActive: boolean;
+  }> {
+    const base = this.getSubscriptionLimits(rawPlan, status, expiresAt);
+    try {
+      const planRows: any[] = await this.db.query(
+        'SELECT `id`, `name`, `monthly_price`, `six_month_price`, `yearly_price`, `features` FROM `subscription_plans` WHERE `is_active` = 1 ORDER BY `display_order` ASC'
+      );
+      if (Array.isArray(planRows) && planRows.length > 0) {
+        const str = (rawPlan || '').toLowerCase();
+        const matched =
+          planRows.find((p: any) => str && (str.includes(String(p.id).toLowerCase()) || str.includes(String(p.name).toLowerCase()))) ||
+          planRows.find((p: any) => String(p.id).toLowerCase() === base.tier || String(p.name).toLowerCase().includes(base.tier));
+        if (matched) {
+          const parsedLimits = this.extractLimitsFromPlanRow(matched, base.tier);
+          return {
+            ...base,
+            tierName: `${matched.name} Plan`,
+            ...parsedLimits,
+          };
+        }
+      }
+    } catch {
+      // Fallback safely to base tier limits if table unavailable
+    }
+    return base;
+  }
+
+  // Synchronous baseline limits resolver
   public getSubscriptionLimits(rawPlan?: string | null, status?: string | null, expiresAt?: Date | string | null): {
     tier: 'starter' | 'growth' | 'premium';
     tierName: string;
@@ -1729,19 +1861,19 @@ export class VendorsService {
     const isActive = status === 'active' && !isExpired;
     const { tierName } = this.parsePlanDetails(rawPlan);
 
-    if (tierName === 'Premium') {
-      return { tier: 'premium', tierName: 'Premium Plan', maxServices: 10, maxSubServices: 10, maxPhotos: 30, isActive };
+    if (tierName.toLowerCase().includes('premium')) {
+      return { tier: 'premium', tierName: `${tierName} Plan`, maxServices: 10, maxSubServices: 10, maxPhotos: 30, isActive };
     }
-    if (tierName === 'Growth') {
-      return { tier: 'growth', tierName: 'Growth Plan', maxServices: 3, maxSubServices: 3, maxPhotos: 15, isActive };
+    if (tierName.toLowerCase().includes('growth')) {
+      return { tier: 'growth', tierName: `${tierName} Plan`, maxServices: 3, maxSubServices: 3, maxPhotos: 15, isActive };
     }
-    return { tier: 'starter', tierName: 'Starter Plan', maxServices: 1, maxSubServices: 1, maxPhotos: 5, isActive };
+    return { tier: 'starter', tierName: `${tierName} Plan`, maxServices: 1, maxSubServices: 1, maxPhotos: 5, isActive };
   }
 
-  // Parse raw plan string into display Tier and Duration
-  private parsePlanDetails(rawPlan?: string | null, amount?: number) {
+  // Parse raw plan string into display Tier and Duration using DB plan pricing when available
+  private parsePlanDetails(rawPlan?: string | null, amount?: number, dbPlanRows: any[] = []) {
     if (!rawPlan) {
-      return { tierName: 'Growth', durationLabel: 'Standard Plan', planLabel: 'Growth (Standard Plan)' };
+      return { tierName: 'Starter', durationLabel: 'Standard Plan', planLabel: 'Starter (Standard Plan)' };
     }
     const str = rawPlan.toLowerCase();
     let durationLabel = 'Monthly';
@@ -1753,17 +1885,34 @@ export class VendorsService {
       durationLabel = 'Monthly';
     }
 
-    let tierName = 'Growth';
-    if (str.includes('starter')) {
-      tierName = 'Starter';
-    } else if (str.includes('premium')) {
-      tierName = 'Premium';
-    } else if (str.includes('growth')) {
-      tierName = 'Growth';
-    } else if (amount) {
-      if (amount <= 700 || amount === 3774 || amount === 6710) tierName = 'Starter';
-      else if (amount >= 1400 || amount === 8094 || amount === 14390) tierName = 'Premium';
-      else tierName = 'Growth';
+    let tierName = '';
+    if (Array.isArray(dbPlanRows) && dbPlanRows.length > 0) {
+      const matchedByName = dbPlanRows.find(
+        (p: any) => str.includes(String(p.id).toLowerCase()) || str.includes(String(p.name).toLowerCase())
+      );
+      if (matchedByName) {
+        tierName = matchedByName.name;
+      } else if (amount) {
+        const matchedByAmount = dbPlanRows.find(
+          (p: any) =>
+            Number(p.monthly_price) === Number(amount) ||
+            Number(p.six_month_price) === Number(amount) ||
+            Number(p.yearly_price) === Number(amount)
+        );
+        if (matchedByAmount) tierName = matchedByAmount.name;
+      }
+    }
+
+    if (!tierName) {
+      if (str.includes('starter')) {
+        tierName = 'Starter';
+      } else if (str.includes('premium')) {
+        tierName = 'Premium';
+      } else if (str.includes('growth')) {
+        tierName = 'Growth';
+      } else {
+        tierName = 'Starter';
+      }
     }
 
     return {
@@ -1870,6 +2019,10 @@ export class VendorsService {
       ORDER BY v.subscription_expires_at DESC
     `);
 
+    const dbPlanRows: any[] = await this.db.query(
+      'SELECT `id`, `name`, `monthly_price`, `six_month_price`, `yearly_price` FROM `subscription_plans` WHERE `is_active` = 1 ORDER BY `display_order` ASC'
+    ).catch(() => []);
+
     const now = Date.now();
     let totalRevenue = 0;
     let activeSubscriptions = 0;
@@ -1904,27 +2057,27 @@ export class VendorsService {
         expiredSubscriptions++;
       }
 
-      const planInfo = this.parsePlanDetails(v.subscription_plan, Number(v.subscription_amount));
+      const planInfo = this.parsePlanDetails(v.subscription_plan, Number(v.subscription_amount), dbPlanRows);
       const amountPaid = Number(v.subscription_amount) || Number(v.total_amount_paid) || 0;
 
       const subcat = v.subcategory && v.subcategory.trim() ? v.subcategory.trim() : '';
-      const cat = v.category || 'Venues';
+      const cat = v.category || '';
       const categoryWithSubcategory = subcat ? `${cat} • ${subcat}` : cat;
 
       return {
         id: v.id,
         vendorId: v.id,
         serviceName: v.name || 'Unnamed Service',
-        ownerName: v.business_owner || 'Chandra Singh',
+        ownerName: v.business_owner || v.name || 'Vendor Partner',
         category: cat,
         subcategory: subcat,
         categoryWithSubcategory,
         contactEmail: v.contact_email || 'N/A',
         contactPhone: v.contact_phone || 'N/A',
-        city: v.city || 'Delhi',
-        area: v.area || 'Central',
+        city: v.city || '',
+        area: v.area || '',
         logo: v.logo || '',
-        planRaw: v.subscription_plan || 'monthly_growth',
+        planRaw: v.subscription_plan || '',
         planTier: planInfo.tierName,
         planDuration: planInfo.durationLabel,
         planLabel: planInfo.planLabel,
@@ -1943,11 +2096,15 @@ export class VendorsService {
       };
     });
 
-    const revenueByTier: Record<string, { revenue: number; count: number }> = {
-      Starter: { revenue: 0, count: 0 },
-      Growth: { revenue: 0, count: 0 },
-      Premium: { revenue: 0, count: 0 },
-    };
+    const revenueByTier: Record<string, { revenue: number; count: number }> = {};
+    for (const p of dbPlanRows) {
+      if (p?.name) revenueByTier[p.name] = { revenue: 0, count: 0 };
+    }
+    if (Object.keys(revenueByTier).length === 0) {
+      revenueByTier.Starter = { revenue: 0, count: 0 };
+      revenueByTier.Growth = { revenue: 0, count: 0 };
+      revenueByTier.Premium = { revenue: 0, count: 0 };
+    }
 
     const revenueByDuration: Record<string, { revenue: number; count: number }> = {
       Monthly: { revenue: 0, count: 0 },
@@ -1996,16 +2153,17 @@ export class VendorsService {
         }
       }
 
-      const planInfo = this.parsePlanDetails(s.plan_duration, amount);
+      const planInfo = this.parsePlanDetails(s.plan_duration, amount, dbPlanRows);
       const subcat = s.subcategory && s.subcategory.trim() ? s.subcategory.trim() : '';
-      const cat = s.category || 'Venues';
+      const cat = s.category || '';
       const categoryWithSubcategory = subcat ? `${cat} • ${subcat}` : cat;
 
       // Aggregate breakdown
-      if (revenueByTier[planInfo.tierName]) {
-        revenueByTier[planInfo.tierName].revenue += amount;
-        revenueByTier[planInfo.tierName].count += 1;
+      if (!revenueByTier[planInfo.tierName]) {
+        revenueByTier[planInfo.tierName] = { revenue: 0, count: 0 };
       }
+      revenueByTier[planInfo.tierName].revenue += amount;
+      revenueByTier[planInfo.tierName].count += 1;
       if (revenueByDuration[planInfo.durationLabel]) {
         revenueByDuration[planInfo.durationLabel].revenue += amount;
         revenueByDuration[planInfo.durationLabel].count += 1;
@@ -2040,7 +2198,7 @@ export class VendorsService {
         subscriptionId: s.subscription_id,
         vendorId: s.vendor_id,
         serviceName: s.vendor_name || 'Unnamed Service',
-        ownerName: s.business_owner || 'Chandra Singh',
+        ownerName: s.business_owner || s.vendor_name || 'Vendor Partner',
         category: cat,
         subcategory: subcat,
         categoryWithSubcategory,
