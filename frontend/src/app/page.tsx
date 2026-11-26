@@ -20,7 +20,6 @@ import { api } from '@/lib/api';
 import { Category, Vendor, SiteSectionItem } from '@/lib/types';
 import { useAuth } from '@/lib/auth';
 import { useLanguage } from '@/lib/language';
-import PlanEventModal from '@/components/PlanEventModal';
 import FindExactlyTabs from '@/components/FindExactlyTabs';
 import {
   DeliveryLocation,
@@ -39,7 +38,6 @@ export default function HomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [siteSections, setSiteSections] = useState<Record<string, SiteSectionItem>>({});
-  const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const vendorSliderRef = React.useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -763,12 +761,6 @@ export default function HomePage() {
         )}
       </section>
       )}
-
-
-
-
-      {/* Plan Event Modal */}
-      {isPlanModalOpen && <PlanEventModal onClose={() => setIsPlanModalOpen(false)} />}
     </div>
   );
 }

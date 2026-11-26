@@ -52,7 +52,7 @@ export interface SearchItem {
   title: string;
   subtitle: string;
   url: string;
-  action?: 'switch_profile' | 'plan_event';
+  action?: 'switch_profile';
   keywords: string[];
   icon: string;
   badge?: string;
@@ -200,17 +200,6 @@ const STATIC_CATALOG: SearchItem[] = [
     keywords: ['explore', 'vendors', 'services', 'search vendors', 'browse vendors', 'top rated', 'filter'],
     icon: 'Compass',
     badge: 'Explore',
-  },
-  {
-    id: 'opt-plan-event',
-    type: 'page',
-    title: 'Plan Event / Budget Planner',
-    subtitle: 'Interactive event budget calculator with guest size & theme selection',
-    url: '#plan-event',
-    action: 'plan_event',
-    keywords: ['plan event', 'budget planner', 'calculator', 'guest count', 'wedding budget', 'event planning tool'],
-    icon: 'Sparkles',
-    badge: 'Planner Tool',
   },
   {
     id: 'opt-become-vendor',
@@ -668,11 +657,6 @@ export default function GlobalOmniSearch({
 
     if (item.action === 'switch_profile') {
       window.dispatchEvent(new CustomEvent('planzoo_open_who_is_shopping'));
-      return;
-    }
-
-    if (item.action === 'plan_event') {
-      window.dispatchEvent(new CustomEvent('planzoo_open_plan_modal'));
       return;
     }
 
