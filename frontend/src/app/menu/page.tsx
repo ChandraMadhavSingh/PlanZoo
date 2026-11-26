@@ -1,16 +1,75 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, LogOut } from 'lucide-react';
+import {
+  ArrowLeft,
+  Bell,
+  Calendar,
+  CalendarCheck,
+  ChevronRight,
+  Compass,
+  CreditCard,
+  HelpCircle,
+  Home,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  MessageSquare,
+  Settings,
+  Sparkles,
+  Star,
+  Store,
+  User,
+  Users,
+} from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useLanguage } from '@/lib/language';
+import { api } from '@/lib/api';
+import GlobalOmniSearch from '@/components/GlobalOmniSearch';
+import WhoIsShoppingModal from '@/components/WhoIsShoppingModal';
 
 export default function MenuPage() {
   const router = useRouter();
-  const { isLoggedIn, logout } = useAuth();
+  const { user, isLoggedIn, logout } = useAuth();
   const { t } = useLanguage();
+  const [mounted, setMounted] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [whoIsShoppingOpen, setWhoIsShoppingOpen] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const activeUser = mounted ? user : null;
+  const isCustomerLoggedIn = mounted && isLoggedIn && !!user;
+  const accountHolderName = activeUser?.name?.trim() || activeUser?.email?.split('@')[0] || 'Customer';
+
+  useEffect(() => {
+    if (!mounted) return;
+    const loadUnreadCount = async () => {
+      try {
+        const identifiers: string[] = [];
+        if (activeUser?.id) identifiers.push(activeUser.id);
+        if (activeUser?.email) identifiers.push(activeUser.email);
+        const res = await api.getCustomerNotifications(identifiers);
+        const list = Array.isArray(res?.data) ? res.data : [];
+        const unread = list.filter((n) => !n.read && !n.isRead && !n.is_read).length;
+        setUnreadCount(typeof res?.unreadCount === 'number' ? res.unreadCount : unread);
+      } catch {
+        setUnreadCount(0);
+      }
+    };
+
+    loadUnreadCount();
+    window.addEventListener('planzoo_notification_updated', loadUnreadCount);
+    window.addEventListener('planzoo_auth_changed', loadUnreadCount);
+    return () => {
+      window.removeEventListener('planzoo_notification_updated', loadUnreadCount);
+      window.removeEventListener('planzoo_auth_changed', loadUnreadCount);
+    };
+  }, [mounted, activeUser?.id, activeUser?.email]);
 
   const handleBack = () => {
     if (typeof window !== 'undefined' && window.history.length > 1) {
@@ -20,46 +79,40 @@ export default function MenuPage() {
     }
   };
 
-  const menuItems = [
+  const quickLinks = [
+    { href: '/', label: t('Home', 'Home'), desc: 'Featured vendors & celebration showcase', icon: Home, accent: '#722F37' },
+    { href: '/categories', label: t('Categories Directory', 'Categories Directory'), desc: 'Browse all event service categories', icon: Sparkles, accent: '#722F37' },
+    { href: '/explore', label: t('Explore Services', 'Explore Services'), desc: 'Filter vendors by budget, city & rating', icon: Compass, accent: '#722F37' },
     {
-      href: '/profile',
-      label: t('My Profile', 'My Profile'),
-      icon: (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#212121" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="10" />
-          <circle cx="12" cy="10" r="3" />
-          <path d="M7 18.5C7.8 16.5 9.7 15.2 12 15.2C14.3 15.2 16.2 16.5 17 18.5" />
-        </svg>
-      ),
-    },
-    {
-      href: '/vendor/login',
-      label: t('Become a Vendor', 'Become a Vendor'),
-      icon: (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#212121" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M3 9L4.5 4H19.5L21 9" />
-          <path d="M3 9C3 10.1 3.9 11 5 11C6.1 11 7 10.1 7 9C7 10.1 7.9 11 9 11C10.1 11 11 10.1 11 9C11 10.1 11.9 11 13 11C14.1 11 15 10.1 15 9C15 10.1 15.9 11 17 11C18.1 11 19 10.1 19 9C19 10.1 19.9 11 21 11" />
-          <path d="M4 11V20H20V11" />
-          <path d="M8 20V15H16V20" />
-        </svg>
-      ),
-    },
-    {
-      href: '/settings',
-      label: t('Settings', 'Settings'),
-      icon: (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#212121" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-        </svg>
-      ),
+      href: '/notifications',
+      label: t('Notifications', 'Notifications'),
+      desc: 'Platform announcements, quotes & booking alerts',
+      icon: Bell,
+      accent: '#722F37',
+      badge: unreadCount > 0 ? (unreadCount > 9 ? '9+' : String(unreadCount)) : undefined,
+      highlight: true,
     },
   ];
 
+  const accountLinks = [
+    { href: '/profile', label: t('My Profile', 'My Profile'), icon: User },
+    { href: '/dashboard', label: t('My Dashboard', 'My Dashboard'), icon: LayoutDashboard },
+    { href: '/bookings', label: t('My Bookings', 'My Bookings'), icon: CalendarCheck },
+    { href: '/events', label: t('My Events & Checklist', 'My Events & Checklist'), icon: Calendar },
+    { href: '/messages', label: t('My Chat', 'My Chat'), icon: MessageSquare },
+    { href: '/payments', label: t('Payments & Coupons', 'Payments & Coupons'), icon: CreditCard },
+    { href: '/reviews', label: t('My Reviews', 'My Reviews'), icon: Star },
+  ];
+
+  const supportLinks = [
+    { href: '/settings', label: t('Settings', 'Settings'), icon: Settings },
+    { href: '/help', label: t('Help & Support', 'Help & Support'), icon: HelpCircle },
+  ];
+
   return (
-    <div style={{ paddingTop: '16px', paddingBottom: '80px', backgroundColor: '#FAF6F0', minHeight: 'calc(100dvh - 110px)' }}>
-      <div className="container" style={{ maxWidth: '420px', margin: '0 auto', padding: '0 16px' }}>
-        {/* Header Bar with Back Button */}
+    <div style={{ paddingTop: '20px', paddingBottom: '100px', backgroundColor: '#FAF6F0', minHeight: 'calc(100dvh - 110px)' }}>
+      <div className="container" style={{ maxWidth: '680px' }}>
+        {/* Header Bar */}
         <div
           style={{
             display: 'flex',
@@ -90,89 +143,402 @@ export default function MenuPage() {
             <span>{t('Back', 'Back')}</span>
           </button>
 
-          <h1 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+          <h1 style={{ fontSize: '20px', fontWeight: 800, color: '#252C35', margin: 0 }}>
             {t('Menu', 'Menu')}
           </h1>
 
           <div style={{ width: '74px' }} />
         </div>
 
-        {/* Clean Menu Section Matching Exact Image Format */}
+        {/* Omni Search */}
+        <div style={{ marginBottom: '18px' }}>
+          <GlobalOmniSearch isMobile />
+        </div>
+
+        {/* Account Banner Card */}
         <div
           style={{
             backgroundColor: '#FFFFFF',
-            borderRadius: '12px',
+            borderRadius: '16px',
             border: '1px solid #E8E0D5',
-            boxShadow: '0 4px 16px rgba(37, 44, 53, 0.05)',
-            padding: '10px 8px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '2px',
+            padding: '16px',
+            marginBottom: '18px',
+            boxShadow: '0 2px 10px rgba(37, 44, 53, 0.04)',
           }}
         >
-          {menuItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '16px',
-                padding: '13px 16px',
-                fontSize: '15.5px',
-                fontWeight: 500,
-                color: '#212121',
-                textDecoration: 'none',
-                borderRadius: '8px',
-                transition: 'background-color 0.15s ease',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F8FAFC')}
-              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-            >
-              {item.icon}
-              <span style={{ fontSize: '15.5px', fontWeight: 500, color: '#212121', letterSpacing: '-0.1px' }}>
-                {item.label}
-              </span>
-            </Link>
-          ))}
+          {isCustomerLoggedIn && activeUser ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '50%',
+                    backgroundColor: '#722F37',
+                    color: '#FFFFFF',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '18px',
+                    fontWeight: 800,
+                    flexShrink: 0,
+                  }}
+                >
+                  {(accountHolderName || 'C').charAt(0).toUpperCase()}
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div
+                    className="notranslate"
+                    data-no-translate="true"
+                    style={{
+                      fontSize: '16px',
+                      fontWeight: 800,
+                      color: '#252C35',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {accountHolderName}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '12.5px',
+                      color: '#6E7B8D',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {activeUser.email}
+                  </div>
+                </div>
+              </div>
 
-          {/* Clean Logout option if logged in */}
-          {isLoggedIn && (
-            <div style={{ borderTop: '1px solid #F1F5F9', marginTop: '6px', paddingTop: '6px' }}>
               <button
                 type="button"
-                onClick={() => {
-                  logout();
-                  router.push('/');
-                }}
+                onClick={() => setWhoIsShoppingOpen(true)}
                 style={{
                   width: '100%',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '16px',
-                  padding: '13px 16px',
-                  fontSize: '15.5px',
-                  fontWeight: 500,
-                  color: '#DC2626',
-                  backgroundColor: 'transparent',
-                  border: 'none',
-                  borderRadius: '8px',
+                  justifyContent: 'space-between',
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  backgroundColor: '#F8F4EE',
+                  border: '1px solid #E8E0D5',
+                  color: '#722F37',
+                  fontSize: '13px',
+                  fontWeight: 700,
                   cursor: 'pointer',
-                  textAlign: 'left',
-                  transition: 'background-color 0.15s ease',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FEF2F2')}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
               >
-                <LogOut size={20} color="#DC2626" />
-                <span style={{ fontSize: '15.5px', fontWeight: 500, color: '#DC2626' }}>
-                  {t('Sign Out', 'Sign Out')}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                  <Users size={15} />
+                  {t('Manage Profiles', 'Manage Profiles')}
                 </span>
+                <ChevronRight size={16} />
               </button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'stretch' }}>
+              <Link
+                href="/login"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  padding: '11px 16px',
+                  borderRadius: '10px',
+                  backgroundColor: '#722F37',
+                  color: '#FFFFFF',
+                  fontSize: '14px',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                }}
+              >
+                <LogIn size={16} />
+                <span>{t('Log In / Sign Up', 'Log In / Sign Up')}</span>
+              </Link>
+              <div style={{ textAlign: 'center', fontSize: '12.5px', color: '#6E7B8D' }}>
+                {t('New customer?', 'New customer?')}{' '}
+                <Link href="/signup" style={{ color: '#722F37', fontWeight: 700, textDecoration: 'underline' }}>
+                  {t('Start here.', 'Start here.')}
+                </Link>
+              </div>
             </div>
           )}
         </div>
+
+        {/* Main Navigation & Notifications */}
+        <div style={{ marginBottom: '18px' }}>
+          <div style={{ fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#6E7B8D', marginBottom: '8px', paddingLeft: '4px' }}>
+            Explore & Alerts
+          </div>
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: '16px',
+              border: '1px solid #E8E0D5',
+              overflow: 'hidden',
+              boxShadow: '0 2px 10px rgba(37, 44, 53, 0.04)',
+            }}
+          >
+            {quickLinks.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '14px 16px',
+                    textDecoration: 'none',
+                    backgroundColor: item.highlight ? '#FDFBF7' : '#FFFFFF',
+                    borderBottom: idx < quickLinks.length - 1 ? '1px solid #F1ECE3' : 'none',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                    <div
+                      style={{
+                        width: '38px',
+                        height: '38px',
+                        borderRadius: '10px',
+                        backgroundColor: item.highlight ? '#722F37' : '#F8F4EE',
+                        color: item.highlight ? '#FFFFFF' : item.accent,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Icon size={18} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#252C35' }}>
+                        {item.label}
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#6E7B8D', lineHeight: 1.35 }}>
+                        {item.desc}
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                    {item.badge && (
+                      <span
+                        style={{
+                          backgroundColor: '#722F37',
+                          color: '#FFFFFF',
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                        }}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                    <ChevronRight size={17} color="#8A97A6" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Account Pages */}
+        <div style={{ marginBottom: '18px' }}>
+          <div style={{ fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#6E7B8D', marginBottom: '8px', paddingLeft: '4px' }}>
+            Your PlanZoo Space
+          </div>
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: '16px',
+              border: '1px solid #E8E0D5',
+              overflow: 'hidden',
+              boxShadow: '0 2px 10px rgba(37, 44, 53, 0.04)',
+            }}
+          >
+            {accountLinks.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '13px 16px',
+                    textDecoration: 'none',
+                    borderBottom: idx < accountLinks.length - 1 ? '1px solid #F1ECE3' : 'none',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div
+                      style={{
+                        width: '34px',
+                        height: '34px',
+                        borderRadius: '9px',
+                        backgroundColor: '#F8F4EE',
+                        color: '#722F37',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Icon size={17} />
+                    </div>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#252C35' }}>
+                      {item.label}
+                    </span>
+                  </div>
+                  <ChevronRight size={16} color="#8A97A6" />
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Partner & Preferences */}
+        <div style={{ marginBottom: '18px' }}>
+          <div style={{ fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#6E7B8D', marginBottom: '8px', paddingLeft: '4px' }}>
+            Vendor & Settings
+          </div>
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: '16px',
+              border: '1px solid #E8E0D5',
+              overflow: 'hidden',
+              boxShadow: '0 2px 10px rgba(37, 44, 53, 0.04)',
+            }}
+          >
+            <Link
+              href="/vendor/login"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+                padding: '14px 16px',
+                textDecoration: 'none',
+                backgroundColor: '#F8F4EE',
+                borderBottom: '1px solid #E8E0D5',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '34px',
+                    height: '34px',
+                    borderRadius: '9px',
+                    backgroundColor: '#722F37',
+                    color: '#FFFFFF',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Store size={17} />
+                </div>
+                <div>
+                  <div style={{ fontSize: '14px', fontWeight: 700, color: '#722F37' }}>
+                    {t('Become a Vendor', 'Become a Vendor')}
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#6E7B8D' }}>
+                    Manage listings, leads & quotes on Vendor Portal
+                  </div>
+                </div>
+              </div>
+              <ChevronRight size={16} color="#722F37" />
+            </Link>
+
+            {supportLinks.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '13px 16px',
+                    textDecoration: 'none',
+                    borderBottom: idx < supportLinks.length - 1 ? '1px solid #F1ECE3' : 'none',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div
+                      style={{
+                        width: '34px',
+                        height: '34px',
+                        borderRadius: '9px',
+                        backgroundColor: '#F8F4EE',
+                        color: '#252C35',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Icon size={17} />
+                    </div>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#252C35' }}>
+                      {item.label}
+                    </span>
+                  </div>
+                  <ChevronRight size={16} color="#8A97A6" />
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Sign Out */}
+        {isCustomerLoggedIn && (
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              router.push('/');
+            }}
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              padding: '13px 16px',
+              borderRadius: '14px',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #FECDD3',
+              color: '#DC2626',
+              fontSize: '14px',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            <LogOut size={16} />
+            <span>{t('Logout', 'Sign Out')}</span>
+          </button>
+        )}
       </div>
+
+      <WhoIsShoppingModal
+        isOpen={whoIsShoppingOpen}
+        onClose={() => setWhoIsShoppingOpen(false)}
+      />
     </div>
   );
 }

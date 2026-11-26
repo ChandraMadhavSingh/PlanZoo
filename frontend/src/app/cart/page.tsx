@@ -254,6 +254,19 @@ export default function CartPage() {
           >
             Explore Event Services
           </Link>
+
+          <Link
+            href="/bookings"
+            style={{
+              marginTop: '16px',
+              fontSize: '13.5px',
+              fontWeight: 600,
+              color: '#722F37',
+              textDecoration: 'none',
+            }}
+          >
+            View My Confirmed Bookings
+          </Link>
         </div>
       </div>
     );
@@ -462,7 +475,7 @@ export default function CartPage() {
               </div>
 
               <Link
-                href="/explore"
+                href="/bookings"
                 style={{
                   display: 'block',
                   textAlign: 'center',

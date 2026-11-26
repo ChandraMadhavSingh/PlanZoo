@@ -52,7 +52,7 @@ export interface SearchItem {
   title: string;
   subtitle: string;
   url: string;
-  action?: 'switch_profile';
+  action?: 'switch_profile' | 'plan_event';
   keywords: string[];
   icon: string;
   badge?: string;
@@ -152,6 +152,16 @@ const STATIC_CATALOG: SearchItem[] = [
   // 2. EXTRA PORTAL OPTIONS & PAGES
   // ==========================================
   {
+    id: 'opt-bookings',
+    type: 'page',
+    title: 'My Bookings & Orders',
+    subtitle: 'View confirmed vendor bookings, milestones, and receipts',
+    url: '/bookings',
+    keywords: ['bookings', 'orders', 'my bookings', 'reservations', 'booked vendors', 'receipt', 'invoice', 'status'],
+    icon: 'Calendar',
+    badge: 'Orders',
+  },
+  {
     id: 'opt-messages',
     type: 'page',
     title: 'Messages & Vendor Chat',
@@ -164,7 +174,7 @@ const STATIC_CATALOG: SearchItem[] = [
   {
     id: 'opt-cart',
     type: 'page',
-    title: 'Cart & Inquiries',
+    title: 'Cart & Booking Inquiries',
     subtitle: 'Review shortlisted vendor packages and send combined inquiries',
     url: '/cart',
     keywords: ['cart', 'quotes', 'inquiries', 'bag', 'checkout', 'shortlist', 'saved items'],
@@ -202,10 +212,21 @@ const STATIC_CATALOG: SearchItem[] = [
     badge: 'Explore',
   },
   {
+    id: 'opt-plan-event',
+    type: 'page',
+    title: 'Plan Event / Budget Planner',
+    subtitle: 'Interactive event budget calculator with guest size & theme selection',
+    url: '#plan-event',
+    action: 'plan_event',
+    keywords: ['plan event', 'budget planner', 'calculator', 'guest count', 'wedding budget', 'event planning tool'],
+    icon: 'Sparkles',
+    badge: 'Planner Tool',
+  },
+  {
     id: 'opt-become-vendor',
     type: 'page',
     title: 'Become a Vendor / Partner Login',
-    subtitle: 'List your wedding business and receive high-value client inquiries',
+    subtitle: 'List your wedding business and receive high-value client bookings',
     url: '/vendor/login',
     keywords: ['become a vendor', 'vendor login', 'partner portal', 'join as vendor', 'business login', 'register vendor'],
     icon: 'Briefcase',
@@ -657,6 +678,11 @@ export default function GlobalOmniSearch({
 
     if (item.action === 'switch_profile') {
       window.dispatchEvent(new CustomEvent('planzoo_open_who_is_shopping'));
+      return;
+    }
+
+    if (item.action === 'plan_event') {
+      window.dispatchEvent(new CustomEvent('planzoo_open_plan_modal'));
       return;
     }
 

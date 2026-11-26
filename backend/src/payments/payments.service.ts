@@ -120,7 +120,7 @@ export class PaymentsService {
     if (amount < coupon.minBooking) {
       return {
         valid: false,
-        message: `Minimum order of ₹${coupon.minBooking.toLocaleString()} required for this coupon`,
+        message: `Minimum booking of ₹${coupon.minBooking.toLocaleString()} required for this coupon`,
       };
     }
 

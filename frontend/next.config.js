@@ -13,20 +13,6 @@ const nextConfig = {
       },
     ],
   },
-  async redirects() {
-    return [
-      {
-        source: '/events',
-        destination: '/explore',
-        permanent: true,
-      },
-      {
-        source: '/dashboard',
-        destination: '/explore',
-        permanent: true,
-      },
-    ];
-  },
 };
 
 module.exports = nextConfig;

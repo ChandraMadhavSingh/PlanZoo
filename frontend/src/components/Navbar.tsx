@@ -25,6 +25,7 @@ import CategoryNavStrip from './CategoryNavStrip';
 import WhoIsShoppingModal from './WhoIsShoppingModal';
 import LanguageSelector from './LanguageSelector';
 import GlobalOmniSearch from './GlobalOmniSearch';
+import PlanEventModal from './PlanEventModal';
 import PlanZooLogo from './PlanZooLogo';
 import { DeliveryLocation, DEFAULT_DELIVERY_LOCATION, getStoredLocation, saveStoredLocation, resolvePincodeQuick, lookupLocation, formatLocationDisplay } from '@/lib/location';
 
@@ -44,6 +45,7 @@ export default function Navbar() {
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [deliveryLoc, setDeliveryLoc] = useState<DeliveryLocation>(DEFAULT_DELIVERY_LOCATION);
   const [whoIsShoppingOpen, setWhoIsShoppingOpen] = useState(false);
+  const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [, setAuthTick] = useState(0);
 
@@ -60,11 +62,14 @@ export default function Navbar() {
   // Listen for custom modal open events from GlobalOmniSearch
   useEffect(() => {
     const handleOpenWhoIsShopping = () => setWhoIsShoppingOpen(true);
+    const handleOpenPlanModal = () => setIsPlanModalOpen(true);
 
     window.addEventListener('planzoo_open_who_is_shopping', handleOpenWhoIsShopping);
+    window.addEventListener('planzoo_open_plan_modal', handleOpenPlanModal);
 
     return () => {
       window.removeEventListener('planzoo_open_who_is_shopping', handleOpenWhoIsShopping);
+      window.removeEventListener('planzoo_open_plan_modal', handleOpenPlanModal);
     };
   }, []);
 
@@ -889,17 +894,21 @@ export default function Navbar() {
                   type="button"
                   className="customer-notif-btn"
                   onClick={() => {
-                    setUserMenuOpen(false);
-                    setNotifsOpen(false);
-                    if (pathname === '/notifications') {
-                      if (typeof window !== 'undefined' && window.history.length > 1) {
-                        router.back();
+                    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
+                      setUserMenuOpen(false);
+                      setNotifsOpen(false);
+                      if (pathname === '/notifications') {
+                        if (window.history.length > 1) {
+                          router.back();
+                        } else {
+                          router.push('/');
+                        }
                       } else {
-                        router.push('/');
+                        router.push('/notifications');
                       }
-                    } else {
-                      router.push('/notifications');
+                      return;
                     }
+                    setNotifsOpen((prev) => !prev);
                   }}
                   aria-label="Customer notifications"
                   title="Notifications from PlanZoo & Admin"
@@ -1316,6 +1325,9 @@ export default function Navbar() {
         isOpen={whoIsShoppingOpen}
         onClose={() => setWhoIsShoppingOpen(false)}
       />
+
+      {/* Plan Event Modal */}
+      {isPlanModalOpen && <PlanEventModal onClose={() => setIsPlanModalOpen(false)} />}
     </>
   );
 }
