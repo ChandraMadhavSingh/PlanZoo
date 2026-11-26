@@ -693,22 +693,6 @@ export default function Navbar() {
                           </Link>
 
                           <Link
-                            href="/dashboard"
-                            onClick={() => setUserMenuOpen(false)}
-                            style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '9px 12px', fontSize: '14px', fontWeight: 500, color: '#212121', textDecoration: 'none', borderRadius: '6px', transition: 'background-color 0.15s ease' }}
-                            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F8FAFC')}
-                            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                          >
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#212121" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                              <rect x="3" y="3" width="7" height="9" rx="1" />
-                              <rect x="14" y="3" width="7" height="5" rx="1" />
-                              <rect x="14" y="12" width="7" height="9" rx="1" />
-                              <rect x="3" y="16" width="7" height="5" rx="1" />
-                            </svg>
-                            <span>{t('My Dashboard', 'My Dashboard')}</span>
-                          </Link>
-
-                          <Link
                             href="/vendor/login"
                             onClick={() => setUserMenuOpen(false)}
                             style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '9px 12px', fontSize: '14px', fontWeight: 500, color: '#212121', textDecoration: 'none', borderRadius: '6px', transition: 'background-color 0.15s ease' }}
@@ -836,26 +820,6 @@ export default function Navbar() {
                             </svg>
                             <span>{t('My Profile', 'My Profile')}</span>
                           </Link>
-
-                          <Link
-                            href="/dashboard"
-                            onClick={() => setUserMenuOpen(false)}
-                            style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '9px 12px', fontSize: '14px', fontWeight: 500, color: '#212121', textDecoration: 'none', borderRadius: '6px', transition: 'background-color 0.15s ease' }}
-                            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F8FAFC')}
-                            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                          >
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#212121" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                              <rect x="3" y="3" width="7" height="9" rx="1" />
-                              <rect x="14" y="3" width="7" height="5" rx="1" />
-                              <rect x="14" y="12" width="7" height="9" rx="1" />
-                              <rect x="3" y="16" width="7" height="5" rx="1" />
-                            </svg>
-                            <span>{t('My Dashboard', 'My Dashboard')}</span>
-                          </Link>
-
-
-
-
 
                           <Link
                             href="/vendor/login"
