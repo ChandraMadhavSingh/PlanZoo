@@ -352,6 +352,7 @@ function SubscriptionPageContent() {
 
   return (
     <div
+      className="vendor-sub-root"
       style={{
         minHeight: '100vh',
         backgroundColor: '#FAF6F0',
@@ -363,6 +364,7 @@ function SubscriptionPageContent() {
     >
       {/* Top Header Bar */}
       <header
+        className="vendor-sub-header"
         style={{
           backgroundColor: '#FFFFFF',
           borderBottom: '1.5px solid #E8E0D5',
@@ -379,6 +381,7 @@ function SubscriptionPageContent() {
         <button
           type="button"
           onClick={() => router.push('/vendor-dashboard')}
+          className="vendor-sub-header-back"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -410,6 +413,7 @@ function SubscriptionPageContent() {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span
+            className="vendor-sub-header-logo"
             style={{
               fontFamily: 'serif',
               fontSize: '22px',
@@ -439,6 +443,7 @@ function SubscriptionPageContent() {
 
       {/* Main Content Area */}
       <main
+        className="vendor-sub-main"
         style={{
           flex: 1,
           maxWidth: '1240px',
@@ -570,6 +575,7 @@ function SubscriptionPageContent() {
             {/* Header info */}
             <div style={{ marginBottom: '32px' }}>
               <h1
+                className="vendor-sub-heading"
                 style={{
                   fontSize: '32px',
                   fontWeight: 900,
@@ -578,10 +584,11 @@ function SubscriptionPageContent() {
                   letterSpacing: '-0.5px',
                 }}
               >
-                Choose Your Subscription Plan
+                Explore Plans from PlanZoo
               </h1>
               {currentVendor && (
                 <p
+                  className="vendor-sub-service-name"
                   style={{
                     fontSize: '15px',
                     color: '#5A6573',
@@ -597,6 +604,7 @@ function SubscriptionPageContent() {
             {/* Active Subscription Status Banner when vendor already has an active plan */}
             {isCurrentPlanActive && (
               <div
+                className="vendor-sub-active-banner"
                 style={{
                   maxWidth: '960px',
                   margin: '0 auto 28px',
@@ -661,6 +669,7 @@ function SubscriptionPageContent() {
 
             {/* Top 3 Rectangular Tabs in a 3 Grid (Breadth > Length) */}
             <div
+              className="vendor-sub-duration-tabs"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
@@ -673,16 +682,16 @@ function SubscriptionPageContent() {
               {(() => {
                 const popularPlan = tierPlans.find((p) => p.isPopular) || tierPlans[1] || tierPlans[0];
                 const dynamicDurationTabs: { key: DurationTab; label: string; discountBadge?: string; priceHint?: string }[] = [
-                  { key: 'monthly', label: 'Monthly Plan', priceHint: 'Standard Billing' },
+                  { key: 'monthly', label: 'Monthly', priceHint: 'Standard Billing' },
                   {
                     key: '6months',
-                    label: '6 Month Plan',
+                    label: '6 Months',
                     discountBadge: `Save ${popularPlan?.sixMonthDiscountPercent || 10}%`,
                     priceHint: `${popularPlan?.name || 'Growth'} ₹${popularPlan?.sixMonthPrice?.toLocaleString('en-IN') || '5,399'}`,
                   },
                   {
                     key: 'yearly',
-                    label: 'Yearly Plan',
+                    label: 'Annual',
                     discountBadge: `Save ${popularPlan?.yearlyDiscountPercent || 20}%`,
                     priceHint: `${popularPlan?.name || 'Growth'} ₹${popularPlan?.yearlyPrice?.toLocaleString('en-IN') || '9,599'}`,
                   },
@@ -695,6 +704,7 @@ function SubscriptionPageContent() {
                       key={tab.key}
                       type="button"
                       onClick={() => setActiveDuration(tab.key)}
+                      className={`vendor-sub-duration-btn ${isActive ? 'active' : 'inactive'}`}
                       style={{
                         width: '100%',
                         minHeight: '88px',
@@ -725,8 +735,21 @@ function SubscriptionPageContent() {
                         }
                       }}
                     >
+                      <span
+                        className="duration-label"
+                        style={{
+                          fontSize: '18px',
+                          fontWeight: 800,
+                          color: isActive ? '#FFFFFF' : '#252C35',
+                          letterSpacing: '-0.3px',
+                        }}
+                      >
+                        {tab.label}
+                      </span>
+
                       {tab.discountBadge && (
                         <span
+                          className="duration-discount"
                           style={{
                             position: 'absolute',
                             top: '-10px',
@@ -744,19 +767,9 @@ function SubscriptionPageContent() {
                         </span>
                       )}
 
-                      <span
-                        style={{
-                          fontSize: '18px',
-                          fontWeight: 800,
-                          color: isActive ? '#FFFFFF' : '#252C35',
-                          letterSpacing: '-0.3px',
-                        }}
-                      >
-                        {tab.label}
-                      </span>
-
                       {tab.priceHint && (
                         <span
+                          className="desktop-only"
                           style={{
                             fontSize: '12.5px',
                             fontWeight: 800,
@@ -774,6 +787,7 @@ function SubscriptionPageContent() {
 
             {/* Sub-header instruction */}
             <p
+              className="vendor-sub-hint-text desktop-only"
               style={{
                 fontSize: '14px',
                 color: '#722F37',
@@ -786,6 +800,7 @@ function SubscriptionPageContent() {
 
             {/* 3 Rectangular Format in 3 Grid (Starter, Growth, Premium) */}
             <div
+              className="vendor-sub-plans-grid"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
@@ -829,6 +844,7 @@ function SubscriptionPageContent() {
                   <div
                     key={plan.id}
                     onClick={() => handleCardClick(plan)}
+                    className={`vendor-sub-plan-card ${isThisActivePlan ? 'active-plan' : isPopular ? 'popular' : ''}`}
                     style={{
                       backgroundColor: '#FFFFFF',
                       border: isThisActivePlan
@@ -882,10 +898,11 @@ function SubscriptionPageContent() {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        marginBottom: '10px',
+                        marginBottom: '6px',
                       }}
                     >
                       <h3
+                        className="vendor-sub-plan-title"
                         style={{
                           fontSize: '22px',
                           fontWeight: 800,
@@ -935,6 +952,7 @@ function SubscriptionPageContent() {
                         </div>
                       ) : isPopular ? (
                         <div
+                          className="vendor-sub-popular-badge"
                           style={{
                             background: 'linear-gradient(135deg, #722F37 0%, #8D3A44 100%)',
                             color: '#FFFFFF',
@@ -954,9 +972,23 @@ function SubscriptionPageContent() {
                       ) : null}
                     </div>
 
-                    {/* Price in Rich Emerald Green */}
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '8px' }}>
+                    {/* Subtitle */}
+                    <p
+                      className="vendor-sub-plan-subtitle"
+                      style={{
+                        fontSize: '13.5px',
+                        color: '#5A6573',
+                        margin: '0 0 16px',
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      {plan.subtitle}
+                    </p>
+
+                    {/* Price Row */}
+                    <div className="vendor-sub-price-row" style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '8px' }}>
                       <span
+                        className="vendor-sub-price-num"
                         style={{
                           fontSize: '32px',
                           fontWeight: 900,
@@ -966,12 +998,13 @@ function SubscriptionPageContent() {
                       >
                         {displayPrice}
                       </span>
-                      <span style={{ fontSize: '15px', color: '#5A6573', fontWeight: 600 }}>{billingCycle}</span>
+                      <span className="vendor-sub-price-cycle" style={{ fontSize: '15px', color: '#5A6573', fontWeight: 600 }}>{billingCycle}</span>
                     </div>
 
                     {/* Billed amount displayed prominently in BOLD */}
                     {subBillingNote && (
                       <div
+                        className="vendor-sub-billing-note"
                         style={{
                           fontSize: '13.5px',
                           color: '#059669',
@@ -992,20 +1025,52 @@ function SubscriptionPageContent() {
                       </div>
                     )}
 
-                    {/* Subtitle */}
-                    <p
+                    {/* Full-width Action Pill Button (Google One format) */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCardClick(plan);
+                      }}
+                      className={`vendor-sub-action-btn ${isThisActivePlan ? 'active-btn' : ''}`}
                       style={{
-                        fontSize: '13.5px',
-                        color: '#5A6573',
-                        margin: '0 0 20px',
-                        lineHeight: 1.4,
+                        width: '100%',
+                        padding: '12px 20px',
+                        borderRadius: '9999px',
+                        backgroundColor: isThisActivePlan ? '#059669' : '#722F37',
+                        color: '#FFFFFF',
+                        fontSize: '15px',
+                        fontWeight: 700,
+                        border: 'none',
+                        cursor: isCurrentPlanActive && !isThisActivePlan ? 'not-allowed' : 'pointer',
+                        textAlign: 'center',
+                        marginBottom: '16px',
+                        marginTop: '4px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        transition: 'all 0.2s ease',
                       }}
                     >
-                      {plan.subtitle}
-                    </p>
+                      {isThisActivePlan ? (
+                        <>
+                          <CheckCircle2 size={16} />
+                          <span>Active Plan</span>
+                        </>
+                      ) : isCurrentPlanActive ? (
+                        <>
+                          <Lock size={15} />
+                          <span>Locked</span>
+                        </>
+                      ) : (
+                        <span>Get started</span>
+                      )}
+                    </button>
 
                     {/* Divider */}
                     <div
+                      className="desktop-only"
                       style={{
                         height: '1px',
                         backgroundColor: '#E8E0D5',
@@ -1015,6 +1080,7 @@ function SubscriptionPageContent() {
 
                     {/* Features List */}
                     <ul
+                      className="vendor-sub-features-list"
                       style={{
                         listStyle: 'none',
                         padding: 0,
@@ -1028,6 +1094,7 @@ function SubscriptionPageContent() {
                       {plan.features.map((feature, idx) => (
                         <li
                           key={idx}
+                          className="vendor-sub-feature-item"
                           style={{
                             display: 'flex',
                             alignItems: 'flex-start',
@@ -1037,13 +1104,12 @@ function SubscriptionPageContent() {
                             lineHeight: 1.45,
                           }}
                         >
-                          <span
+                          <Check
+                            size={15}
+                            color="#722F37"
+                            strokeWidth={2.5}
                             style={{
-                              width: '6px',
-                              height: '6px',
-                              borderRadius: '50%',
-                              backgroundColor: '#722F37',
-                              marginTop: '6px',
+                              marginTop: '2px',
                               flexShrink: 0,
                             }}
                           />
@@ -1055,6 +1121,7 @@ function SubscriptionPageContent() {
                     {/* Bottom Status / Action Indicator */}
                     {isCurrentPlanActive && (
                       <div
+                        className="desktop-only"
                         style={{
                           marginTop: '22px',
                           padding: '11px 14px',
@@ -1111,6 +1178,7 @@ function SubscriptionPageContent() {
             onClick={() => setSelectedPlanForPayment(null)}
           >
             <div
+              className="vendor-sub-payment-modal"
               style={{
                 backgroundColor: '#FFFFFF',
                 borderRadius: '24px',
@@ -1507,6 +1575,7 @@ function SubscriptionPageContent() {
             onClick={() => setShowActivePlanAlertModal(false)}
           >
             <div
+              className="vendor-sub-payment-modal"
               style={{
                 backgroundColor: '#FFFFFF',
                 borderRadius: '24px',

@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Lock,
   AlertTriangle,
+  Check,
 } from 'lucide-react';
 import { Vendor } from '@/lib/types';
 import { api } from '@/lib/api';
@@ -275,6 +276,7 @@ export default function VendorSubscriptionModal({
 
   return (
     <div
+      className="vendor-sub-root"
       style={{
         position: 'fixed',
         top: 0,
@@ -294,6 +296,7 @@ export default function VendorSubscriptionModal({
     >
       {/* Top Header Bar */}
       <header
+        className="vendor-sub-header"
         style={{
           backgroundColor: '#FFFFFF',
           borderBottom: '1.5px solid #E8E0D5',
@@ -310,6 +313,7 @@ export default function VendorSubscriptionModal({
         <button
           type="button"
           onClick={onClose}
+          className="vendor-sub-header-back"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -341,6 +345,7 @@ export default function VendorSubscriptionModal({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span
+            className="vendor-sub-header-logo"
             style={{
               fontFamily: 'serif',
               fontSize: '22px',
@@ -370,6 +375,7 @@ export default function VendorSubscriptionModal({
         <button
           type="button"
           onClick={onClose}
+          className="vendor-sub-header-back"
           style={{
             backgroundColor: '#FAF6F0',
             border: '1px solid #E8E0D5',
@@ -390,6 +396,7 @@ export default function VendorSubscriptionModal({
 
       {/* Main Content Area */}
       <main
+        className="vendor-sub-main"
         style={{
           flex: 1,
           maxWidth: '1240px',
@@ -520,6 +527,7 @@ export default function VendorSubscriptionModal({
           <div style={{ width: '100%', textAlign: 'center' }}>
             <div style={{ marginBottom: '32px' }}>
               <h1
+                className="vendor-sub-heading"
                 style={{
                   fontSize: '32px',
                   fontWeight: 900,
@@ -528,9 +536,10 @@ export default function VendorSubscriptionModal({
                   letterSpacing: '-0.5px',
                 }}
               >
-                Choose Your Subscription Plan
+                Explore Plans from PlanZoo
               </h1>
               <p
+                className="vendor-sub-service-name"
                 style={{
                   fontSize: '15px',
                   color: '#5A6573',
@@ -545,6 +554,7 @@ export default function VendorSubscriptionModal({
             {/* Active Subscription Warning Banner */}
             {isCurrentPlanActive && (
               <div
+                className="vendor-sub-active-banner"
                 style={{
                   maxWidth: '960px',
                   margin: '0 auto 28px',
@@ -605,6 +615,7 @@ export default function VendorSubscriptionModal({
 
             {/* Top 3 Rectangular Tabs in a 3 Grid (Breadth > Length) */}
             <div
+              className="vendor-sub-duration-tabs"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
@@ -621,6 +632,7 @@ export default function VendorSubscriptionModal({
                     key={tab.key}
                     type="button"
                     onClick={() => setActiveDuration(tab.key)}
+                    className={`vendor-sub-duration-btn ${isActive ? 'active' : 'inactive'}`}
                     style={{
                       width: '100%',
                       minHeight: '88px',
@@ -653,6 +665,7 @@ export default function VendorSubscriptionModal({
                   >
                     {tab.discountBadge && (
                       <span
+                        className="duration-discount"
                         style={{
                           position: 'absolute',
                           top: '-10px',
@@ -671,6 +684,7 @@ export default function VendorSubscriptionModal({
                     )}
 
                     <span
+                      className="duration-label"
                       style={{
                         fontSize: '18px',
                         fontWeight: 800,
@@ -683,6 +697,7 @@ export default function VendorSubscriptionModal({
 
                     {tab.priceHint && (
                       <span
+                        className="desktop-only"
                         style={{
                           fontSize: '12.5px',
                           fontWeight: 800,
@@ -697,12 +712,16 @@ export default function VendorSubscriptionModal({
               })}
             </div>
 
-            <p style={{ fontSize: '14px', color: '#722F37', fontWeight: 700, margin: '0 0 24px' }}>
+            <p
+              className="vendor-sub-hint-text desktop-only"
+              style={{ fontSize: '14px', color: '#722F37', fontWeight: 700, margin: '0 0 24px' }}
+            >
               ✦ Click on any plan card to proceed to Payment Options & Go Live
             </p>
 
             {/* 3 Rectangular Format in 3 Grid (Starter, Growth, Premium) */}
             <div
+              className="vendor-sub-plans-grid"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
@@ -739,6 +758,7 @@ export default function VendorSubscriptionModal({
                   <div
                     key={plan.id}
                     onClick={() => handleCardClick(plan)}
+                    className={`vendor-sub-plan-card ${isPopular ? 'popular' : ''}`}
                     style={{
                       backgroundColor: '#FFFFFF',
                       border: isPopular ? '2.5px solid #722F37' : '1.5px solid #E8E0D5',
@@ -783,6 +803,7 @@ export default function VendorSubscriptionModal({
                       }}
                     >
                       <h3
+                        className="vendor-sub-plan-title"
                         style={{
                           fontSize: '22px',
                           fontWeight: 800,
@@ -796,6 +817,7 @@ export default function VendorSubscriptionModal({
 
                       {isPopular && (
                         <div
+                          className="vendor-sub-popular-badge"
                           style={{
                             background: 'linear-gradient(135deg, #722F37 0%, #8D3A44 100%)',
                             color: '#FFFFFF',
@@ -816,8 +838,9 @@ export default function VendorSubscriptionModal({
                     </div>
 
                     {/* Price in Rich Emerald Green */}
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '8px' }}>
+                    <div className="vendor-sub-price-row" style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '8px' }}>
                       <span
+                        className="vendor-sub-price-num"
                         style={{
                           fontSize: '32px',
                           fontWeight: 900,
@@ -827,12 +850,13 @@ export default function VendorSubscriptionModal({
                       >
                         {displayPrice}
                       </span>
-                      <span style={{ fontSize: '15px', color: '#5A6573', fontWeight: 600 }}>{billingCycle}</span>
+                      <span className="vendor-sub-price-cycle" style={{ fontSize: '15px', color: '#5A6573', fontWeight: 600 }}>{billingCycle}</span>
                     </div>
 
                     {/* Billed amount displayed prominently in BOLD */}
                     {subBillingNote && (
                       <div
+                        className="vendor-sub-billing-note"
                         style={{
                           fontSize: '13.5px',
                           color: '#059669',
@@ -855,6 +879,7 @@ export default function VendorSubscriptionModal({
 
                     {/* Subtitle */}
                     <p
+                      className="vendor-sub-plan-subtitle"
                       style={{
                         fontSize: '13.5px',
                         color: '#5A6573',
@@ -865,8 +890,40 @@ export default function VendorSubscriptionModal({
                       {plan.subtitle}
                     </p>
 
+                    {/* Full-width Action Pill Button (Google One format) */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCardClick(plan);
+                      }}
+                      className="vendor-sub-action-btn"
+                      style={{
+                        width: '100%',
+                        padding: '12px 20px',
+                        borderRadius: '9999px',
+                        backgroundColor: '#722F37',
+                        color: '#FFFFFF',
+                        fontSize: '15px',
+                        fontWeight: 700,
+                        border: 'none',
+                        cursor: 'pointer',
+                        textAlign: 'center',
+                        marginBottom: '16px',
+                        marginTop: '4px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        transition: 'all 0.2s ease',
+                      }}
+                    >
+                      <span>Get started</span>
+                    </button>
+
                     {/* Divider */}
                     <div
+                      className="desktop-only"
                       style={{
                         height: '1px',
                         backgroundColor: '#E8E0D5',
@@ -876,6 +933,7 @@ export default function VendorSubscriptionModal({
 
                     {/* Features List */}
                     <ul
+                      className="vendor-sub-features-list"
                       style={{
                         listStyle: 'none',
                         padding: 0,
@@ -889,6 +947,7 @@ export default function VendorSubscriptionModal({
                       {plan.features.map((feature, idx) => (
                         <li
                           key={idx}
+                          className="vendor-sub-feature-item"
                           style={{
                             display: 'flex',
                             alignItems: 'flex-start',
@@ -898,13 +957,12 @@ export default function VendorSubscriptionModal({
                             lineHeight: 1.45,
                           }}
                         >
-                          <span
+                          <Check
+                            size={15}
+                            color="#722F37"
+                            strokeWidth={2.5}
                             style={{
-                              width: '6px',
-                              height: '6px',
-                              borderRadius: '50%',
-                              backgroundColor: '#722F37',
-                              marginTop: '6px',
+                              marginTop: '2px',
                               flexShrink: 0,
                             }}
                           />
@@ -939,6 +997,7 @@ export default function VendorSubscriptionModal({
             onClick={() => setSelectedPlanForPayment(null)}
           >
             <div
+              className="vendor-sub-payment-modal"
               style={{
                 backgroundColor: '#FFFFFF',
                 borderRadius: '24px',
