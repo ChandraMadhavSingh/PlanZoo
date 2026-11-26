@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Sparkles,
   LogOut,
-  Menu,
   X,
   CalendarDays,
   Bell,
@@ -544,11 +543,12 @@ export default function Navbar() {
                     />
                   </button>
                 ) : (
-                  <Link
-                    href="/login"
-                    onClick={() => setUserMenuOpen(false)}
+                  <button
+                    type="button"
+                    onClick={toggleUserMenu}
                     className="notranslate customer-login-btn"
                     data-no-translate="true"
+                    aria-label="Account and login menu"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -558,7 +558,7 @@ export default function Navbar() {
                       borderRadius: '8px',
                       padding: '7px 14px',
                       cursor: 'pointer',
-                      textDecoration: 'none',
+                      border: 'none',
                       transition: 'all 0.2s ease',
                       boxShadow: '0 2px 8px rgba(114, 47, 55, 0.25)',
                       flexShrink: 0,
@@ -585,7 +585,7 @@ export default function Navbar() {
                         flexShrink: 0,
                       }}
                     />
-                  </Link>
+                  </button>
                 )}
 
                 {/* Login Popover Menu */}
@@ -748,7 +748,7 @@ export default function Navbar() {
                               cursor: 'pointer',
                             }}
                           >
-                            <LogOut size={14} /> {t('Logout', 'Sign Out')}
+                            <LogOut size={14} /> {t('Logout', 'Logout')}
                           </button>
                         </div>
                       </>
@@ -1251,52 +1251,6 @@ export default function Navbar() {
                   </div>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setUserMenuOpen(false);
-                  setNotifsOpen(false);
-                  if (pathname === '/menu') {
-                    if (typeof window !== 'undefined' && window.history.length > 1) {
-                      router.back();
-                    } else {
-                      router.push('/');
-                    }
-                  } else {
-                    router.push('/menu');
-                  }
-                }}
-                className="customer-mobile-menu-btn"
-                aria-label={pathname === '/menu' ? 'Close menu' : 'Open menu'}
-                title={pathname === '/menu' ? 'Close menu' : 'Menu'}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '38px',
-                  height: '38px',
-                  color: pathname === '/menu' ? '#722F37' : '#1E293B',
-                  backgroundColor: pathname === '/menu' ? '#FAF6F0' : '#FFFFFF',
-                  border: pathname === '/menu' ? '1.5px solid #722F37' : '1px solid #E8E0D5',
-                  borderRadius: '10px',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  transition: 'all 0.2s ease',
-                  boxShadow: pathname === '/menu' ? '0 2px 8px rgba(114, 47, 55, 0.15)' : '0 1px 3px rgba(0,0,0,0.04)',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = '#FAF6F0';
-                  e.currentTarget.style.borderColor = '#C9B58E';
-                }}
-                onMouseLeave={(e) => {
-                  if (pathname !== '/menu') {
-                    e.currentTarget.style.backgroundColor = '#FFFFFF';
-                    e.currentTarget.style.borderColor = '#E8E0D5';
-                  }
-                }}
-              >
-                {pathname === '/menu' ? <X size={22} /> : <Menu size={22} />}
-              </button>
             </div>
           </div>
         </div>
