@@ -4,7 +4,9 @@
   "description": "PlanZoo Event Marketplace Backend API with NestJS",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prestart": "node scripts/free-port.js 4000",
     "start": "ts-node src/main.ts",
+    "prestart:dev": "node scripts/free-port.js 4000",
     "start:dev": "ts-node-dev --respawn --transpile-only src/main.ts"
   },
   "dependencies": {
