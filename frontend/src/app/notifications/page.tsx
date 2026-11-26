@@ -22,7 +22,6 @@ export default function NotificationsPage() {
   const { user } = useAuth();
   const [mounted, setMounted] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [filterType, setFilterType] = useState<string>('all');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -104,13 +103,7 @@ export default function NotificationsPage() {
     }
   };
 
-  const filtered = notifications.filter((n) => {
-    if (filterType === 'all') return true;
-    if (filterType === 'updates') {
-      return n.type !== 'message';
-    }
-    return n.type === filterType;
-  });
+  const filtered = notifications;
 
   const unreadCount = notifications.filter(isItemUnread).length;
 
@@ -211,42 +204,6 @@ export default function NotificationsPage() {
           )}
         </div>
 
-        {/* Filter Pills */}
-        <div
-          className="no-scrollbar"
-          style={{
-            display: 'flex',
-            gap: '8px',
-            overflowX: 'auto',
-            paddingBottom: '6px',
-            marginBottom: '18px',
-          }}
-        >
-          {[
-            { id: 'all', label: 'All' },
-            { id: 'updates', label: 'Admin Updates' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilterType(tab.id)}
-              style={{
-                padding: '8px 16px',
-                borderRadius: 'var(--radius-pill)',
-                fontSize: '13px',
-                fontWeight: 600,
-                backgroundColor: filterType === tab.id ? '#722F37' : '#FFFFFF',
-                color: filterType === tab.id ? '#FFFFFF' : '#4A5568',
-                border: filterType === tab.id ? '1px solid #722F37' : '1px solid #E8E0D5',
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-                cursor: 'pointer',
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
 
         {/* Notifications List */}
         {loading ? (
