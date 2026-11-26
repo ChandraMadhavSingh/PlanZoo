@@ -149,7 +149,13 @@ export default function Navbar() {
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node;
-      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
+      const isInsideUserMenu =
+        userMenuRef.current &&
+        (userMenuRef.current.contains(target) ||
+          (target as HTMLElement)?.closest?.('.customer-user-flyout') ||
+          (target as HTMLElement)?.closest?.('.customer-navbar-user-btn') ||
+          (target as HTMLElement)?.closest?.('.customer-login-btn'));
+      if (!isInsideUserMenu) {
         setUserMenuOpen(false);
       }
       if (notifsRef.current && !notifsRef.current.contains(target)) {
@@ -276,7 +282,14 @@ export default function Navbar() {
 
   const userMenuTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
+  const isHoverSupported = () => {
+    if (typeof window === 'undefined') return false;
+    if (window.innerWidth <= 768) return false;
+    return Boolean(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  };
+
   const handleUserMenuMouseEnter = () => {
+    if (!isHoverSupported()) return;
     if (userMenuTimeoutRef.current) {
       clearTimeout(userMenuTimeoutRef.current);
       userMenuTimeoutRef.current = null;
@@ -285,6 +298,7 @@ export default function Navbar() {
   };
 
   const handleUserMenuMouseLeave = () => {
+    if (!isHoverSupported()) return;
     userMenuTimeoutRef.current = setTimeout(() => {
       setUserMenuOpen(false);
     }, 180);
@@ -296,8 +310,13 @@ export default function Navbar() {
     };
   }, []);
 
-  const toggleUserMenu = (e: React.MouseEvent) => {
+  const toggleUserMenu = (e: React.MouseEvent | React.TouchEvent) => {
+    e.preventDefault();
     e.stopPropagation();
+    if (userMenuTimeoutRef.current) {
+      clearTimeout(userMenuTimeoutRef.current);
+      userMenuTimeoutRef.current = null;
+    }
     setUserMenuOpen((prev) => !prev);
   };
 
@@ -317,7 +336,7 @@ export default function Navbar() {
         style={{
           position: 'sticky',
           top: 0,
-          zIndex: 100,
+          zIndex: 950,
           width: '100%',
           backgroundColor: '#FFFFFF',
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
@@ -509,9 +528,10 @@ export default function Navbar() {
                   <button
                     type="button"
                     onClick={toggleUserMenu}
-                    className="notranslate"
+                    className="notranslate customer-navbar-user-btn"
                     data-no-translate="true"
                     aria-label="User account menu"
+                    aria-expanded={userMenuOpen}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -546,9 +566,10 @@ export default function Navbar() {
                   <button
                     type="button"
                     onClick={toggleUserMenu}
-                    className="notranslate customer-login-btn"
+                    className="notranslate customer-login-btn customer-navbar-user-btn"
                     data-no-translate="true"
                     aria-label="Account and login menu"
+                    aria-expanded={userMenuOpen}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -597,7 +618,7 @@ export default function Navbar() {
                       right: 0,
                       top: '100%',
                       paddingTop: '6px',
-                      zIndex: 300,
+                      zIndex: 1000,
                     }}
                   >
                     <div
