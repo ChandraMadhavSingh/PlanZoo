@@ -343,7 +343,7 @@ export default function VendorSubscriptionModal({
           <span>Back to Dashboard</span>
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="vendor-sub-header-logo-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span
             className="vendor-sub-header-logo"
             style={{
@@ -357,6 +357,7 @@ export default function VendorSubscriptionModal({
             PlanZoo
           </span>
           <span
+            className="vendor-sub-header-badge"
             style={{
               backgroundColor: '#FAF6F0',
               border: '1px solid #E8E0D5',
@@ -375,7 +376,7 @@ export default function VendorSubscriptionModal({
         <button
           type="button"
           onClick={onClose}
-          className="vendor-sub-header-back"
+          className="vendor-sub-header-close"
           style={{
             backgroundColor: '#FAF6F0',
             border: '1px solid #E8E0D5',
