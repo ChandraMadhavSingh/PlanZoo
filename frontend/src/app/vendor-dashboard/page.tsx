@@ -61,7 +61,7 @@ import {
   Ticket,
 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { Vendor, VendorPackage, Booking, City, Category } from '@/lib/types';
+import { Vendor, VendorPackage, City, Category } from '@/lib/types';
 import { useAuth } from '@/lib/auth';
 import VendorChatSection from '@/components/VendorChatSection';
 import VendorVisitCountSection from '@/components/VendorVisitCountSection';
@@ -172,7 +172,6 @@ export default function VendorDashboardPage() {
 
   // Backend Live Data
   const [vendorsList, setVendorsList] = useState<Vendor[]>([]);
-  const [bookingsList, setBookingsList] = useState<Booking[]>([]);
   const [isLoadingData, setIsLoadingData] = useState<boolean>(true);
   const [expandedVendorId, setExpandedVendorId] = useState<string | null>(null);
 
@@ -328,14 +327,12 @@ export default function VendorDashboardPage() {
   const loadBackendData = async () => {
     setIsLoadingData(true);
     try {
-      const [v, b, citiesData, categoriesData] = await Promise.all([
+      const [v, citiesData, categoriesData] = await Promise.all([
         api.getVendors({ liveOnly: false }).catch(() => []),
-        api.getBookings().catch(() => []),
         api.getCitiesList().catch(() => []),
         api.getCategories().catch(() => []),
       ]);
       setVendorsList(v);
-      setBookingsList(b);
       if (citiesData && citiesData.length > 0) {
         setDbCities(citiesData);
       }

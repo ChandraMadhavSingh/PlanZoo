@@ -214,7 +214,7 @@ export default function PaymentsPage() {
                     <td style={{ padding: '14px 12px', fontWeight: 600 }}>{txn.transactionId}</td>
                     <td style={{ padding: '14px 12px' }}>
                       <p style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{txn.vendorName}</p>
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Ref: {txn.bookingCode}</span>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Ref: {txn.receiptNumber}</span>
                     </td>
                     <td style={{ padding: '14px 12px', color: 'var(--text-secondary)' }}>
                       {new Date(txn.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}

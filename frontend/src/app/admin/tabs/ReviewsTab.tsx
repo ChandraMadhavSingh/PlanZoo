@@ -352,7 +352,7 @@ export default function ReviewsTab({ onBack, showToast }: ReviewsTabProps) {
                           }}
                         >
                           {r.verifiedBooking && <CheckCircle2 size={12} />}
-                          <span>{r.verifiedBooking ? 'Verified Booking' : 'General Review'}</span>
+                          <span>{r.verifiedBooking ? 'Verified Client' : 'General Review'}</span>
                         </span>
                       </td>
 
@@ -526,7 +526,7 @@ export default function ReviewsTab({ onBack, showToast }: ReviewsTabProps) {
                     checked={formData.verifiedBooking}
                     onChange={(e) => setFormData({ ...formData, verifiedBooking: e.target.checked })}
                   />
-                  <span style={{ fontWeight: 600, color: '#252C35' }}>Attach "Verified Booking" Trust Badge</span>
+                  <span style={{ fontWeight: 600, color: '#252C35' }}>Attach "Verified Client" Trust Badge</span>
                 </label>
               </div>
 

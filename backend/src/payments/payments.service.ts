@@ -10,8 +10,6 @@ export class PaymentsService {
     return {
       id: r.id,
       transactionId: r.transaction_id,
-      bookingId: r.booking_id,
-      bookingCode: r.booking_code,
       vendorName: r.vendor_name,
       amount: r.amount,
       method: r.method,
@@ -41,25 +39,22 @@ export class PaymentsService {
   }
 
   async processPayment(data: {
-    bookingId: string;
-    bookingCode: string;
     vendorName: string;
     amount: number;
     method: 'card' | 'upi' | 'netbanking' | 'wallet';
-    type?: 'advance' | 'full' | 'final_settlement';
+    type?: 'subscription' | 'settlement';
   }): Promise<PaymentTransaction> {
     const randomTxn = Math.floor(1000000 + Math.random() * 9000000);
     const id = `pay-${Date.now()}`;
     const transactionId = `TXN-${randomTxn}`;
     const receiptNumber = `RCP-${randomTxn.toString().slice(0, 4)}-01`;
-    const type = data.type || 'advance';
+    const type = data.type || 'subscription';
 
     await this.db.query(
-      'INSERT INTO `payment_transactions` (`id`, `transaction_id`, `booking_id`, `booking_code`, `vendor_name`, `amount`, `method`, `status`, `type`, `receipt_number`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [id, transactionId, data.bookingId, data.bookingCode, data.vendorName, data.amount, data.method, 'completed', type, receiptNumber]
+      'INSERT INTO `payment_transactions` (`id`, `transaction_id`, `vendor_name`, `amount`, `method`, `status`, `type`, `receipt_number`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [id, transactionId, data.vendorName || '', data.amount, data.method, 'completed', type, receiptNumber]
     );
 
-    // Payment transaction created successfully
     return (await this.findById(id))!;
   }
 
@@ -145,12 +140,12 @@ export class PaymentsService {
     const id = data.id || `pay-${Date.now()}`;
     const transactionId = data.transactionId || `TXN-${randomTxn}`;
     const receiptNumber = data.receiptNumber || `RCP-${randomTxn.toString().slice(0, 4)}-01`;
-    const type = data.type || 'advance';
+    const type = data.type || 'subscription';
     const status = data.status || 'completed';
 
     await this.db.query(
-      'INSERT INTO `payment_transactions` (`id`, `transaction_id`, `booking_id`, `booking_code`, `vendor_name`, `amount`, `method`, `status`, `type`, `receipt_number`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [id, transactionId, data.bookingId || '', data.bookingCode || '', data.vendorName || '', Number(data.amount) || 0, data.method || 'upi', status, type, receiptNumber]
+      'INSERT INTO `payment_transactions` (`id`, `transaction_id`, `vendor_name`, `amount`, `method`, `status`, `type`, `receipt_number`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [id, transactionId, data.vendorName || '', Number(data.amount) || 0, data.method || 'upi', status, type, receiptNumber]
     );
 
     return (await this.findById(id))!;
@@ -164,8 +159,7 @@ export class PaymentsService {
         \`status\` = COALESCE(?, \`status\`),
         \`type\` = COALESCE(?, \`type\`),
         \`receipt_number\` = COALESCE(?, \`receipt_number\`),
-        \`vendor_name\` = COALESCE(?, \`vendor_name\`),
-        \`booking_code\` = COALESCE(?, \`booking_code\`)
+        \`vendor_name\` = COALESCE(?, \`vendor_name\`)
       WHERE \`id\` = ? OR \`transaction_id\` = ?`,
       [
         data.amount !== undefined ? Number(data.amount) : null,
@@ -174,7 +168,6 @@ export class PaymentsService {
         data.type || null,
         data.receiptNumber || null,
         data.vendorName || null,
-        data.bookingCode || null,
         id,
         id,
       ]

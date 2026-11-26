@@ -275,59 +275,15 @@ export interface EventItem {
   bookedVendorIds: string[];
 }
 
-export interface Booking {
-  id: string;
-  bookingCode: string;
-  customerId: string;
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
-  vendorId: string;
-  vendorName: string;
-  vendorImage: string;
-  vendorCategory: string;
-  serviceTitle: string;
-  packageSelected: VendorPackage;
-  eventDate: string;
-  timeSlot: string;
-  location: string;
-  guestCount: number;
-  specialRequirements: string;
-  addOns: { name: string; price: number }[];
-  basePrice: number;
-  addOnTotal: number;
-  tax: number;
-  discount: number;
-  totalAmount: number;
-  advancePaid: number;
-  remainingDue: number;
-  paymentStatus: 'pending' | 'advance_paid' | 'fully_paid' | 'refunded';
-  bookingStatus:
-    | 'inquiry'
-    | 'payment_pending'
-    | 'confirmed'
-    | 'in_progress'
-    | 'completed'
-    | 'cancelled'
-    | 'refunded'
-    | 'disputed';
-  createdAt: string;
-  eventId?: string;
-  eventName?: string;
-  invoiceNumber: string;
-}
-
 export interface PaymentTransaction {
   id: string;
   transactionId: string;
-  bookingId: string;
-  bookingCode: string;
   vendorName: string;
   amount: number;
   method: 'card' | 'upi' | 'netbanking' | 'wallet';
   status: 'completed' | 'pending' | 'refunded';
   date: string;
-  type: 'advance' | 'full' | 'final_settlement' | 'refund';
+  type: 'subscription' | 'settlement' | 'refund';
   receiptNumber: string;
 }
 
@@ -336,7 +292,6 @@ export interface Review {
   vendorId: string;
   customerName: string;
   customerAvatar: string;
-  bookingId: string;
   rating: number;
   ratings: {
     quality: number;
@@ -367,7 +322,7 @@ export interface ChatMessage {
     features: string[];
   };
   paymentCard?: {
-    bookingId: string;
+    referenceId?: string;
     amount: number;
     reason: string;
     paid: boolean;

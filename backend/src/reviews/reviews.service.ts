@@ -12,7 +12,6 @@ export class ReviewsService {
       vendorId: r.vendor_id,
       customerName: r.customer_name,
       customerAvatar: r.customer_avatar,
-      bookingId: r.booking_id,
       rating: parseFloat(r.rating),
       ratings: typeof r.ratings === 'string' ? JSON.parse(r.ratings) : r.ratings,
       comment: r.comment,
@@ -38,19 +37,9 @@ export class ReviewsService {
     const id = `rev-${Date.now()}`;
     const vendorId = data.vendorId || '';
     
-    // Use account holder name passed from customer portal, or fallback to booking customer
+    // Use account holder name passed from customer portal
     let customerName = data.customerName?.trim();
     let customerAvatar = data.customerAvatar?.trim();
-
-    if (!customerName && data.bookingId) {
-      const bRows: any = await this.db.query(
-        'SELECT `customer_name` FROM `bookings` WHERE `id` = ? LIMIT 1',
-        [data.bookingId]
-      );
-      if (bRows.length > 0 && bRows[0].customer_name) {
-        customerName = bRows[0].customer_name;
-      }
-    }
 
     if (!customerName) {
       customerName = 'Customer';
@@ -59,7 +48,6 @@ export class ReviewsService {
       customerAvatar = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80';
     }
 
-    const bookingId = data.bookingId || '';
     const rating = data.rating || 5;
     const ratings = data.ratings || { quality: 5, communication: 5, value: 5, punctuality: 5, professionalism: 5 };
     const comment = data.comment || '';
@@ -69,14 +57,13 @@ export class ReviewsService {
 
     await this.db.query(
       `INSERT INTO \`reviews\`
-      (\`id\`, \`vendor_id\`, \`customer_name\`, \`customer_avatar\`, \`booking_id\`, \`rating\`, \`ratings\`, \`comment\`, \`event_type\`, \`event_date\`, \`photos\`, \`verified_booking\`)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      (\`id\`, \`vendor_id\`, \`customer_name\`, \`customer_avatar\`, \`rating\`, \`ratings\`, \`comment\`, \`event_type\`, \`event_date\`, \`photos\`, \`verified_booking\`)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
       [
         id,
         vendorId,
         customerName,
         customerAvatar,
-        bookingId,
         rating,
         JSON.stringify(ratings),
         comment,

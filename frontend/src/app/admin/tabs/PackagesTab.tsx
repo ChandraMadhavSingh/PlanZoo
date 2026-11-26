@@ -40,7 +40,7 @@ export default function PackagesTab({ onBack, showToast }: PackagesTabProps) {
     description: '',
     popular: true,
     isLive: true,
-    featuresText: 'Full Day Booking\nDedicated Coordinator\nSound & Lighting Included',
+    featuresText: 'Full Day Service\nDedicated Coordinator\nSound & Lighting Included',
     video: '',
   });
 

@@ -6,7 +6,6 @@ import {
   Vendor,
   VendorPackage,
   EventItem,
-  Booking,
   PaymentTransaction,
   Review,
   ChatThread,
@@ -519,52 +518,6 @@ export const api = {
     });
   },
 
-  // Bookings
-  async getBookings(status?: string, customerId?: string, vendorId?: string): Promise<Booking[]> {
-    try {
-      const searchParams = new URLSearchParams();
-      if (status && status !== 'all') searchParams.set('status', status);
-      if (customerId && customerId !== 'all') searchParams.set('customerId', customerId);
-      if (vendorId && vendorId !== 'all') searchParams.set('vendorId', vendorId);
-      const qs = searchParams.toString();
-      const url = `/bookings${qs ? `?${qs}` : ''}`;
-      return await fetchJson<Booking[]>(url);
-    } catch {
-      return [];
-    }
-  },
-
-  async getBookingById(id: string): Promise<Booking | null> {
-    try {
-      return await fetchJson<Booking>(`/bookings/${id}`);
-    } catch {
-      return null;
-    }
-  },
-
-  async createBooking(data: Partial<Booking>): Promise<Booking> {
-    return await fetchJson<Booking>('/bookings', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  },
-
-  async updateBookingStatus(id: string, status: Booking['bookingStatus']): Promise<Booking> {
-    return await fetchJson<Booking>(`/bookings/${id}/status`, {
-      method: 'PUT',
-      body: JSON.stringify({ status }),
-    });
-  },
-
-  async payBookingAdvance(id: string, amount: number): Promise<Booking> {
-    return await fetchJson<Booking>(`/bookings/${id}/pay-advance`, {
-      method: 'POST',
-      body: JSON.stringify({ amount }),
-    });
-  },
-
-
-
   // Payments
   async getPayments(): Promise<PaymentTransaction[]> {
     try {
@@ -596,12 +549,10 @@ export const api = {
   },
 
   async processPayment(data: {
-    bookingId: string;
-    bookingCode: string;
     vendorName: string;
     amount: number;
     method: 'card' | 'upi' | 'netbanking' | 'wallet';
-    type?: 'advance' | 'full' | 'final_settlement';
+    type?: 'subscription' | 'settlement' | string;
   }): Promise<PaymentTransaction> {
     return await fetchJson<PaymentTransaction>('/payments/process', {
       method: 'POST',
@@ -929,19 +880,6 @@ export const api = {
   },
 
   // Admin CRUD Extensions
-  async updateBooking(id: string, data: Partial<Booking>): Promise<Booking> {
-    return await fetchJson<Booking>(`/bookings/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  },
-
-  async deleteBooking(id: string): Promise<{ success: boolean }> {
-    return await fetchJson<{ success: boolean }>(`/bookings/${id}`, {
-      method: 'DELETE',
-    });
-  },
-
   async getAllUsers(): Promise<UserProfile[]> {
     try {
       return await fetchJson<UserProfile[]>('/users');
