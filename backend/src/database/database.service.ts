@@ -341,23 +341,8 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       console.warn('Package migration notice:', e?.message || e);
     }
 
-    // Ensure events, event_tasks, event_types and bookings tables are permanently dropped
-    await this.pool.query('DROP TABLE IF EXISTS `event_tasks`, `events`, `event_types`, `bookings`;');
-
-    // Payment Transactions table (Vendor subscriptions & platform receipts)
-    await this.pool.query(`
-      CREATE TABLE IF NOT EXISTS \`payment_transactions\` (
-        \`id\` VARCHAR(64) PRIMARY KEY,
-        \`transaction_id\` VARCHAR(64) NOT NULL,
-        \`vendor_name\` VARCHAR(191),
-        \`amount\` DECIMAL(12,2) NOT NULL DEFAULT 0,
-        \`method\` VARCHAR(64) DEFAULT 'upi',
-        \`status\` VARCHAR(64) DEFAULT 'completed',
-        \`type\` VARCHAR(64) DEFAULT 'subscription',
-        \`receipt_number\` VARCHAR(64),
-        \`date\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    `);
+    // Ensure events, event_tasks, event_types, payment_transactions and bookings tables are permanently dropped
+    await this.pool.query('DROP TABLE IF EXISTS `payment_transactions`, `event_tasks`, `events`, `event_types`, `bookings`;');
 
     // Ensure legacy quotes table is dropped
     await this.pool.query('DROP TABLE IF EXISTS `quotes`;');

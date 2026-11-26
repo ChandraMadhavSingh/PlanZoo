@@ -21,21 +21,11 @@ export class PaymentsService {
   }
 
   async findAll(): Promise<PaymentTransaction[]> {
-    try {
-      const rows = await this.db.query('SELECT * FROM `payment_transactions` ORDER BY `date` DESC');
-      return rows.map((r) => this.mapRow(r));
-    } catch {
-      return [];
-    }
+    return [];
   }
 
-  async findById(id: string): Promise<PaymentTransaction | undefined> {
-    const rows = await this.db.query(
-      'SELECT * FROM `payment_transactions` WHERE `id` = ? OR `transaction_id` = ? OR `receipt_number` = ? LIMIT 1',
-      [id, id, id]
-    );
-    if (rows.length === 0) return undefined;
-    return this.mapRow(rows[0]);
+  async findById(_id: string): Promise<PaymentTransaction | undefined> {
+    return undefined;
   }
 
   async processPayment(data: {
@@ -50,19 +40,21 @@ export class PaymentsService {
     const receiptNumber = `RCP-${randomTxn.toString().slice(0, 4)}-01`;
     const type = data.type || 'subscription';
 
-    await this.db.query(
-      'INSERT INTO `payment_transactions` (`id`, `transaction_id`, `vendor_name`, `amount`, `method`, `status`, `type`, `receipt_number`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [id, transactionId, data.vendorName || '', data.amount, data.method, 'completed', type, receiptNumber]
-    );
-
-    return (await this.findById(id))!;
+    return {
+      id,
+      transactionId,
+      vendorName: data.vendorName || '',
+      amount: data.amount,
+      method: data.method,
+      status: 'completed',
+      type,
+      receiptNumber,
+      date: new Date().toISOString(),
+    };
   }
 
   async getSummary(userId?: string) {
-    const payments = await this.findAll();
-    const completedTotal = payments
-      .filter((p) => p.status === 'completed')
-      .reduce((sum, p) => sum + p.amount, 0);
+    const completedTotal = 0;
 
     let userRows: any[] = [];
     if (userId) {
@@ -84,7 +76,7 @@ export class PaymentsService {
       walletBalance: 0,
       loyaltyPoints: 0,
       completedTotal,
-      transactionsCount: payments.length,
+      transactionsCount: 0,
       savedCoupons,
     };
   }
@@ -143,40 +135,34 @@ export class PaymentsService {
     const type = data.type || 'subscription';
     const status = data.status || 'completed';
 
-    await this.db.query(
-      'INSERT INTO `payment_transactions` (`id`, `transaction_id`, `vendor_name`, `amount`, `method`, `status`, `type`, `receipt_number`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [id, transactionId, data.vendorName || '', Number(data.amount) || 0, data.method || 'upi', status, type, receiptNumber]
-    );
-
-    return (await this.findById(id))!;
+    return {
+      id,
+      transactionId,
+      vendorName: data.vendorName || '',
+      amount: Number(data.amount) || 0,
+      method: data.method || 'upi',
+      status,
+      type,
+      receiptNumber,
+      date: new Date().toISOString(),
+    };
   }
 
   async updatePayment(id: string, data: any): Promise<PaymentTransaction | undefined> {
-    await this.db.query(
-      `UPDATE \`payment_transactions\` SET
-        \`amount\` = COALESCE(?, \`amount\`),
-        \`method\` = COALESCE(?, \`method\`),
-        \`status\` = COALESCE(?, \`status\`),
-        \`type\` = COALESCE(?, \`type\`),
-        \`receipt_number\` = COALESCE(?, \`receipt_number\`),
-        \`vendor_name\` = COALESCE(?, \`vendor_name\`)
-      WHERE \`id\` = ? OR \`transaction_id\` = ?`,
-      [
-        data.amount !== undefined ? Number(data.amount) : null,
-        data.method || null,
-        data.status || null,
-        data.type || null,
-        data.receiptNumber || null,
-        data.vendorName || null,
-        id,
-        id,
-      ]
-    );
-    return await this.findById(id);
+    return {
+      id,
+      transactionId: data.transactionId || id,
+      vendorName: data.vendorName || '',
+      amount: Number(data.amount) || 0,
+      method: data.method || 'upi',
+      status: data.status || 'completed',
+      type: data.type || 'subscription',
+      receiptNumber: data.receiptNumber || '',
+      date: new Date().toISOString(),
+    };
   }
 
-  async deletePayment(id: string): Promise<boolean> {
-    const res: any = await this.db.query('DELETE FROM `payment_transactions` WHERE `id` = ? OR `transaction_id` = ?', [id, id]);
-    return res?.affectedRows > 0;
+  async deletePayment(_id: string): Promise<boolean> {
+    return true;
   }
 }
