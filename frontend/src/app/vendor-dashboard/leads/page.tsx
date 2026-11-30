@@ -141,44 +141,10 @@ function VendorMonthlyLeadsContent() {
         parsed = liveVendor;
       } catch {}
 
-      let storedIds: string[] = [];
-      try {
-        const rawIds =
-          localStorage.getItem(`planzoo_my_vendor_ids_${parsed.id}`) ||
-          localStorage.getItem(`planzo_my_vendor_ids_${parsed.id}`);
-        if (rawIds) storedIds = JSON.parse(rawIds);
-      } catch {}
-
       try {
         const allVendors = await api.getVendors({ liveOnly: false }).catch(() => [] as Vendor[]);
-        const matched = allVendors.filter((v) => {
-          if (storedIds.includes(v.id)) return true;
-          const vOwner = (v.businessOwner || '').trim().toLowerCase();
-          const uName = (parsed?.name || '').trim().toLowerCase();
-          if (vOwner && uName && vOwner === uName) return true;
-          if (
-            parsed?.email &&
-            v.contactEmail &&
-            v.contactEmail.toLowerCase().trim() === parsed.email.toLowerCase().trim()
-          ) {
-            return true;
-          }
-          if (
-            parsed?.preferences?.businessName &&
-            v.name &&
-            v.name.toLowerCase().trim() === parsed.preferences.businessName.toLowerCase().trim()
-          ) {
-            return true;
-          }
-          if (parsed?.phone && v.contactPhone) {
-            const uDigits = parsed.phone.replace(/\D/g, '');
-            const vDigits = v.contactPhone.replace(/\D/g, '');
-            if (uDigits.length >= 10 && vDigits.length >= 10 && uDigits.slice(-10) === vDigits.slice(-10)) {
-              return true;
-            }
-          }
-          return false;
-        });
+        // Only listings owned by this account. The server enforces the same rule.
+        const matched = allVendors.filter((v) => Boolean(parsed?.id) && v.ownerUserId === parsed.id);
 
         const verifiedList = matched.filter((v) => Boolean(v.verified));
         if (isMounted) {

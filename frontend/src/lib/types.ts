@@ -67,6 +67,7 @@ export interface Vendor {
   id: string;
   name: string;
   businessOwner?: string;
+  ownerUserId?: string;
   category: string;
   subcategory: string;
   coverImage: string;
