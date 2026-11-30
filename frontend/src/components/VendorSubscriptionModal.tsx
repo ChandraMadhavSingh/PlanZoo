@@ -205,72 +205,6 @@ export default function VendorSubscriptionModal({
     });
   };
 
-  const handleExecutePayment = async () => {
-    if (!selectedPlanForPayment || isProcessingPayment) return;
-
-    if (isCurrentPlanActive) {
-      alert(
-        `Active Plan in Effect!\n\nYour subscription is active until ${activeExpiryFormatted}. Cannot subscribe to another plan until it expires.`
-      );
-      setSelectedPlanForPayment(null);
-      return;
-    }
-
-    setIsProcessingPayment(true);
-
-    try {
-      await new Promise((r) => setTimeout(r, 600));
-
-      const { tier, duration, amount, planLabel } = selectedPlanForPayment;
-
-      const now = new Date();
-      const computedExpiry = new Date(now);
-      if (duration === 'monthly') {
-        computedExpiry.setMonth(computedExpiry.getMonth() + 1);
-      } else if (duration === '6months') {
-        computedExpiry.setMonth(computedExpiry.getMonth() + 6);
-      } else if (duration === 'yearly') {
-        computedExpiry.setFullYear(computedExpiry.getFullYear() + 1);
-      }
-
-      const res = await api.subscribeVendor(vendor.id, {
-        planDuration: duration,
-        amount,
-        tier: tier.id,
-        paymentMethod: paymentMethod.toUpperCase(),
-      });
-
-      const updated = res.vendor || {
-        ...vendor,
-        isLive: true,
-        subscriptionPlan: `${duration}_${tier.id}` as any,
-        subscriptionStatus: 'active',
-        subscriptionAmount: amount,
-        subscriptionExpiresAt: computedExpiry.toISOString(),
-      };
-
-      setSuccessDetails({
-        vendorName: vendor.name,
-        planLabel,
-        amountPaid: amount,
-        expiresAt: computedExpiry.toLocaleDateString('en-IN', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-        }),
-      });
-
-      setSelectedPlanForPayment(null);
-      setPaymentSuccess(true);
-      onSuccess(updated);
-    } catch (err: any) {
-      console.error('Subscription activation failed:', err);
-      alert(err.message || 'Failed to activate plan. Please try again.');
-    } finally {
-      setIsProcessingPayment(false);
-    }
-  };
-
   return (
     <div
       className="vendor-sub-root"
@@ -711,7 +645,7 @@ export default function VendorSubscriptionModal({
               className="vendor-sub-hint-text desktop-only"
               style={{ fontSize: '14px', color: '#722F37', fontWeight: 700, margin: '0 0 24px' }}
             >
-              ✦ Click on any plan card to proceed to Payment Options & Go Live
+              ✦ Click on any plan card to see how to activate it
             </p>
 
             {/* 3 Rectangular Format in 3 Grid (Starter, Growth, Premium) */}
@@ -1024,7 +958,7 @@ export default function VendorSubscriptionModal({
                       margin: 0,
                     }}
                   >
-                    Select Payment Option
+                    Activate Plan
                   </h3>
                   <p style={{ fontSize: '13px', color: '#5A6573', margin: '2px 0 0' }}>
                     Publishing: <strong>{vendor.name}</strong>
@@ -1080,289 +1014,42 @@ export default function VendorSubscriptionModal({
                 </div>
               </div>
 
-              {/* Payment Method Selector Tabs */}
+              {/* Manual activation: no payment gateway is connected yet */}
               <div style={{ padding: '24px 28px' }}>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '12px' }}>
-                  CHOOSE PAYMENT METHOD:
-                </div>
-
                 <div
                   style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(3, 1fr)',
-                    gap: '12px',
+                    backgroundColor: '#FAF6F0',
+                    border: '1.5px solid #E8E0D5',
+                    borderRadius: '14px',
+                    padding: '16px',
                     marginBottom: '20px',
+                    fontSize: '14px',
+                    lineHeight: 1.6,
+                    color: '#252C35',
                   }}
                 >
-                  {/* UPI */}
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('upi')}
-                    style={{
-                      padding: '12px',
-                      borderRadius: '12px',
-                      border: paymentMethod === 'upi' ? '2px solid #722F37' : '1.5px solid #E8E0D5',
-                      backgroundColor: paymentMethod === 'upi' ? '#FAF6F0' : '#FFFFFF',
-                      color: paymentMethod === 'upi' ? '#722F37' : '#5A6573',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: '6px',
-                      fontWeight: 800,
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <QrCode size={20} />
-                    <span>UPI / QR</span>
-                  </button>
-
-                  {/* Cards */}
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('card')}
-                    style={{
-                      padding: '12px',
-                      borderRadius: '12px',
-                      border: paymentMethod === 'card' ? '2px solid #722F37' : '1.5px solid #E8E0D5',
-                      backgroundColor: paymentMethod === 'card' ? '#FAF6F0' : '#FFFFFF',
-                      color: paymentMethod === 'card' ? '#722F37' : '#5A6573',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: '6px',
-                      fontWeight: 800,
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <CreditCard size={20} />
-                    <span>Cards</span>
-                  </button>
-
-                  {/* Net Banking */}
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('netbanking')}
-                    style={{
-                      padding: '12px',
-                      borderRadius: '12px',
-                      border: paymentMethod === 'netbanking' ? '2px solid #722F37' : '1.5px solid #E8E0D5',
-                      backgroundColor: paymentMethod === 'netbanking' ? '#FAF6F0' : '#FFFFFF',
-                      color: paymentMethod === 'netbanking' ? '#722F37' : '#5A6573',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: '6px',
-                      fontWeight: 800,
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Building2 size={20} />
-                    <span>NetBanking</span>
-                  </button>
+                  <strong>Online payment is not available yet.</strong>
+                  <br />
+                  To activate this plan, raise a ticket with your service name and the plan you chose. The PlanZoo team will
+                  share payment details and activate the plan after receiving your fee.
                 </div>
-
-                {/* Details by Payment Method */}
-                {paymentMethod === 'upi' && (
-                  <div
-                    style={{
-                      backgroundColor: '#FAF6F0',
-                      border: '1.5px solid #E8E0D5',
-                      borderRadius: '14px',
-                      padding: '16px',
-                      marginBottom: '24px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '14px',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '48px',
-                        height: '48px',
-                        backgroundColor: '#FFFFFF',
-                        border: '1px solid #E8E0D5',
-                        borderRadius: '10px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#722F37',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <QrCode size={28} />
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35' }}>
-                        Instant UPI Auto-Verification
-                      </div>
-                      <input
-                        type="text"
-                        value={upiId}
-                        onChange={(e) => setUpiId(e.target.value)}
-                        placeholder="yourname@upi"
-                        style={{
-                          marginTop: '6px',
-                          width: '100%',
-                          padding: '8px 12px',
-                          borderRadius: '8px',
-                          border: '1.5px solid #E8E0D5',
-                          fontSize: '13px',
-                          fontWeight: 700,
-                          color: '#252C35',
-                          backgroundColor: '#FFFFFF',
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {paymentMethod === 'card' && (
-                  <div
-                    style={{
-                      backgroundColor: '#FAF6F0',
-                      border: '1.5px solid #E8E0D5',
-                      borderRadius: '14px',
-                      padding: '16px',
-                      marginBottom: '24px',
-                    }}
-                  >
-                    <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '8px' }}>
-                      Card Details
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-                      <input
-                        type="text"
-                        value={cardNumber}
-                        onChange={(e) => setCardNumber(e.target.value)}
-                        style={{
-                          flex: 1,
-                          padding: '8px 12px',
-                          borderRadius: '8px',
-                          border: '1.5px solid #E8E0D5',
-                          fontSize: '13px',
-                          fontWeight: 700,
-                          backgroundColor: '#FFFFFF',
-                        }}
-                      />
-                      <input
-                        type="text"
-                        value={cardExpiry}
-                        onChange={(e) => setCardExpiry(e.target.value)}
-                        style={{
-                          width: '90px',
-                          padding: '8px 12px',
-                          borderRadius: '8px',
-                          border: '1.5px solid #E8E0D5',
-                          fontSize: '13px',
-                          fontWeight: 700,
-                          backgroundColor: '#FFFFFF',
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {paymentMethod === 'netbanking' && (
-                  <div
-                    style={{
-                      backgroundColor: '#FAF6F0',
-                      border: '1.5px solid #E8E0D5',
-                      borderRadius: '14px',
-                      padding: '16px',
-                      marginBottom: '24px',
-                    }}
-                  >
-                    <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '8px' }}>
-                      Select Bank
-                    </div>
-                    <select
-                      value={selectedBank}
-                      onChange={(e) => setSelectedBank(e.target.value)}
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        borderRadius: '8px',
-                        border: '1.5px solid #E8E0D5',
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        backgroundColor: '#FFFFFF',
-                      }}
-                    >
-                      <option value="HDFC Bank">HDFC Bank</option>
-                      <option value="State Bank of India">State Bank of India (SBI)</option>
-                      <option value="ICICI Bank">ICICI Bank</option>
-                      <option value="Axis Bank">Axis Bank</option>
-                      <option value="Kotak Mahindra">Kotak Mahindra Bank</option>
-                    </select>
-                  </div>
-                )}
-
-                {/* Final Pay & Go Live Button */}
-                <button
-                  type="button"
-                  onClick={handleExecutePayment}
-                  disabled={isProcessingPayment}
+                <a
+                  href="/vendor-dashboard?tab=raise-ticket"
                   style={{
+                    display: 'block',
                     width: '100%',
                     padding: '16px',
                     backgroundColor: '#722F37',
                     color: '#FFFFFF',
-                    border: 'none',
                     borderRadius: '14px',
                     fontSize: '16px',
                     fontWeight: 900,
-                    cursor: isProcessingPayment ? 'not-allowed' : 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '10px',
-                    boxShadow: '0 8px 24px rgba(114, 47, 55, 0.35)',
-                    transition: 'all 0.15s ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isProcessingPayment) {
-                      e.currentTarget.style.backgroundColor = '#5c252c';
-                      e.currentTarget.style.transform = 'translateY(-2px)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isProcessingPayment) {
-                      e.currentTarget.style.backgroundColor = '#722F37';
-                      e.currentTarget.style.transform = 'translateY(0)';
-                    }
+                    textAlign: 'center',
+                    textDecoration: 'none',
                   }}
                 >
-                  {isProcessingPayment ? (
-                    <>
-                      <RefreshCw size={18} className="animate-spin" />
-                      <span>Verifying Payment & Going Live...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Pay ₹{selectedPlanForPayment.amount.toLocaleString('en-IN')} & Go Live</span>
-                      <ArrowRight size={18} />
-                    </>
-                  )}
-                </button>
-
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    marginTop: '14px',
-                    fontSize: '12px',
-                    color: '#059669',
-                    fontWeight: 700,
-                  }}
-                >
-                  <ShieldCheck size={16} />
-                  <span>256-Bit SSL Secured • Service activates live instantly</span>
-                </div>
+                  Raise a ticket to activate
+                </a>
               </div>
             </div>
           </div>

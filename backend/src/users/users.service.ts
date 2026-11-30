@@ -429,8 +429,8 @@ export class UsersService {
     try {
       if (mergedAvatar !== undefined) {
         await this.db.query(
-          'UPDATE `chat_threads` SET `customer_avatar` = ? WHERE `customer_id` = ? OR `customer_email` = ? OR `customer_name` = ?',
-          [mergedAvatar || '', id, mergedEmail, mergedName]
+          'UPDATE `chat_threads` SET `customer_avatar` = ? WHERE `customer_id` = ?',
+          [mergedAvatar || '', id]
         );
       }
       if (mergedName !== undefined) {

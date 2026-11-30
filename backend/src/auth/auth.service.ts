@@ -224,64 +224,29 @@ export class AuthService implements OnModuleInit {
     };
   }
 
-  private normalizePhone10(val?: string | null): string {
-    const digits = String(val || '').replace(/\D/g, '');
-    return digits.length >= 10 ? digits.slice(-10) : '';
-  }
-
   async getOwnedVendorIds(user?: AuthenticatedUser | null): Promise<string[]> {
     if (!user) return [];
-    const conditions: string[] = ['`owner_user_id` = ?'];
-    const params: any[] = [user.id];
-
-    const email = (user.email || '').trim().toLowerCase();
-    if (email) {
-      conditions.push('LOWER(`contact_email`) = ?');
-      params.push(email);
-    }
-
-    const phone10 = this.normalizePhone10(user.phone);
-    if (phone10) {
-      conditions.push("RIGHT(REPLACE(REPLACE(REPLACE(COALESCE(`contact_phone`, ''), '+', ''), ' ', ''), '-', ''), 10) = ?");
-      params.push(phone10);
-    }
-
     const rows: any[] = await this.db.query(
-      `SELECT \`id\`, \`owner_user_id\`, \`contact_email\`, \`contact_phone\` FROM \`vendors\` WHERE ${conditions.join(' OR ')}`,
-      params,
+      'SELECT `id` FROM `vendors` WHERE `owner_user_id` = ?',
+      [user.id],
     );
-
-    const matchedIds: string[] = [];
-    for (const r of rows) {
-      if (this.matchesVendorRow(r, user)) {
-        matchedIds.push(r.id);
-      }
-    }
-    return matchedIds;
+    return rows.map((r) => r.id);
   }
 
+  // Ownership comes only from owner_user_id. Contact email and phone are typed in
+  // by users and are not verified, so they must never grant access.
   matchesVendorRow(row: any, user?: AuthenticatedUser | null): boolean {
     if (!row || !user) return false;
     if (user.role === 'admin') return true;
-    if (row.owner_user_id && row.owner_user_id === user.id) return true;
-    if (row.ownerUserId && row.ownerUserId === user.id) return true;
-
-    const uEmail = (user.email || '').trim().toLowerCase();
-    const vEmail = String(row.contact_email ?? row.contactEmail ?? '').trim().toLowerCase();
-    if (uEmail && vEmail && uEmail === vEmail) return true;
-
-    const uPhone10 = this.normalizePhone10(user.phone);
-    const vPhone10 = this.normalizePhone10(row.contact_phone ?? row.contactPhone);
-    if (uPhone10 && vPhone10 && uPhone10 === vPhone10) return true;
-
-    return false;
+    const ownerId = row.owner_user_id ?? row.ownerUserId;
+    return Boolean(ownerId) && ownerId === user.id;
   }
 
   async isVendorOwner(vendorId: string, user?: AuthenticatedUser | null): Promise<boolean> {
     if (!user) return false;
     if (user.role === 'admin') return true;
     const rows: any[] = await this.db.query(
-      'SELECT `id`, `owner_user_id`, `contact_email`, `contact_phone` FROM `vendors` WHERE `id` = ? LIMIT 1',
+      'SELECT `id`, `owner_user_id` FROM `vendors` WHERE `id` = ? LIMIT 1',
       [vendorId],
     );
     if (!rows || rows.length === 0) return false;

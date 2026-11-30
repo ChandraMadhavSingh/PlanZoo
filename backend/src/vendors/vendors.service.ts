@@ -1,4 +1,5 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { DatabaseService } from '../database/database.service';
 import { AuthService } from '../auth/auth.service';
 import { AuthenticatedUser } from '../auth/auth.decorators';
@@ -18,6 +19,11 @@ export interface VendorFilterOptions {
   date?: string;
   sort?: string;
 }
+
+// A listing is shown to customers only when it is live, not suspended,
+// approved by an admin and covered by an active, unexpired plan.
+const PUBLIC_VENDOR_SQL =
+  '((`is_live` = 1 OR `is_live` IS NULL) AND (`is_suspended` = 0 OR `is_suspended` IS NULL) AND (`service_status` != "suspended" OR `service_status` IS NULL) AND `verified` = 1 AND `subscription_status` = "active" AND `subscription_expires_at` >= NOW())';
 
 @Injectable()
 export class VendorsService {
@@ -103,7 +109,14 @@ export class VendorsService {
       for (let i = 0; i < packages.length; i++) {
         const p = packages[i];
         if (!p) continue;
-        const pkgId = p.id || `pkg-${Date.now()}-${i}`;
+        let pkgId = p.id || `pkg-${Date.now()}-${i}`;
+        const takenByOther: any[] = await this.db.query(
+          'SELECT `id` FROM `vendor_packages` WHERE `id` = ? AND `vendor_id` <> ? LIMIT 1',
+          [pkgId, vendorId]
+        );
+        if (takenByOther.length > 0) {
+          pkgId = `pkg-${randomUUID()}`;
+        }
         const price = Number.isFinite(Number(p.price)) ? Math.round(Number(p.price)) : 0;
         const images = Array.isArray(p.images) && p.images.length > 0
           ? p.images
@@ -312,8 +325,17 @@ export class VendorsService {
       sql += ' AND `verified` = 1';
     }
 
+    // Admins can list everything. Vendors can also see their own unpublished listings.
+    // Everyone else only gets public listings, whatever the query string says.
     if (filters.liveOnly === true) {
-      sql += ' AND (`is_live` = 1 OR `is_live` IS NULL) AND (`is_suspended` = 0 OR `is_suspended` IS NULL) AND (`service_status` != "suspended" OR `service_status` IS NULL) AND (`subscription_expires_at` IS NULL OR `subscription_expires_at` >= NOW())';
+      sql += ` AND ${PUBLIC_VENDOR_SQL}`;
+    } else if (actor?.role !== 'admin') {
+      if (actor) {
+        sql += ` AND (${PUBLIC_VENDOR_SQL} OR \`owner_user_id\` = ?)`;
+        params.push(actor.id);
+      } else {
+        sql += ` AND ${PUBLIC_VENDOR_SQL}`;
+      }
     }
 
     // Sort order
@@ -372,14 +394,14 @@ export class VendorsService {
     }
 
     const rows = await this.db.query(
-      'SELECT * FROM `vendors` WHERE `id` != ? AND (`category` = ? OR `city` = ?) AND (`is_live` = 1 OR `is_live` IS NULL) LIMIT 3',
+      `SELECT * FROM \`vendors\` WHERE \`id\` != ? AND (\`category\` = ? OR \`city\` = ?) AND ${PUBLIC_VENDOR_SQL} LIMIT 3`,
       [vendorId, current.category, current.location.city]
     );
     return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r, actor)));
   }
 
   async getFeatured(actor?: AuthenticatedUser | null): Promise<Vendor[]> {
-    const rows = await this.db.query('SELECT * FROM `vendors` WHERE (`featured` = 1 OR `rating` >= 4.9) AND (`is_live` = 1 OR `is_live` IS NULL) LIMIT 6');
+    const rows = await this.db.query(`SELECT * FROM \`vendors\` WHERE (\`featured\` = 1 OR \`rating\` >= 4.9) AND ${PUBLIC_VENDOR_SQL} LIMIT 6`);
     return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r, actor)));
   }
 
@@ -455,13 +477,24 @@ export class VendorsService {
     const contactPhone = data.contactPhone || (!isAdminActor && actor?.phone) || '';
 
     const businessOwner = data.businessOwner || data.business_owner || data.ownerName || data.owner || (!isAdminActor ? actor?.name : null) || null;
-    const ownerUserId = !isAdminActor && actor ? actor.id : (data.ownerUserId || null);
+    let ownerUserId = !isAdminActor && actor ? actor.id : (data.ownerUserId || null);
+    // An admin entering a vendor's email links the listing to that vendor account.
+    if (isAdminActor && !ownerUserId && contactEmail) {
+      const owners: any[] = await this.db.query(
+        'SELECT `id` FROM `users` WHERE LOWER(`email`) = LOWER(?) AND `role` = "vendor" LIMIT 1',
+        [contactEmail.trim()],
+      );
+      ownerUserId = owners[0]?.id || null;
+    }
 
     // Enforce Subscription Plan Rules:
     // 1. Service Listing count limit: Starter (1), Growth (3), Premium (10)
     // 2. Photo limit: Starter (5), Growth (15), Premium (30)
     let existingVendors: any[] = [];
-    if (businessOwner || contactEmail || contactPhone) {
+    if (!isAdminActor) {
+      // A vendor's own limit counts only listings their account owns.
+      existingVendors = await this.db.query('SELECT * FROM `vendors` WHERE `owner_user_id` = ?', [ownerUserId]);
+    } else if (businessOwner || contactEmail || contactPhone) {
       existingVendors = await this.db.query(
         `SELECT * FROM \`vendors\` WHERE
           (? != '' AND \`business_owner\` IS NOT NULL AND LOWER(\`business_owner\`) = LOWER(?)) OR
@@ -651,13 +684,20 @@ export class VendorsService {
     const amenities = data.amenities !== undefined ? (Array.isArray(data.amenities) ? data.amenities : []) : current.amenities;
     const contactEmail = data.contactEmail !== undefined ? data.contactEmail : current.contactEmail;
     const contactPhone = data.contactPhone !== undefined ? data.contactPhone : current.contactPhone;
-    const isLive = data.isLive !== undefined
+    const requestedLive = data.isLive !== undefined
       ? (data.isLive ? 1 : 0)
       : (data.is_live !== undefined
         ? (data.is_live ? 1 : 0)
         : ((current as any).isLive !== undefined
           ? ((current as any).isLive ? 1 : 0)
           : 1));
+
+    // Vendors can only switch a listing on when it is approved and has an active plan.
+    const canGoLive = isAdminActor || (Boolean(current.verified) && current.subscriptionStatus === 'active' && Boolean(current.subscriptionExpiresAt));
+    if (!canGoLive && requestedLive === 1 && !current.isLive) {
+      throw new BadRequestException('Admin approval and an active plan are required before this service can go live.');
+    }
+    const isLive = canGoLive ? requestedLive : 0;
 
     const currentPortfolio = current.portfolio || { images: current.images };
     const rawVideos = data.videos !== undefined ? (Array.isArray(data.videos) ? data.videos : [data.videos]) : (current.videos || []);
@@ -958,7 +998,11 @@ export class VendorsService {
       }
     }
 
-    const id = pkgData.id || `pkg-${Date.now()}`;
+    let id = pkgData.id || `pkg-${Date.now()}`;
+    const taken: any[] = await this.db.query('SELECT `id` FROM `vendor_packages` WHERE `id` = ? LIMIT 1', [id]);
+    if (taken.length > 0) {
+      id = `pkg-${randomUUID()}`;
+    }
     await this.db.query(
       `INSERT INTO \`vendor_packages\` (
         \`id\`, \`vendor_id\`, \`name\`, \`price\`, \`description\`, \`popular\`,
