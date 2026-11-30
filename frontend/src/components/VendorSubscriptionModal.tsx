@@ -287,7 +287,7 @@ export default function VendorSubscriptionModal({
         overflowY: 'auto',
         display: 'flex',
         flexDirection: 'column',
-        fontFamily: 'var(--font-sans, system-ui, -apple-system, sans-serif)',
+        fontFamily: 'var(--font-sans)',
         color: '#252C35',
       }}
     >
@@ -428,7 +428,7 @@ export default function VendorSubscriptionModal({
                   padding: '5px 16px',
                   borderRadius: '999px',
                   fontSize: '12px',
-                  fontWeight: 900,
+                  fontWeight: 600,
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
@@ -440,8 +440,8 @@ export default function VendorSubscriptionModal({
               </span>
               <h2
                 style={{
-                  fontSize: '30px',
-                  fontWeight: 900,
+                  fontSize: 'clamp(20px, 2vw, 24px)',
+                  fontWeight: 600,
                   color: '#252C35',
                   margin: '8px 0',
                 }}
@@ -465,7 +465,7 @@ export default function VendorSubscriptionModal({
                   marginTop: '12px',
                   fontSize: '15px',
                   color: '#059669',
-                  fontWeight: 800,
+                  fontWeight: 600,
                 }}
               >
                 Amount Paid: ₹{successDetails.amountPaid.toLocaleString('en-IN')}
@@ -482,7 +482,7 @@ export default function VendorSubscriptionModal({
                 borderRadius: '12px',
                 padding: '14px 36px',
                 fontSize: '15px',
-                fontWeight: 800,
+                fontWeight: 600,
                 cursor: 'pointer',
                 marginTop: '12px',
                 boxShadow: '0 4px 16px rgba(114, 47, 55, 0.35)',
@@ -506,11 +506,11 @@ export default function VendorSubscriptionModal({
               <h1
                 className="vendor-sub-heading"
                 style={{
-                  fontSize: '32px',
-                  fontWeight: 900,
+                  fontSize: 'clamp(22px, 2.2vw, 28px)',
+                  fontWeight: 600,
                   color: '#252C35',
                   margin: '0 0 8px',
-                  letterSpacing: '-0.5px',
+                  letterSpacing: '-0.015em',
                 }}
               >
                 Explore Plans from PlanZoo
@@ -565,13 +565,13 @@ export default function VendorSubscriptionModal({
                   </div>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '15px', fontWeight: 900, color: '#252C35' }}>
+                      <span style={{ fontSize: '15px', fontWeight: 600, color: '#252C35' }}>
                         Active Subscription in Effect
                       </span>
                       <span
                         style={{
                           fontSize: '11px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           backgroundColor: '#ECFDF5',
                           color: '#059669',
                           border: '1px solid #A7F3D0',
@@ -667,7 +667,7 @@ export default function VendorSubscriptionModal({
                             backgroundColor: '#059669',
                             color: '#FFFFFF',
                             fontSize: '10.5px',
-                            fontWeight: 900,
+                            fontWeight: 600,
                             padding: '2px 8px',
                             borderRadius: '999px',
                             boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)',
@@ -681,7 +681,7 @@ export default function VendorSubscriptionModal({
                         className="duration-label"
                         style={{
                           fontSize: '18px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           color: isActive ? '#FFFFFF' : '#252C35',
                           letterSpacing: '-0.3px',
                         }}
@@ -694,7 +694,7 @@ export default function VendorSubscriptionModal({
                           className="desktop-only"
                           style={{
                             fontSize: '12.5px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             color: isActive ? '#F5EFE6' : '#5A6573',
                           }}
                         >
@@ -801,7 +801,7 @@ export default function VendorSubscriptionModal({
                         className="vendor-sub-plan-title"
                         style={{
                           fontSize: '22px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           color: '#252C35',
                           margin: 0,
                           letterSpacing: '-0.3px',
@@ -817,7 +817,7 @@ export default function VendorSubscriptionModal({
                             background: 'linear-gradient(135deg, #722F37 0%, #8D3A44 100%)',
                             color: '#FFFFFF',
                             fontSize: '11.5px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             padding: '4px 12px',
                             borderRadius: '999px',
                             display: 'inline-flex',
@@ -838,7 +838,7 @@ export default function VendorSubscriptionModal({
                         className="vendor-sub-price-num"
                         style={{
                           fontSize: '32px',
-                          fontWeight: 900,
+                          fontWeight: 600,
                           color: '#059669',
                           letterSpacing: '-0.5px',
                         }}
@@ -855,7 +855,7 @@ export default function VendorSubscriptionModal({
                         style={{
                           fontSize: '13.5px',
                           color: '#059669',
-                          fontWeight: 900,
+                          fontWeight: 600,
                           backgroundColor: '#ECFDF5',
                           border: '1.5px solid #A7F3D0',
                           padding: '6px 12px',
@@ -868,7 +868,7 @@ export default function VendorSubscriptionModal({
                           letterSpacing: '-0.2px',
                         }}
                       >
-                        <span style={{ fontWeight: 900 }}>{subBillingNote}</span>
+                        <span style={{ fontWeight: 600 }}>{subBillingNote}</span>
                       </div>
                     )}
 
@@ -1019,7 +1019,7 @@ export default function VendorSubscriptionModal({
                   <h3
                     style={{
                       fontSize: '20px',
-                      fontWeight: 900,
+                      fontWeight: 600,
                       color: '#722F37',
                       margin: 0,
                     }}
@@ -1064,17 +1064,17 @@ export default function VendorSubscriptionModal({
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '17px', fontWeight: 900, color: '#252C35' }}>
+                  <div style={{ fontSize: '17px', fontWeight: 600, color: '#252C35' }}>
                     {selectedPlanForPayment.planLabel}
                   </div>
-                  <div style={{ fontSize: '13px', color: '#059669', fontWeight: 800, marginTop: '2px' }}>
+                  <div style={{ fontSize: '13px', color: '#059669', fontWeight: 600, marginTop: '2px' }}>
                     {selectedPlanForPayment.subNote}
                   </div>
                 </div>
 
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: '12px', color: '#5A6573', fontWeight: 700 }}>Total Payable</div>
-                  <div style={{ fontSize: '26px', fontWeight: 900, color: '#722F37' }}>
+                  <div style={{ fontSize: '26px', fontWeight: 600, color: '#722F37' }}>
                     ₹{selectedPlanForPayment.amount.toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -1082,7 +1082,7 @@ export default function VendorSubscriptionModal({
 
               {/* Payment Method Selector Tabs */}
               <div style={{ padding: '24px 28px' }}>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '12px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '12px' }}>
                   CHOOSE PAYMENT METHOD:
                 </div>
 
@@ -1108,7 +1108,7 @@ export default function VendorSubscriptionModal({
                       flexDirection: 'column',
                       alignItems: 'center',
                       gap: '6px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: '13px',
                       cursor: 'pointer',
                     }}
@@ -1131,7 +1131,7 @@ export default function VendorSubscriptionModal({
                       flexDirection: 'column',
                       alignItems: 'center',
                       gap: '6px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: '13px',
                       cursor: 'pointer',
                     }}
@@ -1154,7 +1154,7 @@ export default function VendorSubscriptionModal({
                       flexDirection: 'column',
                       alignItems: 'center',
                       gap: '6px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: '13px',
                       cursor: 'pointer',
                     }}
@@ -1195,7 +1195,7 @@ export default function VendorSubscriptionModal({
                       <QrCode size={28} />
                     </div>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35' }}>
+                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#252C35' }}>
                         Instant UPI Auto-Verification
                       </div>
                       <input
@@ -1229,7 +1229,7 @@ export default function VendorSubscriptionModal({
                       marginBottom: '24px',
                     }}
                   >
-                    <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '8px' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '8px' }}>
                       Card Details
                     </div>
                     <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
@@ -1275,7 +1275,7 @@ export default function VendorSubscriptionModal({
                       marginBottom: '24px',
                     }}
                   >
-                    <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '8px' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '8px' }}>
                       Select Bank
                     </div>
                     <select
@@ -1313,7 +1313,7 @@ export default function VendorSubscriptionModal({
                     border: 'none',
                     borderRadius: '14px',
                     fontSize: '16px',
-                    fontWeight: 900,
+                    fontWeight: 600,
                     cursor: isProcessingPayment ? 'not-allowed' : 'pointer',
                     display: 'flex',
                     alignItems: 'center',

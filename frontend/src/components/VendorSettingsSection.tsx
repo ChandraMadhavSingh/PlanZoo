@@ -236,7 +236,7 @@ export default function VendorSettingsSection({
             <SettingsIcon size={22} />
           </div>
           <div>
-            <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+            <h1 style={{ fontSize: '24px', fontWeight: 600, color: '#252C35', margin: 0 }}>
               {t('Settings', 'Settings')}
             </h1>
             <p style={{ fontSize: '13px', color: '#64748B', margin: '2px 0 0' }}>
@@ -348,7 +348,7 @@ export default function VendorSettingsSection({
           {activeTab === 'profile' && (
             <div>
               <div style={{ borderBottom: '1px solid #F1F5F9', paddingBottom: '16px', marginBottom: '24px' }}>
-                <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                   Account & Profile Details
                 </h2>
               </div>
@@ -500,7 +500,7 @@ export default function VendorSettingsSection({
           {activeTab === 'notifications' && (
             <div>
               <div style={{ borderBottom: '1px solid #F1F5F9', paddingBottom: '16px', marginBottom: '24px' }}>
-                <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                   Notification Preferences
                 </h2>
               </div>
@@ -648,7 +648,7 @@ export default function VendorSettingsSection({
           {activeTab === 'security' && (
             <div>
               <div style={{ borderBottom: '1px solid #F1F5F9', paddingBottom: '16px', marginBottom: '24px' }}>
-                <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                   Security & Authentication
                 </h2>
               </div>

@@ -259,7 +259,7 @@ export default function LocationsTab({ onBack, showToast }: LocationsTabProps) {
                     <td style={{ padding: '14px 18px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <MapPin size={15} color="#722F37" />
-                        <span style={{ fontWeight: 800, color: '#252C35', fontSize: '14px' }}>{loc.city}</span>
+                        <span style={{ fontWeight: 600, color: '#252C35', fontSize: '14px' }}>{loc.city}</span>
                       </div>
                     </td>
 
@@ -377,7 +377,7 @@ export default function LocationsTab({ onBack, showToast }: LocationsTabProps) {
                 backgroundColor: '#FAF6F0',
               }}
             >
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#252C35' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#252C35' }}>
                 {isEditing ? 'Edit Service Location' : 'Add Service Location'}
               </h2>
               <button

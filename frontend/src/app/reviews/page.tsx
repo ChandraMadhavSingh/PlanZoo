@@ -160,7 +160,7 @@ function ReviewsPageContent() {
       <div className="container">
         {/* Header */}
         <div style={{ marginBottom: '32px' }}>
-          <h1 style={{ fontSize: '30px', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+          <h1 style={{ fontSize: 'clamp(22px, 2.2vw, 28px)', fontWeight: 600, letterSpacing: '-0.015em', margin: 0, color: 'var(--text-primary)' }}>
             Reviews &amp; Service Ratings
           </h1>
           <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '6px 0 0 0' }}>
@@ -182,7 +182,7 @@ function ReviewsPageContent() {
               height: 'fit-content',
             }}
           >
-            <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '6px' }}>Rate Your Experience</h2>
+            <h2 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '6px' }}>Rate Your Experience</h2>
             <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '18px' }}>
               Your verified review will be published under your account profile.
             </p>
@@ -210,7 +210,7 @@ function ReviewsPageContent() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   fontSize: '16px',
                   flexShrink: 0,
                   boxShadow: '0 2px 8px rgba(114, 47, 55, 0.25)',
@@ -225,7 +225,7 @@ function ReviewsPageContent() {
                   </span>
                   <ShieldCheck size={13} color="#16A34A" />
                 </div>
-                <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <div style={{ fontSize: '15px', fontWeight: 600, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {displayAccountName}
                 </div>
               </div>
@@ -359,7 +359,7 @@ function ReviewsPageContent() {
 
           {/* Right Column: Customer Reviews History */}
           <div>
-            <h2 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '16px' }}>Published Customer Reviews</h2>
+            <h2 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '16px' }}>Published Customer Reviews</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {reviews.map((rev) => (
                 <div

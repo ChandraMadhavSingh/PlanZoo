@@ -8,6 +8,7 @@ export interface AuthTokenPayload {
   role: string;
   email?: string;
   portal?: string;
+  tv?: number;
   iat: number;
   exp: number;
 }
@@ -27,6 +28,17 @@ export class AuthService implements OnModuleInit {
     if (this.secretInitialized) return this.secretBuffer;
 
     const envSecret = process.env.AUTH_SECRET?.trim();
+    const isProd = process.env.NODE_ENV === 'production';
+    const insecurePlaceholders = new Set([
+      'planzoo_dev_secret_change_this_before_production',
+      'change_this_to_a_long_random_string_min_32_chars',
+    ]);
+    if (isProd && (!envSecret || envSecret.length < 32 || insecurePlaceholders.has(envSecret))) {
+      throw new Error(
+        'Refusing to start in production without a strong AUTH_SECRET (minimum 32 random characters).'
+      );
+    }
+
     if (envSecret && envSecret.length >= 16) {
       this.secretBuffer = crypto.createHash('sha256').update(envSecret).digest();
       this.secretInitialized = true;
@@ -77,8 +89,16 @@ export class AuthService implements OnModuleInit {
     return this.secretBuffer;
   }
 
+  isPasswordHashed(storedPassword: string | null | undefined): boolean {
+    if (!storedPassword) return false;
+    return /^scrypt\$[0-9a-f]{32}\$[0-9a-f]{128}$/i.test(String(storedPassword).trim());
+  }
+
   hashPassword(password: string): string {
     const clean = String(password || '');
+    if (this.isPasswordHashed(clean)) {
+      return clean.trim();
+    }
     const salt = crypto.randomBytes(16).toString('hex');
     const derived = crypto.scryptSync(clean, salt, 64).toString('hex');
     return `scrypt$${salt}$${derived}`;
@@ -147,6 +167,7 @@ export class AuthService implements OnModuleInit {
     role: string;
     email?: string;
     portal?: string;
+    tokenVersion?: number;
   }): Promise<string> {
     const secret = await this.ensureSigningSecret();
     const now = Math.floor(Date.now() / 1000);
@@ -157,8 +178,9 @@ export class AuthService implements OnModuleInit {
         role: user.role || 'customer',
         email: user.email || '',
         portal: user.portal || user.role || 'customer',
+        tv: user.tokenVersion ?? 1,
         iat: now,
-        exp: now + 30 * 24 * 60 * 60,
+        exp: now + 7 * 24 * 60 * 60,
       } as AuthTokenPayload),
     );
     const signingInput = `${header}.${payload}`;
@@ -206,12 +228,18 @@ export class AuthService implements OnModuleInit {
     if (!payload) return null;
 
     const rows: any[] = await this.db.query(
-      'SELECT `id`, `name`, `email`, `phone`, `role`, `active_portal`, `status`, `is_suspended` FROM `users` WHERE `id` = ? LIMIT 1',
+      'SELECT `id`, `name`, `email`, `phone`, `role`, `active_portal`, `status`, `is_suspended`, `token_version` FROM `users` WHERE `id` = ? LIMIT 1',
       [payload.sub],
     );
     if (!rows || rows.length === 0) return null;
 
     const u = rows[0];
+    const currentVersion = Number(u.token_version ?? 1);
+    const tokenVersion = Number(payload.tv ?? 1);
+    if (tokenVersion !== currentVersion) {
+      return null;
+    }
+
     return {
       id: u.id,
       name: u.name || '',
@@ -263,9 +291,13 @@ export class AuthService implements OnModuleInit {
   matchesVendorRow(row: any, user?: AuthenticatedUser | null): boolean {
     if (!row || !user) return false;
     if (user.role === 'admin') return true;
-    if (row.owner_user_id && row.owner_user_id === user.id) return true;
-    if (row.ownerUserId && row.ownerUserId === user.id) return true;
 
+    const ownerId = row.owner_user_id ?? row.ownerUserId;
+    if (ownerId) {
+      return ownerId === user.id;
+    }
+
+    // Legacy fallback ONLY when owner_user_id is unset (NULL)
     const uEmail = (user.email || '').trim().toLowerCase();
     const vEmail = String(row.contact_email ?? row.contactEmail ?? '').trim().toLowerCase();
     if (uEmail && vEmail && uEmail === vEmail) return true;

@@ -169,10 +169,10 @@ export default function VendorCard({ vendor }: VendorCardProps) {
 
         {/* Main Service Subheading */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', marginTop: '-4px' }}>
-          <span style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: '#1E293B', letterSpacing: '0.05em' }}>
+          <span style={{ fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', color: '#1E293B', letterSpacing: '0.05em' }}>
             {t('Main Service', 'Main Service')}:
           </span>
-          <span style={{ fontWeight: 800, color: '#722F37' }}>
+          <span style={{ fontWeight: 600, color: '#722F37' }}>
             {t(vendor.category, vendor.category)}
           </span>
         </div>
@@ -197,14 +197,14 @@ export default function VendorCard({ vendor }: VendorCardProps) {
             <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block' }}>{t('Starts at', 'Starts at')}</span>
             {isLoggedIn ? (
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '3px' }}>
-                <span suppressHydrationWarning style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                <span suppressHydrationWarning style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)' }}>
                   ₹{(vendor.startingPrice || 0).toLocaleString('en-IN')}
                 </span>
                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>/{vendor.priceUnit || 'event'}</span>
               </div>
             ) : (
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '5px' }}>
-                <span style={{ fontSize: '16px', fontWeight: 800, color: '#94A3B8', letterSpacing: '1.5px' }}>
+                <span style={{ fontSize: '16px', fontWeight: 600, color: '#94A3B8', letterSpacing: '1.5px' }}>
                   ₹••••••
                 </span>
                 <span style={{ fontSize: '10.5px', color: '#B45309', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '2px' }}>

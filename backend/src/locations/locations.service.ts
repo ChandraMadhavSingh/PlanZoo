@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 
 export interface StateRecord {
@@ -138,7 +138,7 @@ export class LocationsService {
   async ensureCity(cityName: string, stateName?: string, stateId?: string): Promise<CityRecord> {
     const trimmed = (cityName || '').trim();
     if (!trimmed) {
-      throw new Error('City name is required');
+      throw new BadRequestException('City name is required');
     }
 
     // Check if city already exists (case-insensitive)

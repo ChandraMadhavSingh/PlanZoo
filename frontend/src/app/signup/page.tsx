@@ -137,7 +137,7 @@ function SignupContent() {
               <PlanZooLogo size="lg" variant="theme" showTagline={true} />
             </Link>
           </div>
-          <h1 style={{ fontSize: '24px', fontWeight: 800, letterSpacing: '-0.02em', margin: 0, color: '#111827' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: 600, letterSpacing: '-0.02em', margin: 0, color: '#111827' }}>
             {step === 1 ? 'Create Customer Account' : 'Set Account Password'}
           </h1>
           <p style={{ fontSize: '13px', color: '#6B7280', marginTop: '6px' }}>

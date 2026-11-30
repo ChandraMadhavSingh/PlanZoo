@@ -22,6 +22,7 @@ import {
 import { api } from '@/lib/api';
 import { SubscriptionPlan, Vendor, VendorPackage } from '@/lib/types';
 import { derivePlanLimits } from '@/lib/subscriptionPlans';
+import { safeSetLocalStorage } from '@/lib/safe-browser';
 import {
   shouldVendorLogoutDueToCustomer,
   isSameContact,
@@ -133,7 +134,7 @@ export default function VendorSubservicesPage() {
         }
 
         parsed = liveVendor;
-        localStorage.setItem('planzoo_vendor_user', JSON.stringify(liveVendor));
+        safeSetLocalStorage('planzoo_vendor_user', JSON.stringify(liveVendor));
       } catch (err) {
         clearVendorSession();
         if (isMounted) setVendorUser(null);
@@ -589,7 +590,7 @@ export default function VendorSubservicesPage() {
         minHeight: '100vh',
         backgroundColor: '#FAF6F0',
         color: '#252C35',
-        fontFamily: 'var(--font-sans, system-ui, -apple-system, sans-serif)',
+        fontFamily: 'var(--font-sans)',
         position: 'relative',
         overflowX: 'hidden',
         paddingBottom: '80px',
@@ -689,7 +690,7 @@ export default function VendorSubservicesPage() {
               padding: '8px 16px',
               borderRadius: '10px',
               fontSize: '13px',
-              fontWeight: 800,
+              fontWeight: 600,
               textDecoration: 'none',
               transition: 'all 0.15s ease',
             }}
@@ -702,7 +703,7 @@ export default function VendorSubservicesPage() {
             <span
               style={{
                 fontSize: '11px',
-                fontWeight: 800,
+                fontWeight: 600,
                 backgroundColor: '#FEF3C7',
                 color: '#D97706',
                 border: '1px solid #FDE68A',
@@ -735,7 +736,7 @@ export default function VendorSubservicesPage() {
               padding: '9px 18px',
               borderRadius: '10px',
               fontSize: '13px',
-              fontWeight: 800,
+              fontWeight: 600,
               cursor: 'pointer',
               boxShadow: '0 4px 14px rgba(114, 47, 55, 0.25)',
             }}
@@ -783,7 +784,7 @@ export default function VendorSubservicesPage() {
             >
               <Layers size={30} />
             </div>
-            <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', marginBottom: '8px' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', marginBottom: '8px' }}>
               No Subservice Packages Configured Yet
             </h3>
             <p style={{ fontSize: '13.5px', color: '#64748B', lineHeight: 1.5, marginBottom: '20px' }}>
@@ -802,7 +803,7 @@ export default function VendorSubservicesPage() {
                 padding: '10px 22px',
                 borderRadius: '10px',
                 fontSize: '13.5px',
-                fontWeight: 800,
+                fontWeight: 600,
                 cursor: 'pointer',
                 boxShadow: '0 4px 14px rgba(114, 47, 55, 0.25)',
               }}
@@ -881,7 +882,7 @@ export default function VendorSubservicesPage() {
                           padding: '4px 10px',
                           borderRadius: '6px',
                           fontSize: '11px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           backdropFilter: 'blur(4px)',
                           display: 'flex',
                           alignItems: 'center',
@@ -902,7 +903,7 @@ export default function VendorSubservicesPage() {
                           padding: '4px 10px',
                           borderRadius: '6px',
                           fontSize: '12px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           boxShadow: '0 2px 8px rgba(16, 185, 129, 0.4)',
                         }}
                       >
@@ -917,7 +918,7 @@ export default function VendorSubservicesPage() {
                         <span
                           style={{
                             fontSize: '11px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             backgroundColor: '#FEF3C7',
                             color: '#92400E',
                             border: '1px solid #FDE68A',
@@ -931,7 +932,7 @@ export default function VendorSubservicesPage() {
                         >
                           {hasValidSubcategory(vendor.subcategory) ? vendor.subcategory : vendor.category}
                         </span>
-                        <h4 style={{ fontSize: '17px', fontWeight: 800, color: '#252C35', margin: '0 0 6px' }}>
+                        <h4 style={{ fontSize: '17px', fontWeight: 600, color: '#252C35', margin: '0 0 6px' }}>
                           {pkg.name}
                         </h4>
                         <div style={{ fontSize: '12px', fontWeight: 600, color: '#5A232A' }}>
@@ -968,6 +969,7 @@ export default function VendorSubservicesPage() {
                         <Link
                           href={targetPublicScreenUrl}
                           target="_blank"
+                          rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
                           style={{
                             flex: 1,
@@ -980,7 +982,7 @@ export default function VendorSubservicesPage() {
                             padding: '9px 12px',
                             borderRadius: '8px',
                             fontSize: '12.5px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             textDecoration: 'none',
                             boxShadow: '0 2px 10px rgba(16, 185, 129, 0.25)',
                             transition: 'all 0.15s ease',
@@ -1070,7 +1072,7 @@ export default function VendorSubservicesPage() {
                   <Layers size={18} />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                  <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                     {modalMode === 'add' ? 'Add New Sub Service Package' : 'Edit Sub Service Package'}
                   </h3>
                   <p style={{ fontSize: '12px', color: '#64748B', margin: '2px 0 0' }}>
@@ -1432,7 +1434,7 @@ export default function VendorSubservicesPage() {
                     padding: '9px 24px',
                     borderRadius: '10px',
                     fontSize: '13px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     cursor: isSaving ? 'not-allowed' : 'pointer',
                     boxShadow: '0 4px 14px rgba(114, 47, 55, 0.25)',
                     display: 'flex',

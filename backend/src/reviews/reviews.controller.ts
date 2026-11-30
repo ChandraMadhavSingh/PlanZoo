@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, Req, UseGuards, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, Req, UseGuards, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ReviewsService } from './reviews.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { AuthenticatedUser } from '../auth/auth.decorators';
@@ -27,11 +27,25 @@ export class ReviewsController {
   @UseGuards(AuthGuard)
   async create(@Req() req: any, @Body() body: any) {
     const actor = req.user as AuthenticatedUser;
-    const review = await this.reviewsService.create({
-      ...body,
+    const vendorId = String(body?.vendorId || '').trim();
+    if (!vendorId) {
+      throw new BadRequestException('vendorId is required.');
+    }
+    const safePayload: any = {
+      vendorId,
+      rating: body?.rating,
+      ratings: body?.ratings,
+      comment: body?.comment,
+      eventType: body?.eventType,
+      eventDate: body?.eventDate,
+      photos: Array.isArray(body?.photos) ? body.photos : [],
       userId: actor.id,
       customerName: body?.customerName || actor.name,
-    });
+      customerAvatar: body?.customerAvatar,
+      // Only administrators can explicitly attach the verifiedBooking flag on creation
+      verifiedBooking: actor.role === 'admin' ? Boolean(body?.verifiedBooking) : false,
+    };
+    const review = await this.reviewsService.create(safePayload);
     return {
       success: true,
       message: 'Review saved in MySQL database successfully',

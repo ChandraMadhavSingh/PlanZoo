@@ -389,7 +389,7 @@ export default function CategoriesTab({ onBack, showToast }: CategoriesTabProps)
                     style={{ borderBottom: '1px solid #F1ECE4', transition: 'background-color 0.15s ease' }}
                   >
                     <td style={{ padding: '14px 18px' }}>
-                      <div style={{ fontWeight: 800, color: '#252C35', fontSize: '14px' }}>{c.name}</div>
+                      <div style={{ fontWeight: 600, color: '#252C35', fontSize: '14px' }}>{c.name}</div>
                       <div style={{ fontSize: '11px', color: '#722F37', fontFamily: 'monospace' }}>/{c.slug}</div>
                     </td>
 
@@ -456,7 +456,7 @@ export default function CategoriesTab({ onBack, showToast }: CategoriesTabProps)
                       style={{ borderBottom: '1px solid #F1ECE4', transition: 'background-color 0.15s ease' }}
                     >
                       <td style={{ padding: '14px 18px' }}>
-                        <div style={{ fontWeight: 800, color: '#252C35', fontSize: '14px' }}>{s.name}</div>
+                        <div style={{ fontWeight: 600, color: '#252C35', fontSize: '14px' }}>{s.name}</div>
                         <div style={{ fontSize: '11px', color: '#722F37', fontFamily: 'monospace' }}>/{s.slug}</div>
                       </td>
 
@@ -556,7 +556,7 @@ export default function CategoriesTab({ onBack, showToast }: CategoriesTabProps)
                 backgroundColor: '#FAF6F0',
               }}
             >
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#252C35' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#252C35' }}>
                 {isEditingCat ? 'Edit Service Category' : 'Add New Category'}
               </h2>
               <button
@@ -678,7 +678,7 @@ export default function CategoriesTab({ onBack, showToast }: CategoriesTabProps)
                 backgroundColor: '#FAF6F0',
               }}
             >
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#252C35' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#252C35' }}>
                 {isEditingSub ? 'Edit Subcategory' : 'Add New Subcategory'}
               </h2>
               <button

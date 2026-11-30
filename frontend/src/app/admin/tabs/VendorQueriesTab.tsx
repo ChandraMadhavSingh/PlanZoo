@@ -199,7 +199,7 @@ export default function VendorQueriesTab({
             <span>Back</span>
           </button>
 
-          <h1 style={{ fontSize: '22px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+          <h1 style={{ fontSize: '22px', fontWeight: 600, color: '#252C35', margin: 0 }}>
             vendor querry
           </h1>
         </div>
@@ -369,7 +369,7 @@ export default function VendorQueriesTab({
                       style={{
                         fontFamily: 'monospace',
                         fontSize: '12.5px',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         backgroundColor: '#FAF6F0',
                         color: '#722F37',
                         border: '1px solid #E8E0D5',
@@ -471,7 +471,7 @@ export default function VendorQueriesTab({
 
                 {/* Subject & Query Content */}
                 {q.subject && (
-                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#252C35', marginBottom: '6px' }}>
+                  <div style={{ fontSize: '15px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
                     {q.subject}
                   </div>
                 )}
@@ -507,7 +507,7 @@ export default function VendorQueriesTab({
                         alignItems: 'center',
                         gap: '6px',
                         fontSize: '11.5px',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         color: '#065F46',
                         textTransform: 'uppercase',
                         marginBottom: '4px',

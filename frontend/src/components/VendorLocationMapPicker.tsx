@@ -624,7 +624,7 @@ export default function VendorLocationMapPicker({
                   <MapPin size={20} color="#EA4335" />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#1E293B', margin: 0 }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#1E293B', margin: 0 }}>
                     Select Your Exact Location (Google Maps)
                   </h3>
                 </div>
@@ -784,7 +784,7 @@ export default function VendorLocationMapPicker({
                     border: 'none',
                     borderRadius: '8px',
                     fontSize: '13.5px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '8px',

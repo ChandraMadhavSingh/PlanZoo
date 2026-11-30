@@ -56,7 +56,7 @@ export default function PaymentsPage() {
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '28px', flexWrap: 'wrap', gap: '16px' }}>
           <div>
-            <h1 style={{ fontSize: '30px', fontWeight: 800, margin: 0 }}>Payments, Wallet & Rewards</h1>
+            <h1 style={{ fontSize: 'clamp(22px, 2.2vw, 28px)', fontWeight: 600, letterSpacing: '-0.015em', margin: 0 }}>Payments, Wallet & Rewards</h1>
           </div>
         </div>
 
@@ -80,7 +80,7 @@ export default function PaymentsPage() {
               </span>
               <Wallet size={20} color="var(--gold-500)" />
             </div>
-            <h2 style={{ fontSize: '32px', fontWeight: 800, marginTop: '12px', color: '#FFF' }}>
+            <h2 style={{ fontSize: '32px', fontWeight: 600, marginTop: '12px', color: '#FFF' }}>
               ₹{(summary?.walletBalance ?? 0).toLocaleString('en-IN')}
             </h2>
             <p style={{ fontSize: '12px', color: '#94A3B8', marginTop: '4px' }}>
@@ -104,7 +104,7 @@ export default function PaymentsPage() {
               </span>
               <Coins size={20} color="var(--brand-primary)" />
             </div>
-            <h2 style={{ fontSize: '32px', fontWeight: 800, marginTop: '12px', color: 'var(--text-primary)' }}>
+            <h2 style={{ fontSize: '32px', fontWeight: 600, marginTop: '12px', color: 'var(--text-primary)' }}>
               {(summary?.loyaltyPoints ?? 0).toLocaleString('en-IN')} <span style={{ fontSize: '14px', fontWeight: 600 }}>Coins</span>
             </h2>
             <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
@@ -128,7 +128,7 @@ export default function PaymentsPage() {
               </span>
               <ShieldCheck size={20} color="#059669" />
             </div>
-            <h2 style={{ fontSize: '32px', fontWeight: 800, marginTop: '12px', color: 'var(--text-primary)' }}>
+            <h2 style={{ fontSize: '32px', fontWeight: 600, marginTop: '12px', color: 'var(--text-primary)' }}>
               ₹{(summary?.completedTotal ?? 0).toLocaleString('en-IN')}
             </h2>
             <p style={{ fontSize: '12px', color: '#059669', marginTop: '4px', fontWeight: 600 }}>
@@ -139,7 +139,7 @@ export default function PaymentsPage() {
 
         {/* Saved Coupons Section */}
         <div style={{ marginBottom: '40px' }}>
-          <h3 style={{ fontSize: '20px', fontWeight: 800, marginBottom: '16px' }}>Your Active Celebration Coupons</h3>
+          <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '16px' }}>Your Active Celebration Coupons</h3>
           {Array.isArray(summary?.savedCoupons) && summary.savedCoupons.length > 0 ? (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '16px' }}>
               {summary.savedCoupons.map((c: any) => (
@@ -159,7 +159,7 @@ export default function PaymentsPage() {
                     <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--brand-primary)', textTransform: 'uppercase' }}>
                       {c.title || 'Special Offer'}
                     </span>
-                    <h4 style={{ fontSize: '17px', fontWeight: 800, marginTop: '2px' }}>{c.code}</h4>
+                    <h4 style={{ fontSize: '17px', fontWeight: 600, marginTop: '2px' }}>{c.code}</h4>
                     <p style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 600 }}>
                       {c.discountPercent ? `${c.discountPercent}% Off${c.maxDiscount ? ` (up to ₹${Number(c.maxDiscount).toLocaleString('en-IN')})` : ''}` : c.discount ? `₹${Number(c.discount).toLocaleString('en-IN')} Flat Off` : (c.value || '')}
                     </p>
@@ -208,7 +208,7 @@ export default function PaymentsPage() {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
             <div>
-              <h3 style={{ fontSize: '20px', fontWeight: 800, margin: 0 }}>Transaction History & Receipts</h3>
+              <h3 style={{ fontSize: '20px', fontWeight: 600, margin: 0 }}>Transaction History & Receipts</h3>
             </div>
           </div>
 
@@ -239,7 +239,7 @@ export default function PaymentsPage() {
                     <td style={{ padding: '14px 12px', textTransform: 'uppercase', fontSize: '12px', fontWeight: 600 }}>
                       {txn.method}
                     </td>
-                    <td style={{ padding: '14px 12px', textAlign: 'right', fontWeight: 800, fontSize: '15px' }}>
+                    <td style={{ padding: '14px 12px', textAlign: 'right', fontWeight: 600, fontSize: '15px' }}>
                       ₹{txn.amount.toLocaleString()}
                     </td>
                     <td style={{ padding: '14px 12px', textAlign: 'center' }}>

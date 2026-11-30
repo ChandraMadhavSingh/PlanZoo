@@ -5,16 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Search,
-  Sparkles,
   MapPin,
-  CreditCard,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  MessageSquare,
+  ChevronDown,
   Star,
-  Check,
-  Lock,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Category, Vendor, SiteSectionItem } from '@/lib/types';
@@ -28,7 +24,6 @@ import {
   getStoredLocation,
   isVendorNearLocation,
   resolvePincodeQuick,
-  formatLocationDisplay,
 } from '@/lib/location';
 
 
@@ -68,17 +63,36 @@ export default function HomePage() {
   // Active Delivery Location State (synchronized across entire platform)
   const [deliveryLocation, setDeliveryLocation] = useState<DeliveryLocation>(DEFAULT_DELIVERY_LOCATION);
 
-  // Search Bar Form State
-  const [eventType, setEventType] = useState('');
-  const [location, setLocation] = useState('');
-  const [budget, setBudget] = useState('');
+  // Search Bar Form State (Vendor Type & City — no budget)
+  const [selectedVendorType, setSelectedVendorType] = useState('');
+  const [selectedCity, setSelectedCity] = useState('');
+  const [cityOptions, setCityOptions] = useState<string[]>([]);
+  const [openDropdown, setOpenDropdown] = useState<'vendor' | 'city' | null>(null);
+  const [cityFilter, setCityFilter] = useState('');
+  const searchBarRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (searchBarRef.current && !searchBarRef.current.contains(e.target as Node)) {
+        setOpenDropdown(null);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenDropdown(null);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
 
   useEffect(() => {
     const loc = getStoredLocation();
     setDeliveryLocation(loc);
-    if (loc.city) {
-      setLocation(formatLocationDisplay(loc));
-    }
 
     const handleLocationChange = (e: Event) => {
       const customEvent = e as CustomEvent<any>;
@@ -101,7 +115,7 @@ export default function HomePage() {
         if (locObj) {
           setDeliveryLocation(locObj);
           if (locObj.city) {
-            setLocation(formatLocationDisplay(locObj));
+            setSelectedCity(locObj.city);
           }
         }
       }
@@ -115,6 +129,20 @@ export default function HomePage() {
     api.getCategories().then((cats) => {
       if (cats && cats.length > 0) setCategories(cats);
     });
+
+    Promise.all([
+      api.getCitiesList().catch(() => []),
+      api.getCities().catch(() => [] as string[]),
+    ]).then(([citiesList, vendorCities]) => {
+      const unique = new Set<string>();
+      for (const c of citiesList || []) {
+        if (c?.name?.trim()) unique.add(c.name.trim());
+      }
+      for (const name of vendorCities || []) {
+        if (name?.trim()) unique.add(name.trim());
+      }
+      setCityOptions(Array.from(unique).sort((a, b) => a.localeCompare(b)));
+    }).catch(() => {});
 
     api.getVendors({ liveOnly: true }).then((vens) => {
       setVendors(Array.isArray(vens) ? vens.filter((v) => v.isLive !== false) : []);
@@ -132,11 +160,10 @@ export default function HomePage() {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
-    if (eventType) params.set('eventType', eventType);
-    const targetCity = location.trim() || deliveryLocation.city;
+    if (selectedVendorType) params.set('category', selectedVendorType);
+    const targetCity = selectedCity.trim() || deliveryLocation.city;
     if (targetCity) params.set('city', targetCity);
-    if (deliveryLocation.pincode) params.set('pincode', deliveryLocation.pincode);
-    if (budget) params.set('budget', budget);
+    if (deliveryLocation.pincode && !selectedCity) params.set('pincode', deliveryLocation.pincode);
     router.push(`/explore?${params.toString()}`);
   };
 
@@ -195,9 +222,6 @@ export default function HomePage() {
   const taglinePrefix = heroSec?.metadata?.tagline_prefix || 'Everything You Need to';
   const taglineHighlight = heroSec?.metadata?.tagline_highlight || 'Celebrate,';
   const taglineSuffix = heroSec?.metadata?.tagline_suffix || 'All in One Place.';
-  const planningPlaceholder = heroSec?.metadata?.planning_placeholder || 'Wedding, Birthday, Corporate...';
-  const locationPlaceholder = heroSec?.metadata?.location_placeholder || 'Enter city or area';
-  const budgetPlaceholder = heroSec?.metadata?.budget_placeholder || 'Select budget';
   const searchCta = heroSec?.metadata?.search_cta || 'Search';
 
   const findTabsSec = siteSections.home_find_tabs;
@@ -219,61 +243,70 @@ export default function HomePage() {
       <section
         style={{
           position: 'relative',
-          overflow: 'hidden',
+          overflow: 'visible',
           backgroundColor: '#FFFFFF',
           minHeight: '460px',
+          zIndex: 20,
         }}
       >
-        {/* Right-side Royal Palace Celebration Banquet Image with smooth artistic gradient blend */}
-        <div
-          style={{
-            position: 'absolute',
-            top: 0,
-            right: 0,
-            width: '68%',
-            height: '100%',
-            backgroundImage: `url('${heroImage}')`,
-            backgroundPosition: 'center 35%',
-            backgroundSize: 'cover',
-            backgroundRepeat: 'no-repeat',
-            zIndex: 1,
-          }}
-        >
-          {/* Multi-stop smooth cinematic gradient veil: guarantees crystal-clear text readability on the left while showcasing the grand candlelit banquet on the right */}
+        {/* Background wrapper keeps image clipped cleanly without clipping search dropdown */}
+        <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
+          {/* Right-side Royal Palace Celebration Banquet Image with smooth artistic gradient blend */}
           <div
             style={{
               position: 'absolute',
-              inset: 0,
-              background: 'linear-gradient(to right, #FFFFFF 0%, #FFFFFF 18%, rgba(255, 255, 255, 0.88) 38%, rgba(255, 255, 255, 0.22) 70%, rgba(114, 47, 55, 0.08) 100%)',
+              top: 0,
+              right: 0,
+              width: '68%',
+              height: '100%',
+              backgroundImage: `url('${heroImage}')`,
+              backgroundPosition: 'center 35%',
+              backgroundSize: 'cover',
+              backgroundRepeat: 'no-repeat',
+              zIndex: 1,
             }}
-          />
+          >
+            {/* Multi-stop smooth cinematic gradient veil: guarantees crystal-clear text readability on the left while showcasing the grand candlelit banquet on the right */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'linear-gradient(to right, #FFFFFF 0%, #FFFFFF 18%, rgba(255, 255, 255, 0.88) 38%, rgba(255, 255, 255, 0.22) 70%, rgba(114, 47, 55, 0.08) 100%)',
+              }}
+            />
+          </div>
         </div>
 
         <div className="container" style={{ position: 'relative', zIndex: 2, paddingTop: '52px', paddingBottom: '28px' }}>
           {/* Main Headline */}
           <h1
             style={{
-              fontSize: 'clamp(32px, 4.4vw, 50px)',
-              fontWeight: 800,
-              lineHeight: 1.15,
+              fontSize: 'clamp(26px, 2.8vw, 36px)',
+              fontWeight: 600,
+              lineHeight: 1.22,
               color: '#252C35',
-              letterSpacing: '-0.03em',
+              letterSpacing: '-0.015em',
               maxWidth: '640px',
-              marginBottom: '32px',
+              marginBottom: '28px',
             }}
           >
             {t(taglinePrefix, taglinePrefix)} <br />
             <span style={{ color: '#722F37' }}>{t(taglineHighlight, taglineHighlight)}</span> {t(taglineSuffix, taglineSuffix)}
           </h1>
 
-          {/* Floating Search Bar Card */}
+          {/* Rectangular 2-Dropdown Search Bar */}
           <div
+            ref={searchBarRef}
             style={{
-              maxWidth: '1040px',
+              position: 'relative',
+              zIndex: 30,
+              width: '100%',
+              maxWidth: '900px',
               backgroundColor: '#FFFFFF',
-              borderRadius: '9999px',
-              padding: '6px 10px',
-              boxShadow: '0 14px 34px -4px rgba(37, 44, 53, 0.08), 0 0 0 1px #E8E0D5',
+              borderRadius: '4px',
+              padding: 0,
+              overflow: 'visible',
+              boxShadow: '0 10px 28px -4px rgba(37, 44, 53, 0.14), 0 0 0 1px #E8E0D5',
             }}
             className="hero-search-card-container"
           >
@@ -281,133 +314,322 @@ export default function HomePage() {
               onSubmit={handleSearchSubmit}
               style={{
                 display: 'grid',
-                gridTemplateColumns: '1.4fr 1.1fr 1fr auto',
-                alignItems: 'center',
-                gap: '4px',
+                gridTemplateColumns: '1fr 1fr auto',
+                alignItems: 'stretch',
+                gap: 0,
+                width: '100%',
               }}
               className="hero-search-grid"
             >
-              {/* Field 1: What are you planning? */}
+              {/* Field 1: Select vendor type */}
               <div
                 style={{
+                  position: 'relative',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
-                  padding: '6px 12px',
-                  borderRight: '1px solid #E8E0D5',
+                  borderRight: '1px solid #E5E7EB',
+                  backgroundColor: '#FFFFFF',
+                  minWidth: 0,
+                }}
+                className="hero-search-field hero-search-field-first"
+              >
+                <button
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={openDropdown === 'vendor'}
+                  onClick={() => setOpenDropdown((prev) => (prev === 'vendor' ? null : 'vendor'))}
+                  style={{
+                    width: '100%',
+                    height: '52px',
+                    padding: '0 16px',
+                    fontSize: '14.5px',
+                    fontWeight: 400,
+                    color: selectedVendorType ? '#252C35' : '#4A5565',
+                    backgroundColor: 'transparent',
+                    border: 'none',
+                    borderRadius: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    minWidth: 0,
+                  }}
+                >
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+                    {selectedVendorType ? t(selectedVendorType, selectedVendorType) : t('Select vendor type', 'Select vendor type')}
+                  </span>
+                  <ChevronDown
+                    size={18}
+                    color="#722F37"
+                    strokeWidth={2.4}
+                    style={{
+                      flexShrink: 0,
+                      transform: openDropdown === 'vendor' ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.15s ease',
+                    }}
+                  />
+                </button>
+
+                {openDropdown === 'vendor' && (
+                  <div
+                    role="listbox"
+                    className="hero-dropdown-menu"
+                    style={{
+                      position: 'absolute',
+                      top: 'calc(100% + 2px)',
+                      left: 0,
+                      right: 0,
+                      width: '100%',
+                      maxWidth: '100%',
+                      maxHeight: '250px',
+                      overflowY: 'auto',
+                      overflowX: 'hidden',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #E5E7EB',
+                      borderRadius: '4px',
+                      boxShadow: '0 14px 32px rgba(15, 23, 42, 0.16)',
+                      zIndex: 60,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedVendorType('');
+                        setOpenDropdown(null);
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '10px 16px',
+                        textAlign: 'left',
+                        fontSize: '14px',
+                        fontWeight: !selectedVendorType ? 600 : 400,
+                        color: !selectedVendorType ? '#722F37' : '#4A5565',
+                        backgroundColor: !selectedVendorType ? '#FAF6F0' : '#FFFFFF',
+                        borderBottom: '1px solid #F1F5F9',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {t('Select vendor type', 'Select vendor type')}
+                    </button>
+                    {categories
+                      .filter((cat) => cat.isActive !== false)
+                      .map((cat) => {
+                        const active = selectedVendorType === cat.name;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedVendorType(cat.name);
+                              setOpenDropdown(null);
+                            }}
+                            style={{
+                              width: '100%',
+                              padding: '10px 16px',
+                              textAlign: 'left',
+                              fontSize: '14px',
+                              fontWeight: active ? 600 : 400,
+                              color: active ? '#722F37' : '#252C35',
+                              backgroundColor: active ? '#FAF6F0' : '#FFFFFF',
+                              borderBottom: '1px solid #F8FAFC',
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              display: 'block',
+                            }}
+                          >
+                            {t(cat.name, cat.name)}
+                          </button>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
+
+              {/* Field 2: Select city */}
+              <div
+                style={{
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'center',
+                  backgroundColor: '#FFFFFF',
+                  minWidth: 0,
                 }}
                 className="hero-search-field"
               >
-                <Sparkles size={16} color="#722F37" style={{ flexShrink: 0 }} />
-                <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#252C35', lineHeight: 1.2 }}>
-                    {t('What are you planning?', 'What are you planning?')}
+                <button
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={openDropdown === 'city'}
+                  onClick={() => {
+                    setCityFilter('');
+                    setOpenDropdown((prev) => (prev === 'city' ? null : 'city'));
+                  }}
+                  style={{
+                    width: '100%',
+                    height: '52px',
+                    padding: '0 16px',
+                    fontSize: '14.5px',
+                    fontWeight: 400,
+                    color: selectedCity ? '#252C35' : '#4A5565',
+                    backgroundColor: 'transparent',
+                    border: 'none',
+                    borderRadius: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    minWidth: 0,
+                  }}
+                >
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+                    {selectedCity || t('Select city', 'Select city')}
                   </span>
-                  <input
-                    type="text"
-                    placeholder={t(planningPlaceholder, planningPlaceholder)}
-                    value={eventType}
-                    onChange={(e) => setEventType(e.target.value)}
+                  <ChevronDown
+                    size={18}
+                    color="#722F37"
+                    strokeWidth={2.4}
                     style={{
-                      border: 'none',
-                      padding: 0,
-                      fontSize: '12.5px',
-                      color: '#4A5565',
-                      backgroundColor: 'transparent',
-                      outline: 'none',
-                      width: '100%',
+                      flexShrink: 0,
+                      transform: openDropdown === 'city' ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.15s ease',
                     }}
                   />
-                </div>
-              </div>
+                </button>
 
-              {/* Field 2: Location */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '6px 12px',
-                  borderRight: '1px solid #E8E0D5',
-                }}
-                className="hero-search-field"
-              >
-                <MapPin size={16} color="#722F37" style={{ flexShrink: 0 }} />
-                <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#252C35', lineHeight: 1.2 }}>
-                    {t('Location / City', 'Location')}
-                  </span>
-                  <input
-                    type="text"
-                    placeholder={t(locationPlaceholder, locationPlaceholder)}
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
+                {openDropdown === 'city' && (
+                  <div
+                    role="listbox"
+                    className="hero-dropdown-menu"
                     style={{
-                      border: 'none',
-                      padding: 0,
-                      fontSize: '12.5px',
-                      color: '#4A5565',
-                      backgroundColor: 'transparent',
-                      outline: 'none',
+                      position: 'absolute',
+                      top: 'calc(100% + 2px)',
+                      left: 0,
+                      right: 0,
                       width: '100%',
+                      maxWidth: '100%',
+                      maxHeight: '250px',
+                      overflowY: 'auto',
+                      overflowX: 'hidden',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #E5E7EB',
+                      borderRadius: '4px',
+                      boxShadow: '0 14px 32px rgba(15, 23, 42, 0.16)',
+                      zIndex: 60,
                     }}
-                  />
-                </div>
+                  >
+                    <div
+                      style={{
+                        position: 'sticky',
+                        top: 0,
+                        backgroundColor: '#FFFFFF',
+                        padding: '8px 10px',
+                        borderBottom: '1px solid #E5E7EB',
+                        zIndex: 2,
+                      }}
+                    >
+                      <div
+                        style={{
+                          padding: '7px 10px',
+                          backgroundColor: '#F8FAFC',
+                          border: '1px solid #E2E8F0',
+                          borderRadius: '4px',
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={cityFilter}
+                          onChange={(e) => setCityFilter(e.target.value)}
+                          placeholder={t('Search city...', 'Search city...')}
+                          autoFocus
+                          style={{
+                            width: '100%',
+                            fontSize: '13.5px',
+                            color: '#252C35',
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCity('');
+                        setOpenDropdown(null);
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '10px 16px',
+                        textAlign: 'left',
+                        fontSize: '14px',
+                        fontWeight: !selectedCity ? 600 : 400,
+                        color: !selectedCity ? '#722F37' : '#4A5565',
+                        backgroundColor: !selectedCity ? '#FAF6F0' : '#FFFFFF',
+                        borderBottom: '1px solid #F1F5F9',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {t('Select city', 'Select city')}
+                    </button>
+                    {cityOptions
+                      .filter((c) => !cityFilter.trim() || c.toLowerCase().includes(cityFilter.trim().toLowerCase()))
+                      .map((c) => {
+                        const active = selectedCity === c;
+                        return (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => {
+                              setSelectedCity(c);
+                              setOpenDropdown(null);
+                            }}
+                            style={{
+                              width: '100%',
+                              padding: '10px 16px',
+                              textAlign: 'left',
+                              fontSize: '14px',
+                              fontWeight: active ? 600 : 400,
+                              color: active ? '#722F37' : '#252C35',
+                              backgroundColor: active ? '#FAF6F0' : '#FFFFFF',
+                              borderBottom: '1px solid #F8FAFC',
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              display: 'block',
+                            }}
+                          >
+                            {c}
+                          </button>
+                        );
+                      })}
+                  </div>
+                )}
               </div>
 
-
-
-              {/* Field 5: Budget */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '6px 12px',
-                }}
-                className="hero-search-field"
-              >
-                <CreditCard size={16} color="#722F37" style={{ flexShrink: 0 }} />
-                <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#252C35', lineHeight: 1.2 }}>
-                    {t('Budget', 'Budget')}
-                  </span>
-                  <input
-                    type="text"
-                    placeholder={t(budgetPlaceholder, budgetPlaceholder)}
-                    value={budget}
-                    onChange={(e) => setBudget(e.target.value)}
-                    style={{
-                      border: 'none',
-                      padding: 0,
-                      fontSize: '12.5px',
-                      color: '#4A5565',
-                      backgroundColor: 'transparent',
-                      outline: 'none',
-                      width: '100%',
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Field 6: Search Button */}
+              {/* Search CTA Button */}
               <button
                 type="submit"
                 style={{
                   background: 'linear-gradient(135deg, #722F37 0%, #8D3A44 100%)',
                   color: '#FFFFFF',
                   fontWeight: 600,
-                  fontSize: '13.5px',
-                  padding: '11px 24px',
-                  borderRadius: '9999px',
+                  fontSize: '14.5px',
+                  height: '52px',
+                  padding: '0 28px',
+                  borderRadius: '0 4px 4px 0',
                   border: 'none',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '7px',
-                  boxShadow: '0 4px 14px rgba(114, 47, 55, 0.35)',
-                  transition: 'all 0.2s ease',
+                  transition: 'opacity 0.2s ease',
                   justifyContent: 'center',
+                  whiteSpace: 'nowrap',
                 }}
                 className="hero-search-btn"
               >
@@ -428,10 +650,10 @@ export default function HomePage() {
           <div>
             <h2
               style={{
-                fontSize: '26px',
-                fontWeight: 800,
+                fontSize: 'clamp(19px, 1.8vw, 22px)',
+                fontWeight: 600,
                 color: '#252C35',
-                letterSpacing: '-0.02em',
+                letterSpacing: '-0.01em',
                 margin: 0,
               }}
             >
@@ -455,10 +677,10 @@ export default function HomePage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <h2
                 style={{
-                  fontSize: '26px',
-                  fontWeight: 800,
+                  fontSize: 'clamp(19px, 1.8vw, 22px)',
+                  fontWeight: 600,
                   color: '#252C35',
-                  letterSpacing: '-0.02em',
+                  letterSpacing: '-0.01em',
                   margin: 0,
                 }}
               >
@@ -662,7 +884,7 @@ export default function HomePage() {
                         <h4
                           style={{
                             fontSize: '15.5px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             color: '#FFFFFF',
                             lineHeight: 1.25,
                             margin: 0,
@@ -696,7 +918,7 @@ export default function HomePage() {
                           <span
                             style={{
                               fontSize: '10.5px',
-                              fontWeight: 800,
+                              fontWeight: 600,
                               textTransform: 'uppercase',
                               letterSpacing: '0.05em',
                               color: '#E8D5B5',
@@ -708,7 +930,7 @@ export default function HomePage() {
                           <span
                             style={{
                               fontSize: '11.5px',
-                              fontWeight: 800,
+                              fontWeight: 600,
                               color: '#FFFFFF',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',

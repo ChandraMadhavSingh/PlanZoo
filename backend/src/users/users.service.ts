@@ -1,10 +1,17 @@
-import { Injectable, BadRequestException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import * as crypto from 'crypto';
 import { DatabaseService } from '../database/database.service';
 import { AuthService } from '../auth/auth.service';
 import { AuthenticatedUser } from '../auth/auth.decorators';
+import { generateId } from '../common/id.util';
+
+const SAFE_USER_COLUMNS =
+  '`id`, `name`, `email`, `role`, `active_portal`, `active_portal_token`, `phone`, `avatar`, `address`, `city`, `saved_coupons`, `preferences`, `status`, `is_suspended`, `suspended_at`, `suspension_reason`, `token_version`, `updated_at`';
 
 @Injectable()
 export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
+
   constructor(
     private readonly db: DatabaseService,
     private readonly authService: AuthService,
@@ -29,7 +36,6 @@ export class UsersService {
       email: r.email,
       role: r.role || 'customer',
       activePortal: r.active_portal || null,
-      activePortalToken: r.active_portal_token || null,
       phone: r.phone || '',
       avatar: r.avatar !== undefined && r.avatar !== null ? r.avatar : '',
       address: r.address || '',
@@ -50,12 +56,15 @@ export class UsersService {
 
   async getProfile(id?: string) {
     if (!id) return null;
-    const rows = await this.db.query('SELECT * FROM `users` WHERE `id` = ? LIMIT 1', [id]);
+    const rows = await this.db.query(
+      `SELECT ${SAFE_USER_COLUMNS} FROM \`users\` WHERE \`id\` = ? LIMIT 1`,
+      [id]
+    );
     if (rows.length === 0) return null;
     return this.mapUser(rows[0]);
   }
 
-  async checkUser(rawIdentifier: string): Promise<{ exists: boolean; identifier: string; isEmail: boolean; name?: string; role?: string }> {
+  async checkUser(rawIdentifier: string): Promise<{ exists: boolean; identifier: string; isEmail: boolean }> {
     const trimmed = (rawIdentifier || '').trim();
     if (!trimmed) {
       return { exists: false, identifier: '', isEmail: false };
@@ -67,10 +76,10 @@ export class UsersService {
 
     let rows: any[] = [];
     if (isEmail) {
-      rows = await this.db.query('SELECT id, name, email, phone, role FROM `users` WHERE LOWER(`email`) = ? LIMIT 1', [trimmed.toLowerCase()]);
+      rows = await this.db.query('SELECT id FROM `users` WHERE LOWER(`email`) = ? LIMIT 1', [trimmed.toLowerCase()]);
     } else if (clean10) {
       rows = await this.db.query(
-        `SELECT id, name, email, phone, role FROM \`users\` 
+        `SELECT id FROM \`users\` 
          WHERE REPLACE(REPLACE(REPLACE(REPLACE(\`phone\`, ' ', ''), '-', ''), '+91', ''), '+', '') = ? 
             OR \`phone\` LIKE ? 
          LIMIT 1`,
@@ -78,37 +87,24 @@ export class UsersService {
       );
     } else {
       rows = await this.db.query(
-        'SELECT id, name, email, phone, role FROM `users` WHERE LOWER(`email`) = ? OR `phone` LIKE ? OR LOWER(`name`) = ? LIMIT 1',
+        'SELECT id FROM `users` WHERE LOWER(`email`) = ? OR `phone` LIKE ? OR LOWER(`name`) = ? LIMIT 1',
         [trimmed.toLowerCase(), `%${trimmed}%`, trimmed.toLowerCase()]
       );
     }
 
-    // Special case for admin login with 'admin' keyword
     if (rows.length === 0 && trimmed.toLowerCase() === 'admin') {
-      const adminRows = await this.db.query('SELECT id, name, email, phone, role FROM `users` WHERE `role` = "admin" LIMIT 1');
+      const adminRows = await this.db.query('SELECT id FROM `users` WHERE `role` = "admin" LIMIT 1');
       if (adminRows.length > 0) {
         return {
           exists: true,
           identifier: trimmed,
           isEmail: false,
-          name: adminRows[0].name,
-          role: 'admin',
         };
       }
     }
 
-    if (rows.length > 0) {
-      return {
-        exists: true,
-        identifier: trimmed,
-        isEmail,
-        name: rows[0].name,
-        role: rows[0].role,
-      };
-    }
-
     return {
-      exists: false,
+      exists: rows.length > 0,
       identifier: trimmed,
       isEmail,
     };
@@ -142,7 +138,7 @@ export class UsersService {
         );
       }
     } catch (err) {
-      console.warn('Could not update active_portal in users table:', err);
+      this.logger.warn('Could not update active_portal in users table:', err);
     }
   }
 
@@ -152,12 +148,17 @@ export class UsersService {
       if (!user) return;
       if (!portal || user.activePortal === portal) {
         await this.db.query(
-          'UPDATE `users` SET `active_portal` = NULL, `active_portal_token` = NULL WHERE `id` = ?',
+          'UPDATE `users` SET `active_portal` = NULL, `active_portal_token` = NULL, `token_version` = COALESCE(`token_version`, 1) + 1 WHERE `id` = ?',
+          [userId]
+        );
+      } else {
+        await this.db.query(
+          'UPDATE `users` SET `token_version` = COALESCE(`token_version`, 1) + 1 WHERE `id` = ?',
           [userId]
         );
       }
     } catch (err) {
-      console.warn('Could not reset active_portal in users table:', err);
+      this.logger.warn('Could not reset active_portal in users table:', err);
     }
   }
 
@@ -244,6 +245,7 @@ export class UsersService {
       role: userRow.role || 'customer',
       email: userRow.email || '',
       portal,
+      tokenVersion: Number(userRow.token_version ?? 1),
     });
 
     if (portal !== 'admin') {
@@ -354,10 +356,73 @@ export class UsersService {
 
     const isAdminActor = actor?.role === 'admin';
     const mergedName = data.name !== undefined ? data.name : current.name;
-    const mergedEmail = data.email !== undefined ? data.email : current.email;
+
+    let mergedEmail = current.email;
+    if (data.email !== undefined) {
+      const nextEmail = String(data.email || '').trim().toLowerCase();
+      if (!nextEmail || !nextEmail.includes('@')) {
+        throw new BadRequestException('Please provide a valid email address.');
+      }
+      if (nextEmail !== String(current.email || '').trim().toLowerCase()) {
+        const dupEmail = await this.db.query(
+          'SELECT `id` FROM `users` WHERE LOWER(`email`) = ? AND `id` != ? LIMIT 1',
+          [nextEmail, id]
+        );
+        if (dupEmail.length > 0) {
+          throw new BadRequestException('An account with this email already exists.');
+        }
+        if (!isAdminActor) {
+          const conflictingVendor = await this.db.query(
+            'SELECT `id`, `owner_user_id` FROM `vendors` WHERE LOWER(`contact_email`) = ? LIMIT 1',
+            [nextEmail]
+          );
+          if (
+            conflictingVendor.length > 0 &&
+            conflictingVendor[0].owner_user_id !== id
+          ) {
+            throw new ForbiddenException('This email is already linked to another vendor profile.');
+          }
+        }
+      }
+      mergedEmail = nextEmail;
+    }
+
     // Prevent non-admin privilege escalation on role or suspension flags
     const mergedRole = isAdminActor && data.role !== undefined ? data.role : current.role;
-    const mergedPhone = data.phone !== undefined ? data.phone : current.phone;
+
+    let mergedPhone = current.phone;
+    if (data.phone !== undefined) {
+      const nextPhone = String(data.phone || '').trim();
+      const currentDigits = String(current.phone || '').replace(/\D/g, '').slice(-10);
+      const nextDigits = nextPhone.replace(/\D/g, '').slice(-10);
+      if (nextDigits.length >= 10 && nextDigits !== currentDigits) {
+        const dupPhone = await this.db.query(
+          `SELECT \`id\` FROM \`users\`
+           WHERE \`id\` != ?
+             AND RIGHT(REPLACE(REPLACE(REPLACE(COALESCE(\`phone\`, ''), '+', ''), ' ', ''), '-', ''), 10) = ?
+           LIMIT 1`,
+          [id, nextDigits]
+        );
+        if (dupPhone.length > 0) {
+          throw new BadRequestException('An account with this mobile number already exists.');
+        }
+        if (!isAdminActor) {
+          const conflictingVendor = await this.db.query(
+            `SELECT \`id\`, \`owner_user_id\` FROM \`vendors\`
+             WHERE RIGHT(REPLACE(REPLACE(REPLACE(COALESCE(\`contact_phone\`, ''), '+', ''), ' ', ''), '-', ''), 10) = ?
+             LIMIT 1`,
+            [nextDigits]
+          );
+          if (
+            conflictingVendor.length > 0 &&
+            conflictingVendor[0].owner_user_id !== id
+          ) {
+            throw new ForbiddenException('This mobile number is already linked to another vendor profile.');
+          }
+        }
+      }
+      mergedPhone = nextPhone;
+    }
     const mergedAvatar = data.avatar !== undefined ? data.avatar : current.avatar;
     const mergedAddress = data.address !== undefined ? data.address : current.address;
     const mergedCity = data.city !== undefined ? data.city : current.city;
@@ -400,7 +465,10 @@ export class UsersService {
         }
       }
       const nextHash = this.authService.hashPassword(nextPassword);
-      await this.db.query('UPDATE `users` SET `password` = ? WHERE `id` = ?', [nextHash, id]);
+      await this.db.query(
+        'UPDATE `users` SET `password` = ?, `token_version` = COALESCE(`token_version`, 1) + 1 WHERE `id` = ?',
+        [nextHash, id]
+      );
     }
 
     await this.db.query(
@@ -429,8 +497,8 @@ export class UsersService {
     try {
       if (mergedAvatar !== undefined) {
         await this.db.query(
-          'UPDATE `chat_threads` SET `customer_avatar` = ? WHERE `customer_id` = ? OR `customer_email` = ? OR `customer_name` = ?',
-          [mergedAvatar || '', id, mergedEmail, mergedName]
+          'UPDATE `chat_threads` SET `customer_avatar` = ? WHERE `customer_id` = ? OR (LENGTH(COALESCE(`customer_email`, "")) > 0 AND LOWER(`customer_email`) = LOWER(?))',
+          [mergedAvatar || '', id, mergedEmail || '']
         );
       }
       if (mergedName !== undefined) {
@@ -440,20 +508,23 @@ export class UsersService {
         );
       }
     } catch (syncErr) {
-      console.error('Failed to sync avatar with chat_threads:', syncErr);
+      this.logger.error('Failed to sync avatar with chat_threads:', syncErr);
     }
 
     return await this.getProfile(id);
   }
 
   async findAllUsers() {
-    const rows = await this.db.query('SELECT * FROM `users` ORDER BY `name` ASC');
+    const rows = await this.db.query(`SELECT ${SAFE_USER_COLUMNS} FROM \`users\` ORDER BY \`name\` ASC LIMIT 1000`);
     return rows.map((r) => this.mapUser(r));
   }
 
   async createUser(data: any) {
-    const id = data.id || `usr-${Date.now()}`;
-    const rawPassword = data.password ? String(data.password) : `user_${Math.random().toString(36).slice(2, 10)}`;
+    const id = data.id || generateId('usr');
+    const rawPassword =
+      typeof data.password === 'string' && data.password.trim().length > 0
+        ? data.password.trim()
+        : crypto.randomBytes(12).toString('hex');
     const passwordHash = this.authService.hashPassword(rawPassword);
     await this.db.query(
       `INSERT INTO \`users\` (\`id\`, \`name\`, \`email\`, \`password\`, \`role\`, \`phone\`, \`avatar\`, \`address\`, \`city\`, \`preferences\`)
@@ -475,8 +546,20 @@ export class UsersService {
   }
 
   async deleteUser(id: string): Promise<boolean> {
-    const res: any = await this.db.query('DELETE FROM `users` WHERE `id` = ?', [id]);
-    return res?.affectedRows > 0;
+    return await this.db.withTransaction(async (conn) => {
+      await conn.query(
+        'UPDATE `vendors` SET `owner_user_id` = NULL, `is_live` = 0 WHERE `owner_user_id` = ?',
+        [id]
+      );
+      await conn.query(
+        'UPDATE `vendor_queries` SET `vendor_user_id` = NULL WHERE `vendor_user_id` = ?',
+        [id]
+      );
+      await conn.query('DELETE FROM `notification_reads` WHERE `reader_key` = ?', [id]).catch(() => {});
+      await conn.query('DELETE FROM `notifications` WHERE `user_id` = ?', [id]);
+      const [res]: any = await conn.query('DELETE FROM `users` WHERE `id` = ?', [id]);
+      return res?.affectedRows > 0;
+    });
   }
 
   async suspendUser(id: string, suspend: boolean, reason?: string) {
@@ -490,10 +573,10 @@ export class UsersService {
       [status, isSuspended, suspendedAt, suspensionReason, id]
     );
 
-    // If suspended, invalidate active portal token immediately
+    // If suspended, invalidate active portal token and bump token_version immediately
     if (suspend) {
       await this.db.query(
-        'UPDATE `users` SET `active_portal_token` = NULL WHERE `id` = ?',
+        'UPDATE `users` SET `active_portal_token` = NULL, `token_version` = COALESCE(`token_version`, 1) + 1 WHERE `id` = ?',
         [id]
       );
     }

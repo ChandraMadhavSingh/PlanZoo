@@ -207,7 +207,7 @@ function MessagesContent() {
             {/* Thread Header */}
             <div style={{ padding: '18px 20px', borderBottom: '1px solid var(--border-light)', flexShrink: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <h2 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: '#252C35' }}>{t('My Chats', 'My Chats')}</h2>
+                <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0, color: '#252C35' }}>{t('My Chats', 'My Chats')}</h2>
                 <span style={{ fontSize: '12px', fontWeight: 700, color: '#722F37', backgroundColor: '#F8F4EE', padding: '2px 8px', borderRadius: '12px' }}>
                   {threads.length} {threads.length === 1 ? t('Vendor', 'Vendor') : t('Vendors', 'Vendors')}
                 </span>
@@ -368,7 +368,7 @@ function MessagesContent() {
                   />
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <h3 style={{ fontSize: '16px', fontWeight: 800, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <h3 style={{ fontSize: '16px', fontWeight: 600, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {activeThread.vendorName}
                       </h3>
                     </div>
@@ -499,7 +499,7 @@ function MessagesContent() {
                               <CreditCard size={15} /> Advance Payment Request
                             </div>
                             <p style={{ fontSize: '13px', marginTop: '4px' }}>{msg.paymentCard.reason}</p>
-                            <p style={{ fontSize: '16px', fontWeight: 800, marginTop: '4px', color: '#111827' }}>
+                            <p style={{ fontSize: '16px', fontWeight: 600, marginTop: '4px', color: '#111827' }}>
                               ₹{msg.paymentCard.amount.toLocaleString()}
                             </p>
                             <Link

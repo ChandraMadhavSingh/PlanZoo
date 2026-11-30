@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { Category, Subcategory } from '../types';
 
@@ -168,7 +168,7 @@ export class CategoriesService {
     const id = data.id || `sub-${Date.now()}`;
     const categoryId = data.categoryId;
     if (!categoryId) {
-      throw new Error('categoryId is required for subcategory');
+      throw new BadRequestException('categoryId is required for subcategory');
     }
     const name = data.name || 'New Subcategory';
     const slug = data.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-');

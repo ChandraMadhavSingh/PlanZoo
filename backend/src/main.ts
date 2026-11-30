@@ -1,8 +1,47 @@
 import 'reflect-metadata';
+import * as fs from 'fs';
+import * as path from 'path';
 import { NestFactory } from '@nestjs/core';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { json, urlencoded } from 'express';
 import { execSync } from 'child_process';
+import helmet from 'helmet';
+
+function loadEnvFile(): void {
+  const candidates = [
+    path.resolve(process.cwd(), '.env'),
+    path.resolve(__dirname, '..', '.env'),
+  ];
+  for (const envPath of candidates) {
+    if (!fs.existsSync(envPath)) continue;
+    try {
+      const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        const eqIdx = trimmed.indexOf('=');
+        if (eqIdx <= 0) continue;
+        const key = trimmed.slice(0, eqIdx).trim();
+        let val = trimmed.slice(eqIdx + 1).trim();
+        if (
+          (val.startsWith('"') && val.endsWith('"')) ||
+          (val.startsWith("'") && val.endsWith("'"))
+        ) {
+          val = val.slice(1, -1);
+        }
+        if (key && process.env[key] === undefined) {
+          process.env[key] = val;
+        }
+      }
+      break;
+    } catch {
+      // Ignore unreadable .env and fall back to process environment
+    }
+  }
+}
+
+loadEnvFile();
 
 function ensurePortFree(port: number) {
   if (process.platform !== 'win32') {
@@ -33,13 +72,20 @@ function ensurePortFree(port: number) {
   } catch {}
 }
 
+const logger = new Logger('Bootstrap');
+
 async function bootstrap() {
+  const isProd = process.env.NODE_ENV === 'production';
   const PORT = Number(process.env.PORT) || 4000;
-  ensurePortFree(PORT);
+  if (!isProd) {
+    ensurePortFree(PORT);
+  }
 
   const app = await NestFactory.create(AppModule);
 
   app.enableShutdownHooks();
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  app.useGlobalPipes(new ValidationPipe({ transform: true, forbidUnknownValues: false }));
 
   app.use(json({ limit: '50mb' }));
   app.use(urlencoded({ extended: true, limit: '50mb' }));
@@ -52,14 +98,17 @@ async function bootstrap() {
   app.enableCors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
+      if (extraOrigins.includes(origin)) {
+        return callback(null, true);
+      }
       if (
-        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin) ||
-        /^https?:\/\/(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)\d+\.\d+(:\d+)?$/i.test(origin) ||
-        extraOrigins.includes(origin)
+        !isProd &&
+        (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin) ||
+          /^https?:\/\/(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)\d+\.\d+(:\d+)?$/i.test(origin))
       ) {
         return callback(null, true);
       }
-      return callback(new Error('Origin not allowed by CORS policy'), false);
+      return callback(null, false);
     },
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     allowedHeaders: 'Content-Type,Authorization,Accept',
@@ -70,14 +119,14 @@ async function bootstrap() {
 
   try {
     await app.listen(PORT, '0.0.0.0');
-    console.log(`✨ PlanZoo Shared Backend API is running on http://localhost:${PORT}/api`);
+    logger.log(`✨ PlanZoo Shared Backend API is running on http://localhost:${PORT}/api`);
   } catch (err: any) {
-    if (err?.code === 'EADDRINUSE') {
-      console.warn(`⚠️ Port ${PORT} busy, retrying after free...`);
+    if (!isProd && err?.code === 'EADDRINUSE') {
+      logger.warn(`⚠️ Port ${PORT} busy, retrying after free...`);
       ensurePortFree(PORT);
       await new Promise((r) => setTimeout(r, 1000));
       await app.listen(PORT, '0.0.0.0');
-      console.log(`✨ PlanZoo Shared Backend API is running on http://localhost:${PORT}/api`);
+      logger.log(`✨ PlanZoo Shared Backend API is running on http://localhost:${PORT}/api`);
       return;
     }
     throw err;
@@ -85,5 +134,5 @@ async function bootstrap() {
 }
 
 bootstrap().catch((err) => {
-  console.error('Fatal bootstrap error:', err);
+  new Logger('Bootstrap').error('Fatal bootstrap error:', err);
 });

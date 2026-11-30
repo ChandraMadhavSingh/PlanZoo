@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { safeSetLocalStorage } from './safe-browser';
 
 export type LanguageCode = 'EN' | 'HI' | 'TA' | 'TE' | 'KN' | 'ML' | 'BN' | 'MR';
 
@@ -1661,7 +1662,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const setLanguage = (lang: LanguageCode) => {
     setCurrentLanguageState(lang);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('planzoo_language', lang);
+      safeSetLocalStorage('planzoo_language', lang);
       document.documentElement.lang = lang.toLowerCase();
     }
   };

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { ChatThread, ChatMessage } from '../types';
+import { generateId } from '../common/id.util';
 
 @Injectable()
 export class ChatService {
@@ -68,7 +69,7 @@ export class ChatService {
     let sql = `
       SELECT t.*, u.avatar AS live_customer_avatar
       FROM \`chat_threads\` t
-      LEFT JOIN \`users\` u ON (t.customer_id = u.id OR (t.customer_id IS NULL AND (t.customer_email = u.email OR t.customer_name = u.name)))
+      LEFT JOIN \`users\` u ON (t.customer_id = u.id OR (t.customer_id IS NULL AND LENGTH(COALESCE(t.customer_email, '')) > 0 AND LOWER(t.customer_email) = LOWER(u.email)))
     `;
     const params: any[] = [];
     const clauses: string[] = [];
@@ -108,7 +109,7 @@ export class ChatService {
     const rows = await this.db.query(
       `SELECT t.*, u.avatar AS live_customer_avatar
        FROM \`chat_threads\` t
-       LEFT JOIN \`users\` u ON (t.customer_id = u.id OR (t.customer_id IS NULL AND (t.customer_email = u.email OR t.customer_name = u.name)))
+       LEFT JOIN \`users\` u ON (t.customer_id = u.id OR (t.customer_id IS NULL AND LENGTH(COALESCE(t.customer_email, '')) > 0 AND LOWER(t.customer_email) = LOWER(u.email)))
        WHERE t.\`vendor_id\` IN (${placeholders})
        ORDER BY t.\`created_at\` DESC`,
       vendorIds
@@ -135,7 +136,7 @@ export class ChatService {
       paymentCard?: any;
     }
   ): Promise<ChatMessage> {
-    const id = `msg-${Date.now()}`;
+    const id = generateId('msg');
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const timestamp = timeStr;
@@ -231,18 +232,22 @@ export class ChatService {
     const custEmail = customerData?.customerEmail ? customerData.customerEmail.trim() : '';
     const custAvatar = customerData?.customerAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80';
 
-    // 1. If customerId is provided, check for existing thread between this customer and vendor
-    if (custId) {
-      const existing = await this.db.query(
-        'SELECT * FROM `chat_threads` WHERE `vendor_id` = ? AND (`customer_id` = ? OR `customer_name` = ?) LIMIT 1',
-        [vendorId, custId, custName]
-      );
+    // 1. Match existing thread ONLY by authenticated customerId or non-empty normalized email (never by display name!)
+    if (custId || custEmail) {
+      const lookupSql = custId && custEmail
+        ? 'SELECT * FROM `chat_threads` WHERE `vendor_id` = ? AND (`customer_id` = ? OR (LENGTH(COALESCE(`customer_email`, "")) > 0 AND LOWER(`customer_email`) = LOWER(?))) LIMIT 1'
+        : custId
+        ? 'SELECT * FROM `chat_threads` WHERE `vendor_id` = ? AND `customer_id` = ? LIMIT 1'
+        : 'SELECT * FROM `chat_threads` WHERE `vendor_id` = ? AND LENGTH(COALESCE(`customer_email`, "")) > 0 AND LOWER(`customer_email`) = LOWER(?) LIMIT 1';
+      const lookupParams = custId && custEmail
+        ? [vendorId, custId, custEmail]
+        : [vendorId, custId || custEmail];
+      const existing = await this.db.query(lookupSql, lookupParams);
       if (existing.length > 0) {
-        // Update customer details if they changed
         const updateAvatarClause = custAvatar ? ', `customer_avatar` = ?' : '';
         const params = custAvatar
-          ? [custId, custName, custPhone, custEmail, custAvatar, existing[0].id]
-          : [custId, custName, custPhone, custEmail, existing[0].id];
+          ? [custId || existing[0].customer_id, custName, custPhone, custEmail, custAvatar, existing[0].id]
+          : [custId || existing[0].customer_id, custName, custPhone, custEmail, existing[0].id];
         await this.db.query(
           `UPDATE \`chat_threads\` SET \`customer_id\` = ?, \`customer_name\` = ?, \`customer_phone\` = ?, \`customer_email\` = ?${updateAvatarClause} WHERE \`id\` = ?`,
           params
@@ -250,7 +255,7 @@ export class ChatService {
         const refreshed = await this.db.query(
           `SELECT t.*, u.avatar AS live_customer_avatar
            FROM \`chat_threads\` t
-           LEFT JOIN \`users\` u ON (t.customer_id = u.id OR (t.customer_id IS NULL AND (t.customer_email = u.email OR t.customer_name = u.name)))
+           LEFT JOIN \`users\` u ON (t.customer_id = u.id OR (t.customer_id IS NULL AND LENGTH(COALESCE(t.customer_email, '')) > 0 AND LOWER(t.customer_email) = LOWER(u.email)))
            WHERE t.\`id\` = ? LIMIT 1`,
           [existing[0].id]
         );
@@ -258,33 +263,11 @@ export class ChatService {
       }
     }
 
-    // 2. Check if a thread with this customer name already exists for this vendor
-    const existingByName = await this.db.query(
-      'SELECT * FROM `chat_threads` WHERE `vendor_id` = ? AND `customer_name` = ? LIMIT 1',
-      [vendorId, custName]
-    );
-    if (existingByName.length > 0) {
-      if (custId || custAvatar) {
-        await this.db.query(
-          'UPDATE `chat_threads` SET `customer_id` = COALESCE(?, `customer_id`), `customer_avatar` = COALESCE(?, `customer_avatar`) WHERE `id` = ?',
-          [custId, custAvatar, existingByName[0].id]
-        );
-      }
-      const refreshed = await this.db.query(
-        `SELECT t.*, u.avatar AS live_customer_avatar
-         FROM \`chat_threads\` t
-         LEFT JOIN \`users\` u ON (t.customer_id = u.id OR (t.customer_id IS NULL AND (t.customer_email = u.email OR t.customer_name = u.name)))
-         WHERE t.\`id\` = ? LIMIT 1`,
-        [existingByName[0].id]
-      );
-      return this.mapThread(refreshed[0] || existingByName[0]);
-    }
-
-    // 3. Create brand new thread
+    // 2. Create brand new thread
     const vendorRows = await this.db.query('SELECT * FROM `vendors` WHERE `id` = ? LIMIT 1', [vendorId]);
     const vendor = vendorRows[0];
 
-    const id = `th-${Date.now()}`;
+    const id = generateId('th');
     const vendorName = vendor ? vendor.name : 'Event Specialist';
     const vendorLogo = vendor ? (vendor.cover_image || vendor.logo || '') : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80';
     const vendorCategory = vendor ? vendor.category : 'General';
@@ -313,7 +296,7 @@ export class ChatService {
     await this.db.query(
       'INSERT INTO `chat_messages` (`id`, `thread_id`, `sender`, `sender_name`, `text`, `timestamp`) VALUES (?, ?, "system", "PlanZoo Concierge", ?, "Just now")',
       [
-        `msg-${Date.now()}`,
+        generateId('msg'),
         id,
         `Welcome ${custName}! You are connected directly with ${vendorName} on PlanZoo. Ask questions about packages, pricing, dates, and event customizations.`,
       ]
@@ -322,7 +305,7 @@ export class ChatService {
     const created = await this.db.query(
       `SELECT t.*, u.avatar AS live_customer_avatar
        FROM \`chat_threads\` t
-       LEFT JOIN \`users\` u ON (t.customer_id = u.id OR (t.customer_id IS NULL AND (t.customer_email = u.email OR t.customer_name = u.name)))
+       LEFT JOIN \`users\` u ON (t.customer_id = u.id OR (t.customer_id IS NULL AND LENGTH(COALESCE(t.customer_email, '')) > 0 AND LOWER(t.customer_email) = LOWER(u.email)))
        WHERE t.\`id\` = ? LIMIT 1`,
       [id]
     );

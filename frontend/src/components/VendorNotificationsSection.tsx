@@ -233,7 +233,7 @@ export default function VendorNotificationsSection({
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: '#252C35' }}>
+              <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: '#252C35' }}>
                 Vendor Notifications
               </h1>
             </div>
@@ -406,7 +406,7 @@ export default function VendorNotificationsSection({
             <div style={{ width: '64px', height: '64px', borderRadius: '20px', backgroundColor: '#FAF6F0', color: '#722F37', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
               <BellOff size={30} />
             </div>
-            <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: 800, color: '#252C35' }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: 600, color: '#252C35' }}>
               No Notifications Found
             </h3>
             <p style={{ margin: 0, fontSize: '13px', color: '#6E7B8D', maxWidth: '440px', marginLeft: 'auto', marginRight: 'auto' }}>
@@ -440,7 +440,7 @@ export default function VendorNotificationsSection({
 
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '3px' }}>
-                      <span style={{ fontSize: '14.5px', fontWeight: 800, color: '#252C35' }}>
+                      <span style={{ fontSize: '14.5px', fontWeight: 600, color: '#252C35' }}>
                         {notif.title}
                       </span>
                       {isUnread && (

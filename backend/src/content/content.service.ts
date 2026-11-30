@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import {
   INITIAL_SITE_SECTIONS,
@@ -13,6 +13,8 @@ import {
 
 @Injectable()
 export class ContentService {
+  private readonly logger = new Logger(ContentService.name);
+
   constructor(private readonly db: DatabaseService) {}
 
   async getAllSections(): Promise<Record<string, SiteSectionItem>> {
@@ -52,7 +54,7 @@ export class ContentService {
       }
       return map;
     } catch (err) {
-      console.error('Error fetching site sections:', err);
+      this.logger.error('Error fetching site sections:', err);
       const fallback: Record<string, SiteSectionItem> = {};
       for (const item of INITIAL_SITE_SECTIONS) {
         fallback[item.section_key] = item;
@@ -178,13 +180,13 @@ export class ContentService {
       }
       return INITIAL_CATEGORY_TABS;
     } catch (err) {
-      console.error('Error fetching category tabs:', err);
+      this.logger.error('Error fetching category tabs:', err);
       return INITIAL_CATEGORY_TABS;
     }
   }
 
   async getEventTypes(): Promise<EventTypeItem[]> {
-    return [];
+    return INITIAL_EVENT_TYPES;
   }
 
   async getPopularLocations(): Promise<PopularLocationItem[]> {
@@ -205,7 +207,7 @@ export class ContentService {
         is_active: Boolean(r.is_active),
       }));
     } catch (err) {
-      console.error('Error fetching popular locations:', err);
+      this.logger.error('Error fetching popular locations:', err);
       return INITIAL_POPULAR_LOCATIONS;
     }
   }

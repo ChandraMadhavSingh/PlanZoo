@@ -220,7 +220,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
             <h2
               style={{
                 fontSize: '24px',
-                fontWeight: 900,
+                fontWeight: 600,
                 color: '#252C35',
                 margin: 0,
                 letterSpacing: '-0.5px',
@@ -299,7 +299,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                     <h3
                       style={{
                         fontSize: '22px',
-                        fontWeight: 900,
+                        fontWeight: 600,
                         color: '#252C35',
                         margin: 0,
                       }}
@@ -309,7 +309,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                     <span
                       style={{
                         fontSize: '11px',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         padding: '2px 8px',
                         borderRadius: '6px',
                         backgroundColor: plan.isActive ? '#ECFDF5' : '#F1F5F9',
@@ -327,7 +327,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                         background: 'linear-gradient(135deg, #722F37 0%, #8D3A44 100%)',
                         color: '#FFFFFF',
                         fontSize: '11px',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         padding: '4px 12px',
                         borderRadius: '999px',
                         display: 'inline-flex',
@@ -355,7 +355,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                     marginBottom: '20px',
                   }}
                 >
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#722F37', textTransform: 'uppercase', marginBottom: '10px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#722F37', textTransform: 'uppercase', marginBottom: '10px' }}>
                     CONFIGURED PRICING & DISCOUNTS
                   </div>
 
@@ -363,7 +363,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                     {/* Monthly */}
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <span style={{ fontSize: '13px', fontWeight: 700, color: '#252C35' }}>Monthly Rate</span>
-                      <span style={{ fontSize: '16px', fontWeight: 900, color: '#059669' }}>
+                      <span style={{ fontSize: '16px', fontWeight: 600, color: '#059669' }}>
                         ₹{plan.monthlyPrice.toLocaleString('en-IN')}
                         <span style={{ fontSize: '12px', color: '#5A6573', fontWeight: 600 }}> / mo</span>
                       </span>
@@ -373,12 +373,12 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E8E0D5', paddingTop: '8px' }}>
                       <div>
                         <span style={{ fontSize: '13px', fontWeight: 700, color: '#252C35' }}>6 Month Plan</span>
-                        <span style={{ fontSize: '11px', fontWeight: 800, color: '#059669', marginLeft: '6px', backgroundColor: '#ECFDF5', padding: '1px 6px', borderRadius: '4px' }}>
+                        <span style={{ fontSize: '11px', fontWeight: 600, color: '#059669', marginLeft: '6px', backgroundColor: '#ECFDF5', padding: '1px 6px', borderRadius: '4px' }}>
                           {plan.sixMonthDiscountPercent}% OFF
                         </span>
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <span style={{ fontSize: '15px', fontWeight: 900, color: '#722F37' }}>
+                        <span style={{ fontSize: '15px', fontWeight: 600, color: '#722F37' }}>
                           ₹{plan.sixMonthPrice.toLocaleString('en-IN')}
                         </span>
                         <span style={{ fontSize: '11px', color: '#5A6573', display: 'block' }}>
@@ -391,12 +391,12 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E8E0D5', paddingTop: '8px' }}>
                       <div>
                         <span style={{ fontSize: '13px', fontWeight: 700, color: '#252C35' }}>Yearly Plan</span>
-                        <span style={{ fontSize: '11px', fontWeight: 800, color: '#059669', marginLeft: '6px', backgroundColor: '#ECFDF5', padding: '1px 6px', borderRadius: '4px' }}>
+                        <span style={{ fontSize: '11px', fontWeight: 600, color: '#059669', marginLeft: '6px', backgroundColor: '#ECFDF5', padding: '1px 6px', borderRadius: '4px' }}>
                           {plan.yearlyDiscountPercent}% OFF
                         </span>
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <span style={{ fontSize: '15px', fontWeight: 900, color: '#722F37' }}>
+                        <span style={{ fontSize: '15px', fontWeight: 600, color: '#722F37' }}>
                           ₹{plan.yearlyPrice.toLocaleString('en-IN')}
                         </span>
                         <span style={{ fontSize: '11px', color: '#5A6573', display: 'block' }}>
@@ -409,7 +409,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
 
                 {/* Features Checklist */}
                 <div style={{ flex: 1, marginBottom: '20px' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#5A6573', textTransform: 'uppercase', marginBottom: '8px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#5A6573', textTransform: 'uppercase', marginBottom: '8px' }}>
                     INCLUDED FEATURES ({plan.features?.length || 0})
                   </div>
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -434,7 +434,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                     border: isPopular ? 'none' : '1.5px solid #E8E0D5',
                     borderRadius: '12px',
                     fontSize: '13.5px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -507,7 +507,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
               }}
             >
               <div>
-                <h3 style={{ fontSize: '20px', fontWeight: 900, color: '#722F37', margin: 0 }}>
+                <h3 style={{ fontSize: '20px', fontWeight: 600, color: '#722F37', margin: 0 }}>
                   Edit Subscription Plan: {formData.name}
                 </h3>
                 <p style={{ fontSize: '13px', color: '#5A6573', margin: '2px 0 0' }}>
@@ -541,7 +541,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
               {/* Plan Name & Tagline */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 800, color: '#252C35', marginBottom: '6px' }}>
+                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
                     Plan Name *
                   </label>
                   <input
@@ -562,7 +562,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 800, color: '#252C35', marginBottom: '6px' }}>
+                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
                     Display Order
                   </label>
                   <input
@@ -583,7 +583,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
               </div>
 
               <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 800, color: '#252C35', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
                   Subtitle / Target Audience Tagline
                 </label>
                 <input
@@ -604,7 +604,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
 
               {/* Toggles: Most Popular & Active */}
               <div style={{ display: 'flex', gap: '20px', marginBottom: '24px', backgroundColor: '#FAF6F0', padding: '12px 16px', borderRadius: '12px', border: '1.5px solid #E8E0D5' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 800, color: '#722F37' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: '#722F37' }}>
                   <input
                     type="checkbox"
                     checked={formData.isPopular}
@@ -614,7 +614,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                   <span>Mark as ⭐ Most Popular Plan</span>
                 </label>
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 800, color: '#059669' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: '#059669' }}>
                   <input
                     type="checkbox"
                     checked={formData.isActive}
@@ -627,20 +627,20 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
 
               {/* Section Divider: Pricing & Discount Rates */}
               <div style={{ borderTop: '1.5px solid #E8E0D5', paddingTop: '20px', marginBottom: '20px' }}>
-                <h4 style={{ fontSize: '15px', fontWeight: 900, color: '#722F37', margin: '0 0 14px' }}>
+                <h4 style={{ fontSize: '15px', fontWeight: 600, color: '#722F37', margin: '0 0 14px' }}>
                   💰 Plan Rates & Discount Percentages
                 </h4>
 
                 {/* 1. Monthly Rate */}
                 <div style={{ backgroundColor: '#FFFFFF', border: '1.5px solid #E8E0D5', borderRadius: '14px', padding: '16px', marginBottom: '14px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                    <label style={{ fontSize: '13px', fontWeight: 800, color: '#252C35' }}>
+                    <label style={{ fontSize: '13px', fontWeight: 600, color: '#252C35' }}>
                       Monthly Base Rate (₹) *
                     </label>
                     <span style={{ fontSize: '11px', color: '#5A6573', fontWeight: 600 }}>Billed per month</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '18px', fontWeight: 800, color: '#722F37' }}>₹</span>
+                    <span style={{ fontSize: '18px', fontWeight: 600, color: '#722F37' }}>₹</span>
                     <input
                       type="number"
                       value={formData.monthlyPrice}
@@ -653,7 +653,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                         borderRadius: '10px',
                         border: '1.5px solid #E8E0D5',
                         fontSize: '16px',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         color: '#059669',
                       }}
                     />
@@ -663,7 +663,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                 {/* 2. 6-Month Plan Rates */}
                 <div style={{ backgroundColor: '#FAF6F0', border: '1.5px solid #E8E0D5', borderRadius: '14px', padding: '16px', marginBottom: '14px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                    <div style={{ fontSize: '13px', fontWeight: 800, color: '#722F37' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#722F37' }}>
                       6-Month Plan Settings
                     </div>
                     <button
@@ -674,7 +674,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                         alignItems: 'center',
                         gap: '5px',
                         fontSize: '11.5px',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         color: '#722F37',
                         backgroundColor: '#FFFFFF',
                         border: '1px solid #E8E0D5',
@@ -706,12 +706,12 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                             borderRadius: '8px',
                             border: '1.5px solid #E8E0D5',
                             fontSize: '14px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             color: '#252C35',
                             backgroundColor: '#FFFFFF',
                           }}
                         />
-                        <span style={{ fontSize: '14px', fontWeight: 800, color: '#5A6573' }}>%</span>
+                        <span style={{ fontSize: '14px', fontWeight: 600, color: '#5A6573' }}>%</span>
                       </div>
                     </div>
 
@@ -720,7 +720,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                         Total 6-Month Price (₹)
                       </label>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontSize: '16px', fontWeight: 800, color: '#722F37' }}>₹</span>
+                        <span style={{ fontSize: '16px', fontWeight: 600, color: '#722F37' }}>₹</span>
                         <input
                           type="number"
                           value={formData.sixMonthPrice}
@@ -732,7 +732,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                             borderRadius: '8px',
                             border: '1.5px solid #E8E0D5',
                             fontSize: '14px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             color: '#059669',
                             backgroundColor: '#FFFFFF',
                           }}
@@ -745,7 +745,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                 {/* 3. Yearly Plan Rates */}
                 <div style={{ backgroundColor: '#FAF6F0', border: '1.5px solid #E8E0D5', borderRadius: '14px', padding: '16px', marginBottom: '20px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                    <div style={{ fontSize: '13px', fontWeight: 800, color: '#722F37' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#722F37' }}>
                       Yearly Plan Settings
                     </div>
                     <button
@@ -756,7 +756,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                         alignItems: 'center',
                         gap: '5px',
                         fontSize: '11.5px',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         color: '#722F37',
                         backgroundColor: '#FFFFFF',
                         border: '1px solid #E8E0D5',
@@ -788,12 +788,12 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                             borderRadius: '8px',
                             border: '1.5px solid #E8E0D5',
                             fontSize: '14px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             color: '#252C35',
                             backgroundColor: '#FFFFFF',
                           }}
                         />
-                        <span style={{ fontSize: '14px', fontWeight: 800, color: '#5A6573' }}>%</span>
+                        <span style={{ fontSize: '14px', fontWeight: 600, color: '#5A6573' }}>%</span>
                       </div>
                     </div>
 
@@ -802,7 +802,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                         Total Yearly Price (₹)
                       </label>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontSize: '16px', fontWeight: 800, color: '#722F37' }}>₹</span>
+                        <span style={{ fontSize: '16px', fontWeight: 600, color: '#722F37' }}>₹</span>
                         <input
                           type="number"
                           value={formData.yearlyPrice}
@@ -814,7 +814,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                             borderRadius: '8px',
                             border: '1.5px solid #E8E0D5',
                             fontSize: '14px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             color: '#059669',
                             backgroundColor: '#FFFFFF',
                           }}
@@ -828,7 +828,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
               {/* Section Divider: Features Content */}
               <div style={{ borderTop: '1.5px solid #E8E0D5', paddingTop: '20px', marginBottom: '16px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                  <h4 style={{ fontSize: '15px', fontWeight: 900, color: '#722F37', margin: 0 }}>
+                  <h4 style={{ fontSize: '15px', fontWeight: 600, color: '#722F37', margin: 0 }}>
                     ✨ Feature Bullet Points
                   </h4>
                   <span style={{ fontSize: '12px', color: '#5A6573' }}>
@@ -868,7 +868,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                       borderRadius: '8px',
                       padding: '9px 16px',
                       fontSize: '13px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -967,7 +967,7 @@ export default function SubscriptionPlansTab({ onBack, showToast }: Subscription
                     border: 'none',
                     borderRadius: '10px',
                     fontSize: '14px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     color: '#FFFFFF',
                     cursor: isSaving ? 'not-allowed' : 'pointer',
                     display: 'inline-flex',

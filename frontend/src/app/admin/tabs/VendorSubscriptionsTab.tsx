@@ -386,7 +386,7 @@ export default function VendorSubscriptionsTab({
             <h2
               style={{
                 fontSize: 'clamp(19px, 4.5vw, 24px)',
-                fontWeight: 900,
+                fontWeight: 600,
                 color: '#252C35',
                 margin: 0,
                 letterSpacing: '-0.5px',
@@ -453,12 +453,12 @@ export default function VendorSubscriptionsTab({
           }}
         >
           <div style={{ marginBottom: '8px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 900, color: '#722F37', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+            <span style={{ fontSize: '11px', fontWeight: 600, color: '#722F37', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
               Daily Revenue (Today)
             </span>
           </div>
 
-          <div style={{ fontSize: '26px', fontWeight: 900, color: '#252C35', margin: '4px 0' }}>
+          <div style={{ fontSize: '26px', fontWeight: 600, color: '#252C35', margin: '4px 0' }}>
             ₹{revenueMetrics.dailyRevenue.toLocaleString('en-IN')}
           </div>
 
@@ -491,12 +491,12 @@ export default function VendorSubscriptionsTab({
           }}
         >
           <div style={{ marginBottom: '8px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 900, color: '#722F37', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+            <span style={{ fontSize: '11px', fontWeight: 600, color: '#722F37', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
               Monthly Revenue ({currentMonthName})
             </span>
           </div>
 
-          <div style={{ fontSize: '26px', fontWeight: 900, color: '#252C35', margin: '4px 0' }}>
+          <div style={{ fontSize: '26px', fontWeight: 600, color: '#252C35', margin: '4px 0' }}>
             ₹{revenueMetrics.monthlyRevenue.toLocaleString('en-IN')}
           </div>
 
@@ -529,12 +529,12 @@ export default function VendorSubscriptionsTab({
           }}
         >
           <div style={{ marginBottom: '8px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 900, color: '#722F37', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+            <span style={{ fontSize: '11px', fontWeight: 600, color: '#722F37', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
               Yearly Revenue ({currentYear})
             </span>
           </div>
 
-          <div style={{ fontSize: '26px', fontWeight: 900, color: '#252C35', margin: '4px 0' }}>
+          <div style={{ fontSize: '26px', fontWeight: 600, color: '#252C35', margin: '4px 0' }}>
             ₹{revenueMetrics.yearlyRevenue.toLocaleString('en-IN')}
           </div>
 
@@ -566,12 +566,12 @@ export default function VendorSubscriptionsTab({
           onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#E8E0D5')}
         >
           <div style={{ marginBottom: '8px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 900, color: '#722F37', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+            <span style={{ fontSize: '11px', fontWeight: 600, color: '#722F37', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
               All-Time Revenue
             </span>
           </div>
 
-          <div style={{ fontSize: '26px', fontWeight: 900, color: '#722F37', margin: '4px 0' }}>
+          <div style={{ fontSize: '26px', fontWeight: 600, color: '#722F37', margin: '4px 0' }}>
             ₹{revenueMetrics.totalRevenue.toLocaleString('en-IN')}
           </div>
 
@@ -639,7 +639,7 @@ export default function VendorSubscriptionsTab({
                   padding: '8px 14px',
                   borderRadius: '10px',
                   fontSize: '13px',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   border: 'none',
                   cursor: 'pointer',
                   backgroundColor: activeView === 'vendors' ? '#FFFFFF' : 'transparent',
@@ -664,7 +664,7 @@ export default function VendorSubscriptionsTab({
                   padding: '8px 14px',
                   borderRadius: '10px',
                   fontSize: '13px',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   border: 'none',
                   cursor: 'pointer',
                   backgroundColor: activeView === 'transactions' ? '#FFFFFF' : 'transparent',
@@ -758,7 +758,7 @@ export default function VendorSubscriptionsTab({
                 minWidth: 0,
               }}
             >
-              <span style={{ fontSize: '12px', fontWeight: 800, color: '#6E7B8D', whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: '12px', fontWeight: 600, color: '#6E7B8D', whiteSpace: 'nowrap' }}>
                 Status:
               </span>
               {(['all', 'active', 'expiring_soon', 'expired'] as const).map((st) => {
@@ -786,7 +786,7 @@ export default function VendorSubscriptionsTab({
                       padding: '6px 12px',
                       borderRadius: '8px',
                       fontSize: '12px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       border: isSelected ? '1.5px solid #722F37' : '1px solid #E8E0D5',
                       backgroundColor: isSelected ? '#FAF6F0' : '#FFFFFF',
                       color: isSelected ? '#722F37' : '#5A6573',
@@ -807,7 +807,7 @@ export default function VendorSubscriptionsTab({
                         borderRadius: '999px',
                         backgroundColor: isSelected ? '#722F37' : '#F3F4F6',
                         color: isSelected ? '#FFFFFF' : '#6B7280',
-                        fontWeight: 800,
+                        fontWeight: 600,
                       }}
                     >
                       {count}
@@ -823,7 +823,7 @@ export default function VendorSubscriptionsTab({
                 className="vendor-subs-category-group"
                 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: 'auto', flexShrink: 0 }}
               >
-                <span style={{ fontSize: '12px', fontWeight: 800, color: '#6E7B8D', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: '#6E7B8D', whiteSpace: 'nowrap' }}>
                   Category:
                 </span>
                 <select
@@ -863,7 +863,7 @@ export default function VendorSubscriptionsTab({
                   padding: '5px 12px',
                   borderRadius: '8px',
                   fontSize: '12px',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   color: '#722F37',
                 }}
               >
@@ -902,12 +902,12 @@ export default function VendorSubscriptionsTab({
             {isLoading ? (
               <div style={{ padding: '60px 20px', textAlign: 'center', color: '#722F37' }}>
                 <RefreshCw size={28} className="animate-spin" style={{ margin: '0 auto 12px' }} />
-                <div style={{ fontWeight: 800 }}>Loading subscribed vendor records from database...</div>
+                <div style={{ fontWeight: 600 }}>Loading subscribed vendor records from database...</div>
               </div>
             ) : filteredVendors.length === 0 ? (
               <div style={{ padding: '60px 20px', textAlign: 'center' }}>
                 <Building2 size={36} color="#8C95A3" style={{ margin: '0 auto 12px' }} />
-                <h4 style={{ fontSize: '16px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                <h4 style={{ fontSize: '16px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                   No subscribed vendors found
                 </h4>
                 <p style={{ fontSize: '13px', color: '#5A6573', margin: '4px 0 0' }}>
@@ -934,7 +934,7 @@ export default function VendorSubscriptionsTab({
                         borderBottom: '1.5px solid #E8E0D5',
                         color: '#6E7B8D',
                         fontSize: '11px',
-                        fontWeight: 900,
+                        fontWeight: 600,
                         textTransform: 'uppercase',
                         letterSpacing: '0.5px',
                       }}
@@ -987,7 +987,7 @@ export default function VendorSubscriptionsTab({
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     color: '#722F37',
-                                    fontWeight: 900,
+                                    fontWeight: 600,
                                     fontSize: '16px',
                                   }}
                                 >
@@ -996,7 +996,7 @@ export default function VendorSubscriptionsTab({
                               )}
                               <div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <span style={{ fontSize: '14px', fontWeight: 800, color: '#252C35' }}>
+                                  <span style={{ fontSize: '14px', fontWeight: 600, color: '#252C35' }}>
                                     {vendor.serviceName}
                                   </span>
                                   {vendor.verified && (
@@ -1021,7 +1021,7 @@ export default function VendorSubscriptionsTab({
                                   borderRadius: '6px',
                                   padding: '3px 8px',
                                   fontSize: '12px',
-                                  fontWeight: 800,
+                                  fontWeight: 600,
                                   color: '#722F37',
                                   width: 'fit-content',
                                 }}
@@ -1054,12 +1054,12 @@ export default function VendorSubscriptionsTab({
                                   justifyContent: 'center',
                                   color: '#722F37',
                                   fontSize: '12px',
-                                  fontWeight: 800,
+                                  fontWeight: 600,
                                 }}
                               >
                                 <User size={14} />
                               </div>
-                              <span style={{ fontSize: '13px', fontWeight: 800, color: '#252C35' }}>
+                              <span style={{ fontSize: '13px', fontWeight: 600, color: '#252C35' }}>
                                 {vendor.ownerName}
                               </span>
                             </div>
@@ -1115,11 +1115,11 @@ export default function VendorSubscriptionsTab({
                           {/* 5. Plan Taken */}
                           <td style={{ padding: '16px 16px' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                              <span style={{ fontSize: '13px', fontWeight: 900, color: '#722F37' }}>
+                              <span style={{ fontSize: '13px', fontWeight: 600, color: '#722F37' }}>
                                 {vendor.planLabel}
                               </span>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <span style={{ fontSize: '12px', fontWeight: 800, color: '#059669' }}>
+                                <span style={{ fontSize: '12px', fontWeight: 600, color: '#059669' }}>
                                   ₹{vendor.amount.toLocaleString('en-IN')}
                                 </span>
                                 <span style={{ fontSize: '10px', color: '#8C95A3', backgroundColor: '#F0EAE1', padding: '1px 5px', borderRadius: '4px' }}>
@@ -1137,7 +1137,7 @@ export default function VendorSubscriptionsTab({
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <Calendar size={14} color="#722F37" />
-                                <span style={{ fontSize: '13px', fontWeight: 900, color: '#252C35' }}>
+                                <span style={{ fontSize: '13px', fontWeight: 600, color: '#252C35' }}>
                                   {vendor.planValidTillFormatted}
                                 </span>
                               </div>
@@ -1211,12 +1211,12 @@ export default function VendorSubscriptionsTab({
             {isLoading ? (
               <div style={{ padding: '60px 20px', textAlign: 'center', color: '#722F37' }}>
                 <RefreshCw size={28} className="animate-spin" style={{ margin: '0 auto 12px' }} />
-                <div style={{ fontWeight: 800 }}>Loading subscription payment history...</div>
+                <div style={{ fontWeight: 600 }}>Loading subscription payment history...</div>
               </div>
             ) : filteredTransactions.length === 0 ? (
               <div style={{ padding: '60px 20px', textAlign: 'center' }}>
                 <Receipt size={36} color="#8C95A3" style={{ margin: '0 auto 12px' }} />
-                <h4 style={{ fontSize: '16px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                <h4 style={{ fontSize: '16px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                   No transaction records found
                 </h4>
                 <p style={{ fontSize: '13px', color: '#5A6573', margin: '4px 0 0' }}>
@@ -1241,7 +1241,7 @@ export default function VendorSubscriptionsTab({
                         borderBottom: '1.5px solid #E8E0D5',
                         color: '#6E7B8D',
                         fontSize: '11px',
-                        fontWeight: 900,
+                        fontWeight: 600,
                         textTransform: 'uppercase',
                         letterSpacing: '0.5px',
                       }}
@@ -1268,7 +1268,7 @@ export default function VendorSubscriptionsTab({
                           }}
                         >
                           <td style={{ padding: '16px 20px' }}>
-                            <div style={{ fontFamily: 'monospace', fontSize: '12px', fontWeight: 800, color: '#722F37' }}>
+                            <div style={{ fontFamily: 'monospace', fontSize: '12px', fontWeight: 600, color: '#722F37' }}>
                               {sub.transactionId}
                             </div>
                             <div style={{ fontSize: '11px', color: '#8C95A3', marginTop: '2px' }}>
@@ -1277,7 +1277,7 @@ export default function VendorSubscriptionsTab({
                           </td>
 
                           <td style={{ padding: '16px 16px' }}>
-                            <div style={{ fontSize: '14px', fontWeight: 800, color: '#252C35' }}>
+                            <div style={{ fontSize: '14px', fontWeight: 600, color: '#252C35' }}>
                               {sub.serviceName}
                             </div>
                             <div style={{ fontSize: '12px', color: '#5A6573' }}>
@@ -1294,7 +1294,7 @@ export default function VendorSubscriptionsTab({
                                 borderRadius: '6px',
                                 padding: '2px 8px',
                                 fontSize: '11px',
-                                fontWeight: 800,
+                                fontWeight: 600,
                                 color: '#722F37',
                               }}
                             >
@@ -1303,13 +1303,13 @@ export default function VendorSubscriptionsTab({
                           </td>
 
                           <td style={{ padding: '16px 16px' }}>
-                            <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35' }}>
+                            <div style={{ fontSize: '13px', fontWeight: 600, color: '#252C35' }}>
                               {sub.planLabel}
                             </div>
                           </td>
 
                           <td style={{ padding: '16px 16px' }}>
-                            <span style={{ fontSize: '14px', fontWeight: 900, color: '#059669' }}>
+                            <span style={{ fontSize: '14px', fontWeight: 600, color: '#059669' }}>
                               ₹{sub.amount.toLocaleString('en-IN')}
                             </span>
                           </td>
@@ -1318,7 +1318,7 @@ export default function VendorSubscriptionsTab({
                             <span
                               style={{
                                 fontSize: '11px',
-                                fontWeight: 800,
+                                fontWeight: 600,
                                 padding: '3px 8px',
                                 borderRadius: '6px',
                                 backgroundColor: '#ECFDF5',
@@ -1410,7 +1410,7 @@ export default function VendorSubscriptionsTab({
                   <CalendarCheck size={22} />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '18px', fontWeight: 900, color: '#252C35', margin: 0 }}>
+                  <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                     Extend Plan Validity
                   </h3>
                   <p style={{ fontSize: '13px', color: '#5A6573', margin: '2px 0 0' }}>
@@ -1449,18 +1449,18 @@ export default function VendorSubscriptionsTab({
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#6E7B8D', textTransform: 'uppercase' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6E7B8D', textTransform: 'uppercase' }}>
                     Current Valid Till
                   </div>
-                  <div style={{ fontSize: '16px', fontWeight: 900, color: '#722F37', marginTop: '2px' }}>
+                  <div style={{ fontSize: '16px', fontWeight: 600, color: '#722F37', marginTop: '2px' }}>
                     {selectedVendorForExtend.planValidTillFormatted}
                   </div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#6E7B8D', textTransform: 'uppercase' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#6E7B8D', textTransform: 'uppercase' }}>
                     Category & Subcategory
                   </div>
-                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35', marginTop: '2px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#252C35', marginTop: '2px' }}>
                     {selectedVendorForExtend.categoryWithSubcategory}
                   </div>
                 </div>
@@ -1468,7 +1468,7 @@ export default function VendorSubscriptionsTab({
 
               {/* Choose Extension Period */}
               <div style={{ marginBottom: '18px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '8px' }}>
                   Select Validity Extension Duration
                 </label>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
@@ -1490,7 +1490,7 @@ export default function VendorSubscriptionsTab({
                           border: isSelected ? '2px solid #722F37' : '1.5px solid #E8E0D5',
                           backgroundColor: isSelected ? '#FAF6F0' : '#FFFFFF',
                           color: isSelected ? '#722F37' : '#252C35',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           fontSize: '13px',
                           cursor: 'pointer',
                           transition: 'all 0.15s ease',
@@ -1506,7 +1506,7 @@ export default function VendorSubscriptionsTab({
               {/* Custom Date Input if selected */}
               {extendOption === 'custom' && (
                 <div style={{ marginBottom: '18px' }}>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '6px' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
                     New Expiration Date
                   </label>
                   <input
@@ -1529,7 +1529,7 @@ export default function VendorSubscriptionsTab({
 
               {/* Plan Tier Selection */}
               <div style={{ marginBottom: '18px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
                   Subscription Tier Level
                 </label>
                 <select
@@ -1565,7 +1565,7 @@ export default function VendorSubscriptionsTab({
 
               {/* Optional Admin Note */}
               <div style={{ marginBottom: '24px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
                   Reason / Note (Optional)
                 </label>
                 <input
@@ -1613,7 +1613,7 @@ export default function VendorSubscriptionsTab({
                     border: 'none',
                     backgroundColor: '#722F37',
                     fontSize: '13px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     color: '#FFFFFF',
                     cursor: isSubmittingExtend ? 'not-allowed' : 'pointer',
                     display: 'inline-flex',
@@ -1683,7 +1683,7 @@ export default function VendorSubscriptionsTab({
               }}
             >
               <div>
-                <h3 style={{ fontSize: '18px', fontWeight: 900, color: '#252C35', margin: 0 }}>
+                <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                   Subscription History: {vendorHistoryModal.vendor.serviceName}
                 </h3>
                 <p style={{ fontSize: '12px', color: '#5A6573', margin: '2px 0 0' }}>
@@ -1727,13 +1727,13 @@ export default function VendorSubscriptionsTab({
                     >
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontSize: '14px', fontWeight: 900, color: '#722F37' }}>
+                          <span style={{ fontSize: '14px', fontWeight: 600, color: '#722F37' }}>
                             {txn.planLabel}
                           </span>
                           <span
                             style={{
                               fontSize: '11px',
-                              fontWeight: 800,
+                              fontWeight: 600,
                               padding: '2px 6px',
                               borderRadius: '4px',
                               backgroundColor: '#ECFDF5',
@@ -1752,7 +1752,7 @@ export default function VendorSubscriptionsTab({
                       </div>
 
                       <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontSize: '16px', fontWeight: 900, color: '#059669' }}>
+                        <div style={{ fontSize: '16px', fontWeight: 600, color: '#059669' }}>
                           ₹{txn.amount.toLocaleString('en-IN')}
                         </div>
                         <div style={{ fontSize: '11px', color: '#8C95A3', marginTop: '2px' }}>
@@ -1837,7 +1837,7 @@ export default function VendorSubscriptionsTab({
               }}
             >
               <div>
-                <h3 style={{ fontSize: '18px', fontWeight: 900, color: '#252C35', margin: 0 }}>
+                <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                   Subscription Revenue &amp; Reset Schedule
                 </h3>
                 <p style={{ fontSize: '12px', color: '#5A6573', margin: '2px 0 0' }}>
@@ -1865,24 +1865,24 @@ export default function VendorSubscriptionsTab({
               {/* Top 3 Summary Cards */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
                 <div style={{ padding: '14px', borderRadius: '12px', backgroundColor: '#FAF6F0', border: '1px solid #E8E0D5', textAlign: 'center' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#722F37', textTransform: 'uppercase' }}>Daily Revenue</div>
-                  <div style={{ fontSize: '20px', fontWeight: 900, color: '#252C35', margin: '4px 0' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#722F37', textTransform: 'uppercase' }}>Daily Revenue</div>
+                  <div style={{ fontSize: '20px', fontWeight: 600, color: '#252C35', margin: '4px 0' }}>
                     ₹{revenueMetrics.dailyRevenue.toLocaleString('en-IN')}
                   </div>
                   <div style={{ fontSize: '10.5px', color: '#059669', fontWeight: 700 }}>Resets 12:00 AM tonight</div>
                 </div>
 
                 <div style={{ padding: '14px', borderRadius: '12px', backgroundColor: '#FAF6F0', border: '1px solid #E8E0D5', textAlign: 'center' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#722F37', textTransform: 'uppercase' }}>Monthly Revenue</div>
-                  <div style={{ fontSize: '20px', fontWeight: 900, color: '#252C35', margin: '4px 0' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#722F37', textTransform: 'uppercase' }}>Monthly Revenue</div>
+                  <div style={{ fontSize: '20px', fontWeight: 600, color: '#252C35', margin: '4px 0' }}>
                     ₹{revenueMetrics.monthlyRevenue.toLocaleString('en-IN')}
                   </div>
                   <div style={{ fontSize: '10.5px', color: '#2563EB', fontWeight: 700 }}>Resets 1st of next month</div>
                 </div>
 
                 <div style={{ padding: '14px', borderRadius: '12px', backgroundColor: '#FAF6F0', border: '1px solid #E8E0D5', textAlign: 'center' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#722F37', textTransform: 'uppercase' }}>Yearly Revenue</div>
-                  <div style={{ fontSize: '20px', fontWeight: 900, color: '#252C35', margin: '4px 0' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: '#722F37', textTransform: 'uppercase' }}>Yearly Revenue</div>
+                  <div style={{ fontSize: '20px', fontWeight: 600, color: '#252C35', margin: '4px 0' }}>
                     ₹{revenueMetrics.yearlyRevenue.toLocaleString('en-IN')}
                   </div>
                   <div style={{ fontSize: '10.5px', color: '#7C3AED', fontWeight: 700 }}>Resets Jan 1st 12:00 AM</div>
@@ -1898,7 +1898,7 @@ export default function VendorSubscriptionsTab({
                   border: '1.5px solid #BBF7D0',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', color: '#166534', fontWeight: 800, fontSize: '13.5px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', color: '#166534', fontWeight: 600, fontSize: '13.5px' }}>
                   <Clock size={16} />
                   <span>Automated Calendar Reset Rules</span>
                 </div>
@@ -1911,7 +1911,7 @@ export default function VendorSubscriptionsTab({
 
               {/* Revenue Inflow Breakdown by Tier */}
               <div>
-                <h4 style={{ fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <h4 style={{ fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   Inflow by Subscription Tier
                 </h4>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
@@ -1920,7 +1920,7 @@ export default function VendorSubscriptionsTab({
                     return (
                       <div key={tier} style={{ padding: '12px', borderRadius: '10px', border: '1px solid #E8E0D5', backgroundColor: '#FFFFFF' }}>
                         <div style={{ fontSize: '12px', fontWeight: 700, color: '#5A6573' }}>{tier} Plan</div>
-                        <div style={{ fontSize: '16px', fontWeight: 900, color: '#252C35', marginTop: '2px' }}>
+                        <div style={{ fontSize: '16px', fontWeight: 600, color: '#252C35', marginTop: '2px' }}>
                           ₹{tData.revenue.toLocaleString('en-IN')}
                         </div>
                         <div style={{ fontSize: '11px', color: '#8C95A3' }}>{tData.count} subscription(s)</div>
@@ -1932,7 +1932,7 @@ export default function VendorSubscriptionsTab({
 
               {/* Revenue Inflow Breakdown by Duration */}
               <div>
-                <h4 style={{ fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <h4 style={{ fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   Inflow by Billing Duration
                 </h4>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
@@ -1941,7 +1941,7 @@ export default function VendorSubscriptionsTab({
                     return (
                       <div key={dur} style={{ padding: '12px', borderRadius: '10px', border: '1px solid #E8E0D5', backgroundColor: '#FFFFFF' }}>
                         <div style={{ fontSize: '12px', fontWeight: 700, color: '#5A6573' }}>{dur}</div>
-                        <div style={{ fontSize: '16px', fontWeight: 900, color: '#252C35', marginTop: '2px' }}>
+                        <div style={{ fontSize: '16px', fontWeight: 600, color: '#252C35', marginTop: '2px' }}>
                           ₹{dData.revenue.toLocaleString('en-IN')}
                         </div>
                         <div style={{ fontSize: '11px', color: '#8C95A3' }}>{dData.count} subscription(s)</div>
@@ -1963,7 +1963,7 @@ export default function VendorSubscriptionsTab({
                 justifyContent: 'space-between',
               }}
             >
-              <div style={{ fontSize: '13px', fontWeight: 800, color: '#722F37' }}>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: '#722F37' }}>
                 All-Time Revenue: ₹{revenueMetrics.totalRevenue.toLocaleString('en-IN')}
               </div>
               <button

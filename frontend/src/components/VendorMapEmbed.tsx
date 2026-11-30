@@ -136,7 +136,7 @@ export default function VendorMapEmbed({
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h3 style={{ fontSize: '15.5px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+              <h3 style={{ fontSize: '15.5px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                 {title || defaultTitle}
               </h3>
               {isAdminView && (

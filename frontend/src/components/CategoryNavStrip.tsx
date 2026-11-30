@@ -257,20 +257,17 @@ function CategoryNavStripContent({
   const router = useRouter();
   const { t } = useLanguage();
 
+  const searchParamsKey = searchParams.toString();
   const isHidden =
     pathname?.startsWith('/login') ||
     pathname?.startsWith('/signup') ||
     pathname?.startsWith('/notifications') ||
     pathname?.startsWith('/menu');
 
-  if (isHidden) {
-    return null;
-  }
-
   const [dbCategories, setDbCategories] = useState<CategoryItem[] | null>(null);
 
   useEffect(() => {
-    if (!customCategories) {
+    if (!customCategories && !isHidden) {
       // 1. Prioritize master categories directly from database
       api.getCategories().then((cats) => {
         if (cats && cats.length > 0) {
@@ -302,7 +299,7 @@ function CategoryNavStripContent({
         }
       }).catch(() => {});
     }
-  }, [customCategories]);
+  }, [customCategories, isHidden]);
 
   const categories = customCategories || dbCategories || defaultCategories;
 
@@ -340,7 +337,7 @@ function CategoryNavStripContent({
     }
 
     return '';
-  }, [activeId, searchParams.toString(), pathname, categories]);
+  }, [activeId, searchParams, pathname, categories]);
 
   // Optimistic ID so the icon shifts instantly on the very 1st click (0ms delay)
   const [optimisticId, setOptimisticId] = useState<string | null>(null);
@@ -374,7 +371,11 @@ function CategoryNavStripContent({
   // Clear optimistic ID when route settles
   useEffect(() => {
     setOptimisticId(null);
-  }, [pathname, searchParams.toString()]);
+  }, [pathname, searchParamsKey]);
+
+  if (isHidden) {
+    return null;
+  }
 
   const currentActiveId = optimisticId || activeTabId || derivedActiveId;
 

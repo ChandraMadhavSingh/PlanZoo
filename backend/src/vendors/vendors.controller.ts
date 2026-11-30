@@ -363,7 +363,12 @@ export class VendorsController {
 
   // Dedicated Subservice Package Endpoints (vendor_packages database table)
   @Get(':id/packages')
-  async getPackages(@Param('id') vendorId: string) {
+  @UseGuards(OptionalAuthGuard)
+  async getPackages(@Req() req: any, @Param('id') vendorId: string) {
+    const vendor = await this.vendorsService.findById(vendorId, req?.user || null);
+    if (!vendor) {
+      return { success: true, total: 0, data: [] };
+    }
     const data = await this.vendorsService.getPackages(vendorId);
     return {
       success: true,
@@ -373,7 +378,12 @@ export class VendorsController {
   }
 
   @Get(':id/packages/:pkgId')
-  async getPackage(@Param('id') vendorId: string, @Param('pkgId') pkgId: string) {
+  @UseGuards(OptionalAuthGuard)
+  async getPackage(@Req() req: any, @Param('id') vendorId: string, @Param('pkgId') pkgId: string) {
+    const vendor = await this.vendorsService.findById(vendorId, req?.user || null);
+    if (!vendor) {
+      return { success: false, message: 'Subservice package not found', data: null };
+    }
     const data = await this.vendorsService.getPackage(vendorId, pkgId);
     if (!data) {
       return { success: false, message: 'Subservice package not found', data: null };
@@ -385,8 +395,9 @@ export class VendorsController {
   @UseGuards(AuthGuard)
   @Roles('vendor', 'admin')
   async createPackage(@Req() req: any, @Param('id') vendorId: string, @Body() body: any) {
-    await this.ensureVendorOwnership(vendorId, req.user as AuthenticatedUser);
-    const data = await this.vendorsService.createPackage(vendorId, body);
+    const actor = req.user as AuthenticatedUser;
+    await this.ensureVendorOwnership(vendorId, actor);
+    const data = await this.vendorsService.createPackage(vendorId, body, actor);
     return {
       success: true,
       message: 'Subservice package created successfully in database',
@@ -403,8 +414,9 @@ export class VendorsController {
     @Param('pkgId') pkgId: string,
     @Body() body: any
   ) {
-    await this.ensureVendorOwnership(vendorId, req.user as AuthenticatedUser);
-    const data = await this.vendorsService.updatePackage(vendorId, pkgId, body);
+    const actor = req.user as AuthenticatedUser;
+    await this.ensureVendorOwnership(vendorId, actor);
+    const data = await this.vendorsService.updatePackage(vendorId, pkgId, body, actor);
     return {
       success: true,
       message: 'Subservice package updated successfully in database',

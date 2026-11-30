@@ -269,7 +269,7 @@ export default function VendorChatSection({
           >
             <MessageSquare size={20} />
           </div>
-          <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+          <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', margin: 0 }}>
             Customer Inquiries & Live Chat
           </h2>
         </div>
@@ -443,7 +443,7 @@ export default function VendorChatSection({
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             fontSize: '14px',
                             letterSpacing: '0.02em',
                           }}
@@ -537,7 +537,7 @@ export default function VendorChatSection({
                           backgroundColor: '#EF4444',
                           color: '#FFFFFF',
                           fontSize: '11px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           flexShrink: 0,
                           marginTop: '4px',
                           boxShadow: '0 2px 6px rgba(239, 68, 68, 0.4)',
@@ -613,7 +613,7 @@ export default function VendorChatSection({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         fontSize: '15px',
                       }}
                     >
@@ -636,7 +636,7 @@ export default function VendorChatSection({
 
                 <div style={{ minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                    <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#0F172A', margin: 0 }}>
                       {activeThread.customerName || 'Customer'}
                     </h3>
                     <span
@@ -861,7 +861,7 @@ export default function VendorChatSection({
               <span
                 style={{
                   fontSize: '11px',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   color: '#722F37',
                   textTransform: 'uppercase',
                   letterSpacing: '0.04em',
@@ -1006,7 +1006,7 @@ export default function VendorChatSection({
             >
               <MessageSquare size={32} />
             </div>
-            <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', margin: '0 0 6px 0' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', margin: '0 0 6px 0' }}>
               Select a Customer Conversation
             </h3>
             <p style={{ fontSize: '14px', color: '#64748B', maxWidth: '380px', margin: 0, lineHeight: 1.5 }}>

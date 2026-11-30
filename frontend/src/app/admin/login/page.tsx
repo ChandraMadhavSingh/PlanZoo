@@ -85,7 +85,7 @@ export default function AdminLoginPage() {
         justifyContent: 'center',
         alignItems: 'center',
         padding: '24px 16px',
-        fontFamily: 'var(--font-primary), "Plus Jakarta Sans", system-ui, sans-serif',
+        fontFamily: 'var(--font-sans)',
       }}
     >
       <div
@@ -119,7 +119,7 @@ export default function AdminLoginPage() {
             style={{
               display: 'inline-block',
               fontSize: '11px',
-              fontWeight: 800,
+              fontWeight: 600,
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
               backgroundColor: 'rgba(255, 255, 255, 0.16)',

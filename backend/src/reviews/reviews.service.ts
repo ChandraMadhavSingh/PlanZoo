@@ -1,10 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { Review } from '../types';
+import { generateId } from '../common/id.util';
 
 @Injectable()
 export class ReviewsService {
   constructor(private readonly db: DatabaseService) {}
+
+  private safeJsonParse<T>(value: unknown, fallback: T): T {
+    if (typeof value !== 'string') return (value as T) ?? fallback;
+    try {
+      return JSON.parse(value) as T;
+    } catch {
+      return fallback;
+    }
+  }
 
   private mapRow(r: any): Review {
     return {
@@ -14,11 +24,11 @@ export class ReviewsService {
       customerName: r.customer_name,
       customerAvatar: r.customer_avatar,
       rating: parseFloat(r.rating),
-      ratings: typeof r.ratings === 'string' ? JSON.parse(r.ratings) : r.ratings,
+      ratings: this.safeJsonParse(r.ratings, undefined),
       comment: r.comment,
       eventType: r.event_type,
       eventDate: r.event_date,
-      photos: typeof r.photos === 'string' ? JSON.parse(r.photos) : r.photos || [],
+      photos: this.safeJsonParse<string[]>(r.photos, []) || [],
       createdAt: r.created_at,
       verifiedBooking: Boolean(r.verified_booking),
     };
@@ -35,7 +45,7 @@ export class ReviewsService {
   }
 
   async create(data: Partial<Review>): Promise<Review> {
-    const id = `rev-${Date.now()}`;
+    const id = generateId('rev');
     const vendorId = data.vendorId || '';
     
     // Use account holder name passed from customer portal
@@ -49,48 +59,54 @@ export class ReviewsService {
       customerAvatar = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80';
     }
 
-    const rating = data.rating || 5;
-    const ratings = data.ratings || { quality: 5, communication: 5, value: 5, punctuality: 5, professionalism: 5 };
-    const comment = data.comment || '';
+    const rawRating = Number(data.rating);
+    const rating = Number.isFinite(rawRating) ? Math.min(5, Math.max(1, rawRating)) : 5;
+    const ratings = data.ratings || { quality: rating, communication: rating, value: rating, punctuality: rating, professionalism: rating };
+    const comment = typeof data.comment === 'string' ? data.comment : '';
     const eventType = data.eventType || 'Celebration';
     const eventDate = data.eventDate || new Date().toLocaleString('default', { month: 'long', year: 'numeric' });
-    const photos = data.photos || [];
+    const photos = Array.isArray(data.photos) ? data.photos : [];
+    const verifiedBooking = data.verifiedBooking ? 1 : 0;
 
-    await this.db.query(
-      `INSERT INTO \`reviews\`
-      (\`id\`, \`vendor_id\`, \`user_id\`, \`customer_name\`, \`customer_avatar\`, \`rating\`, \`ratings\`, \`comment\`, \`event_type\`, \`event_date\`, \`photos\`, \`verified_booking\`)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-      [
-        id,
-        vendorId,
-        data.userId || null,
-        customerName,
-        customerAvatar,
-        rating,
-        JSON.stringify(ratings),
-        comment,
-        eventType,
-        eventDate,
-        JSON.stringify(photos),
-      ]
-    );
-
-    // Update vendor review count and average rating in MySQL
-    const avgRows: any = await this.db.query(
-      'SELECT AVG(rating) as avgRating, COUNT(*) as revCount FROM `reviews` WHERE `vendor_id` = ?',
-      [vendorId]
-    );
-
-    if (avgRows.length > 0 && avgRows[0].revCount > 0) {
-      const avgRating = Number(Number(avgRows[0].avgRating || rating).toFixed(1));
-      await this.db.query(
-        'UPDATE `vendors` SET `rating` = ?, `review_count` = ? WHERE `id` = ?',
-        [avgRating, Number(avgRows[0].revCount), vendorId]
+    await this.db.withTransaction(async (conn) => {
+      await conn.query(
+        `INSERT INTO \`reviews\`
+        (\`id\`, \`vendor_id\`, \`user_id\`, \`customer_name\`, \`customer_avatar\`, \`rating\`, \`ratings\`, \`comment\`, \`event_type\`, \`event_date\`, \`photos\`, \`verified_booking\`)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          vendorId,
+          data.userId || null,
+          customerName,
+          customerAvatar,
+          rating,
+          JSON.stringify(ratings),
+          comment,
+          eventType,
+          eventDate,
+          JSON.stringify(photos),
+          verifiedBooking,
+        ]
       );
-    }
+
+      await this.recalculateVendorRating(conn, vendorId, rating);
+    });
 
     const created = await this.db.query('SELECT * FROM `reviews` WHERE `id` = ? LIMIT 1', [id]);
     return this.mapRow(created[0]);
+  }
+
+  private async recalculateVendorRating(conn: any, vendorId: string, emptyFallback = 0): Promise<void> {
+    const [avgRows]: any = await conn.query(
+      'SELECT AVG(rating) as avgRating, COUNT(*) as revCount FROM `reviews` WHERE `vendor_id` = ?',
+      [vendorId]
+    );
+    const revCount = Array.isArray(avgRows) && avgRows.length > 0 ? Number(avgRows[0].revCount || 0) : 0;
+    const avgRating = revCount > 0 ? Number(Number(avgRows[0].avgRating || emptyFallback).toFixed(1)) : 0;
+    await conn.query(
+      'UPDATE `vendors` SET `rating` = ?, `review_count` = ? WHERE `id` = ?',
+      [avgRating, revCount, vendorId]
+    );
   }
 
   async findById(id: string): Promise<Review | undefined> {
@@ -103,35 +119,27 @@ export class ReviewsService {
     const existing = await this.findById(id);
     if (!existing) return undefined;
 
-    const rating = data.rating !== undefined ? Number(data.rating) : existing.rating;
+    const rawRating = data.rating !== undefined ? Number(data.rating) : existing.rating;
+    const rating = Number.isFinite(rawRating) ? Math.min(5, Math.max(1, rawRating)) : existing.rating;
     const comment = data.comment !== undefined ? data.comment : existing.comment;
     const customerName = data.customerName !== undefined ? data.customerName : existing.customerName;
     const eventType = data.eventType !== undefined ? data.eventType : existing.eventType;
     const verifiedBooking = data.verifiedBooking !== undefined ? (data.verifiedBooking ? 1 : 0) : (existing.verifiedBooking ? 1 : 0);
 
-    await this.db.query(
-      `UPDATE \`reviews\` SET
-        \`rating\` = ?,
-        \`comment\` = ?,
-        \`customer_name\` = ?,
-        \`event_type\` = ?,
-        \`verified_booking\` = ?
-      WHERE \`id\` = ?`,
-      [rating, comment, customerName, eventType, verifiedBooking, id]
-    );
-
-    // Recalculate vendor rating
-    const avgRows: any = await this.db.query(
-      'SELECT AVG(rating) as avgRating, COUNT(*) as revCount FROM `reviews` WHERE `vendor_id` = ?',
-      [existing.vendorId]
-    );
-    if (avgRows.length > 0 && avgRows[0].revCount > 0) {
-      const avgRating = Number(Number(avgRows[0].avgRating || rating).toFixed(1));
-      await this.db.query(
-        'UPDATE `vendors` SET `rating` = ?, `review_count` = ? WHERE `id` = ?',
-        [avgRating, Number(avgRows[0].revCount), existing.vendorId]
+    await this.db.withTransaction(async (conn) => {
+      await conn.query(
+        `UPDATE \`reviews\` SET
+          \`rating\` = ?,
+          \`comment\` = ?,
+          \`customer_name\` = ?,
+          \`event_type\` = ?,
+          \`verified_booking\` = ?
+        WHERE \`id\` = ?`,
+        [rating, comment, customerName, eventType, verifiedBooking, id]
       );
-    }
+
+      await this.recalculateVendorRating(conn, existing.vendorId, rating);
+    });
 
     return await this.findById(id);
   }
@@ -140,19 +148,10 @@ export class ReviewsService {
     const existing = await this.findById(id);
     if (!existing) return false;
 
-    await this.db.query('DELETE FROM `reviews` WHERE `id` = ?', [id]);
-
-    // Recalculate vendor rating
-    const avgRows: any = await this.db.query(
-      'SELECT AVG(rating) as avgRating, COUNT(*) as revCount FROM `reviews` WHERE `vendor_id` = ?',
-      [existing.vendorId]
-    );
-    const avgRating = avgRows.length > 0 && avgRows[0].revCount > 0 ? Number(Number(avgRows[0].avgRating).toFixed(1)) : 0;
-    const revCount = avgRows.length > 0 ? Number(avgRows[0].revCount) : 0;
-    await this.db.query(
-      'UPDATE `vendors` SET `rating` = ?, `review_count` = ? WHERE `id` = ?',
-      [avgRating, revCount, existing.vendorId]
-    );
+    await this.db.withTransaction(async (conn) => {
+      await conn.query('DELETE FROM `reviews` WHERE `id` = ?', [id]);
+      await this.recalculateVendorRating(conn, existing.vendorId, 0);
+    });
 
     return true;
   }

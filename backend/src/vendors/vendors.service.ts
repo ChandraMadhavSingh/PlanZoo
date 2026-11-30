@@ -1,8 +1,12 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { AuthService } from '../auth/auth.service';
 import { AuthenticatedUser } from '../auth/auth.decorators';
 import { Vendor, VendorPackage, VendorSubscription } from '../types';
+import { generateId } from '../common/id.util';
+
+const PUBLIC_VISIBLE_VENDOR_CLAUSE =
+  '(`is_live` = 1) AND (`is_suspended` = 0 OR `is_suspended` IS NULL) AND (`service_status` != "suspended" OR `service_status` IS NULL) AND (`subscription_expires_at` IS NULL OR `subscription_expires_at` >= NOW())';
 
 export interface VendorFilterOptions {
   query?: string;
@@ -21,6 +25,8 @@ export interface VendorFilterOptions {
 
 @Injectable()
 export class VendorsService {
+  private readonly logger = new Logger(VendorsService.name);
+
   constructor(
     private readonly db: DatabaseService,
     private readonly authService: AuthService,
@@ -143,7 +149,7 @@ export class VendorsService {
         );
       }
     } catch (err) {
-      console.error('Error in syncVendorPackages for vendor', vendorId, err);
+      this.logger.error(`Error in syncVendorPackages for vendor ${vendorId}`, err);
       throw err;
     }
   }
@@ -216,15 +222,19 @@ export class VendorsService {
       verificationStatus: r.verification_status || (Boolean(r.verified) ? 'VERIFIED' : 'PENDING'),
       serviceStatus: (r.service_status || (r.is_suspended ? 'suspended' : 'active')) as 'active' | 'suspended',
       isSuspended: Boolean(r.is_suspended || r.service_status === 'suspended'),
-      suspensionReason: r.suspension_reason || '',
-      suspendedAt: r.suspended_at ? new Date(r.suspended_at).toISOString() : '',
-      subscriptionPlan: r.subscription_plan || undefined,
-      subscriptionStatus: (r.subscription_expires_at && new Date(r.subscription_expires_at).getTime() < Date.now()
-        ? 'expired'
-        : (r.subscription_status || 'inactive')) as 'active' | 'inactive' | 'expired',
-      subscriptionAmount: r.subscription_amount !== null && r.subscription_amount !== undefined ? Number(r.subscription_amount) : undefined,
-      subscriptionStartDate: r.subscription_start_date ? new Date(r.subscription_start_date).toISOString() : undefined,
-      subscriptionExpiresAt: r.subscription_expires_at ? new Date(r.subscription_expires_at).toISOString() : undefined,
+      ...(isPrivileged
+        ? {
+            suspensionReason: r.suspension_reason || '',
+            suspendedAt: r.suspended_at ? new Date(r.suspended_at).toISOString() : '',
+            subscriptionPlan: r.subscription_plan || undefined,
+            subscriptionStatus: (r.subscription_expires_at && new Date(r.subscription_expires_at).getTime() < Date.now()
+              ? 'expired'
+              : (r.subscription_status || 'inactive')) as 'active' | 'inactive' | 'expired',
+            subscriptionAmount: r.subscription_amount !== null && r.subscription_amount !== undefined ? Number(r.subscription_amount) : undefined,
+            subscriptionStartDate: r.subscription_start_date ? new Date(r.subscription_start_date).toISOString() : undefined,
+            subscriptionExpiresAt: r.subscription_expires_at ? new Date(r.subscription_expires_at).toISOString() : undefined,
+          }
+        : {}),
     };
   }
 
@@ -312,8 +322,13 @@ export class VendorsService {
       sql += ' AND `verified` = 1';
     }
 
-    if (filters.liveOnly === true) {
-      sql += ' AND (`is_live` = 1 OR `is_live` IS NULL) AND (`is_suspended` = 0 OR `is_suspended` IS NULL) AND (`service_status` != "suspended" OR `service_status` IS NULL) AND (`subscription_expires_at` IS NULL OR `subscription_expires_at` >= NOW())';
+    if (!actor || actor.role === 'customer') {
+      sql += ` AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE})`;
+    } else if (filters.liveOnly === true) {
+      sql += ` AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE})`;
+    } else if (actor.role === 'vendor') {
+      sql += ` AND ((${PUBLIC_VISIBLE_VENDOR_CLAUSE}) OR \`owner_user_id\` = ?)`;
+      params.push(actor.id);
     }
 
     // Sort order
@@ -340,6 +355,7 @@ export class VendorsService {
         break;
     }
 
+    sql += ' LIMIT 500';
     const rows = await this.db.query(sql, params);
     let results = rows.map((r) => this.mapRow(r, actor));
 
@@ -349,7 +365,20 @@ export class VendorsService {
   async findById(id: string, actor?: AuthenticatedUser | null): Promise<Vendor | undefined> {
     const rows = await this.db.query('SELECT * FROM `vendors` WHERE `id` = ? LIMIT 1', [id]);
     if (rows.length === 0) return undefined;
-    const vendor = this.mapRow(rows[0], actor);
+
+    const raw = rows[0];
+    const isPrivileged = Boolean(actor && (actor.role === 'admin' || this.authService.matchesVendorRow(raw, actor)));
+    const isExpired = Boolean(raw.subscription_expires_at && new Date(raw.subscription_expires_at).getTime() < Date.now());
+    const isPubliclyVisible =
+      Boolean(raw.is_live) &&
+      !Boolean(raw.is_suspended || raw.service_status === 'suspended') &&
+      !isExpired;
+
+    if (!isPrivileged && !isPubliclyVisible) {
+      return undefined;
+    }
+
+    const vendor = this.mapRow(raw, actor);
     const packageRows = await this.db.query(
       'SELECT * FROM `vendor_packages` WHERE `vendor_id` = ? ORDER BY `display_order` ASC, `created_at` ASC',
       [id]
@@ -372,14 +401,16 @@ export class VendorsService {
     }
 
     const rows = await this.db.query(
-      'SELECT * FROM `vendors` WHERE `id` != ? AND (`category` = ? OR `city` = ?) AND (`is_live` = 1 OR `is_live` IS NULL) LIMIT 3',
+      `SELECT * FROM \`vendors\` WHERE \`id\` != ? AND (\`category\` = ? OR \`city\` = ?) AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE}) LIMIT 3`,
       [vendorId, current.category, current.location.city]
     );
     return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r, actor)));
   }
 
   async getFeatured(actor?: AuthenticatedUser | null): Promise<Vendor[]> {
-    const rows = await this.db.query('SELECT * FROM `vendors` WHERE (`featured` = 1 OR `rating` >= 4.9) AND (`is_live` = 1 OR `is_live` IS NULL) LIMIT 6');
+    const rows = await this.db.query(
+      `SELECT * FROM \`vendors\` WHERE (\`featured\` = 1 OR \`rating\` >= 4.9) AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE}) LIMIT 6`
+    );
     return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r, actor)));
   }
 
@@ -431,7 +462,7 @@ export class VendorsService {
           );
         }
       } catch (err) {
-        console.warn('Could not auto-save vendor city to database:', err);
+        this.logger.warn('Could not auto-save vendor city to database:', err);
       }
     }
     const verified = isAdminActor ? (data.verified !== undefined ? (data.verified ? 1 : 0) : 1) : 0;
@@ -624,7 +655,7 @@ export class VendorsService {
     const isAdminActor = actor?.role === 'admin';
     const current = await this.findById(id, actor);
     if (!current) {
-      throw new Error(`Vendor with ID ${id} not found`);
+      throw new NotFoundException(`Vendor with ID ${id} not found`);
     }
 
     const limits = await this.resolveSubscriptionLimits(current.subscriptionPlan, current.subscriptionStatus, current.subscriptionExpiresAt);
@@ -651,13 +682,13 @@ export class VendorsService {
     const amenities = data.amenities !== undefined ? (Array.isArray(data.amenities) ? data.amenities : []) : current.amenities;
     const contactEmail = data.contactEmail !== undefined ? data.contactEmail : current.contactEmail;
     const contactPhone = data.contactPhone !== undefined ? data.contactPhone : current.contactPhone;
-    const isLive = data.isLive !== undefined
+    const requestedIsLive = data.isLive !== undefined
       ? (data.isLive ? 1 : 0)
       : (data.is_live !== undefined
         ? (data.is_live ? 1 : 0)
         : ((current as any).isLive !== undefined
           ? ((current as any).isLive ? 1 : 0)
-          : 1));
+          : 0));
 
     const currentPortfolio = current.portfolio || { images: current.images };
     const rawVideos = data.videos !== undefined ? (Array.isArray(data.videos) ? data.videos : [data.videos]) : (current.videos || []);
@@ -688,6 +719,10 @@ export class VendorsService {
           ? (data.is_suspended ? 1 : 0)
           : (current.isSuspended ? 1 : 0)))
       : (current.isSuspended ? 1 : 0);
+
+    // Non-admin vendors can only keep/set isLive=1 when not suspended AND holding an active unexpired subscription
+    const isLive = this.resolveEffectiveIsLive(current, requestedIsLive, isSuspended, isAdminActor);
+
     const serviceStatus = isAdminActor
       ? (data.serviceStatus !== undefined
         ? data.serviceStatus
@@ -695,11 +730,13 @@ export class VendorsService {
           ? data.service_status
           : (isSuspended ? 'suspended' : (current.serviceStatus || 'active'))))
       : (isSuspended ? 'suspended' : (current.serviceStatus || 'active'));
-    const suspensionReason = isAdminActor && data.suspensionReason !== undefined
-      ? (data.suspensionReason || null)
-      : (data.suspension_reason !== undefined
-        ? (data.suspension_reason || null)
-        : (current.suspensionReason || null));
+    const suspensionReason = isAdminActor
+      ? (data.suspensionReason !== undefined
+        ? (data.suspensionReason || null)
+        : (data.suspension_reason !== undefined
+          ? (data.suspension_reason || null)
+          : (current.suspensionReason || null)))
+      : (current.suspensionReason || null);
     const suspendedAt = isSuspended
       ? (current.suspendedAt ? new Date(current.suspendedAt) : new Date())
       : null;
@@ -834,7 +871,7 @@ export class VendorsService {
   async suspendService(id: string, suspend: boolean, reason?: string): Promise<Vendor> {
     const current = await this.findById(id);
     if (!current) {
-      throw new Error(`Vendor with ID ${id} not found`);
+      throw new NotFoundException(`Vendor with ID ${id} not found`);
     }
 
     const isSuspended = suspend ? 1 : 0;
@@ -910,7 +947,7 @@ export class VendorsService {
   async updateOwner(id: string, businessOwner: string): Promise<Vendor> {
     const current = await this.findById(id);
     if (!current) {
-      throw new Error(`Vendor with ID ${id} not found`);
+      throw new NotFoundException(`Vendor with ID ${id} not found`);
     }
 
     await this.db.query(
@@ -946,8 +983,23 @@ export class VendorsService {
     return this.mapPackageRow(rows[0]);
   }
 
-  async createPackage(vendorId: string, pkgData: any): Promise<VendorPackage> {
-    const vendor = await this.findById(vendorId);
+  private resolveEffectiveIsLive(
+    vendor: Partial<Vendor> | null | undefined,
+    requestedIsLive: number,
+    isSuspended: number | boolean,
+    isAdminActor: boolean,
+  ): number {
+    if (isAdminActor) return requestedIsLive ? 1 : 0;
+    const hasActiveUnexpiredSub =
+      vendor?.subscriptionStatus === 'active' &&
+      Boolean(vendor?.subscriptionExpiresAt) &&
+      new Date(vendor.subscriptionExpiresAt!).getTime() > Date.now();
+    return Boolean(isSuspended) || !hasActiveUnexpiredSub ? 0 : (requestedIsLive ? 1 : 0);
+  }
+
+  async createPackage(vendorId: string, pkgData: any, actor?: AuthenticatedUser): Promise<VendorPackage> {
+    const isAdminActor = actor?.role === 'admin';
+    const vendor = await this.findById(vendorId, actor);
     if (vendor) {
       const limits = await this.resolveSubscriptionLimits(vendor.subscriptionPlan, vendor.subscriptionStatus, vendor.subscriptionExpiresAt);
       const existing = await this.getPackages(vendorId);
@@ -958,7 +1010,11 @@ export class VendorsService {
       }
     }
 
-    const id = pkgData.id || `pkg-${Date.now()}`;
+    const requestedIsLive = pkgData.isLive !== undefined ? (pkgData.isLive ? 1 : 0) : 0;
+    const isLive = this.resolveEffectiveIsLive(vendor, requestedIsLive, vendor?.isSuspended || false, isAdminActor);
+    const price = Number.isFinite(Number(pkgData.price)) ? Math.max(0, Math.round(Number(pkgData.price))) : 0;
+
+    const id = pkgData.id || generateId('pkg');
     await this.db.query(
       `INSERT INTO \`vendor_packages\` (
         \`id\`, \`vendor_id\`, \`name\`, \`price\`, \`description\`, \`popular\`,
@@ -968,34 +1024,40 @@ export class VendorsService {
         id,
         vendorId,
         pkgData.name || 'Package',
-        Number(pkgData.price) || 0,
+        price,
         pkgData.description || '',
         pkgData.popular ? 1 : 0,
         JSON.stringify(Array.isArray(pkgData.features) ? pkgData.features : []),
         JSON.stringify(Array.isArray(pkgData.media) ? pkgData.media : []),
         JSON.stringify(Array.isArray(pkgData.images) ? pkgData.images : []),
         pkgData.video || '',
-        pkgData.isLive !== undefined ? (pkgData.isLive ? 1 : 0) : 0,
+        isLive,
         pkgData.displayOrder || 0,
       ]
     );
     return (await this.getPackage(vendorId, id))!;
   }
 
-  async updatePackage(vendorId: string, pkgId: string, pkgData: any): Promise<VendorPackage> {
-    const current = await this.getPackage(vendorId, pkgId);
+  async updatePackage(vendorId: string, pkgId: string, pkgData: any, actor?: AuthenticatedUser): Promise<VendorPackage> {
+    const isAdminActor = actor?.role === 'admin';
+    const [current, vendor] = await Promise.all([
+      this.getPackage(vendorId, pkgId),
+      this.findById(vendorId, actor),
+    ]);
     if (!current) {
-      throw new Error(`Package with ID ${pkgId} not found under vendor ${vendorId}`);
+      throw new NotFoundException(`Package with ID ${pkgId} not found under vendor ${vendorId}`);
     }
     const name = pkgData.name !== undefined ? pkgData.name : current.name;
-    const price = pkgData.price !== undefined ? Number(pkgData.price) : current.price;
+    const rawPrice = pkgData.price !== undefined ? Number(pkgData.price) : current.price;
+    const price = Number.isFinite(rawPrice) ? Math.max(0, Math.round(rawPrice)) : 0;
     const description = pkgData.description !== undefined ? pkgData.description : current.description;
     const popular = pkgData.popular !== undefined ? (pkgData.popular ? 1 : 0) : (current.popular ? 1 : 0);
     const features = pkgData.features !== undefined ? pkgData.features : current.features;
     const media = pkgData.media !== undefined ? pkgData.media : (current as any).media;
     const images = pkgData.images !== undefined ? pkgData.images : current.images;
     const video = pkgData.video !== undefined ? pkgData.video : current.video;
-    const isLive = pkgData.isLive !== undefined ? (pkgData.isLive ? 1 : 0) : (current.isLive ? 1 : 0);
+    const requestedIsLive = pkgData.isLive !== undefined ? (pkgData.isLive ? 1 : 0) : (current.isLive ? 1 : 0);
+    const isLive = this.resolveEffectiveIsLive(vendor, requestedIsLive, vendor?.isSuspended || false, isAdminActor);
     const displayOrder = pkgData.displayOrder !== undefined ? Number(pkgData.displayOrder) : 0;
 
     await this.db.query(
@@ -1619,7 +1681,7 @@ export class VendorsService {
   ): Promise<{ vendor: Vendor; subscription: VendorSubscription }> {
     const current = await this.findById(vendorId, actor);
     if (!current) {
-      throw new Error(`Vendor with ID ${vendorId} not found`);
+      throw new NotFoundException(`Vendor with ID ${vendorId} not found`);
     }
 
     const duration = dto.planDuration || 'monthly';
@@ -1691,38 +1753,40 @@ export class VendorsService {
     const sqlStartDate = formatSqlDate(startDate);
     const sqlExpiresAt = formatSqlDate(expiresAt);
 
-    // Explicitly mark any previous subscriptions for this vendor as expired so only this new plan is active
-    await this.db.query(
-      'UPDATE `vendor_subscriptions` SET `status` = "expired" WHERE `vendor_id` = ?',
-      [vendorId]
-    );
-
-    await this.db.query(
-      `INSERT INTO \`vendor_subscriptions\` (
-        \`id\`, \`vendor_id\`, \`plan_duration\`, \`amount\`, \`payment_method\`,
-        \`transaction_id\`, \`status\`, \`start_date\`, \`expires_at\`
-      ) VALUES (?, ?, ?, ?, ?, ?, 'completed', ?, ?)`,
-      [subId, vendorId, planName, amount, paymentMethod, txnId, sqlStartDate, sqlExpiresAt]
-    );
-
     const isPremium = planName.toLowerCase().includes('premium');
     const isGrowth = planName.toLowerCase().includes('growth');
     const badge = isPremium ? 'Premium Partner' : isGrowth ? 'Growth Partner' : 'Verified Partner';
     const featured = isPremium ? 1 : 0;
 
-    await this.db.query(
-      `UPDATE \`vendors\` SET
-        \`is_live\` = 1,
-        \`subscription_plan\` = ?,
-        \`subscription_status\` = 'active',
-        \`subscription_amount\` = ?,
-        \`subscription_start_date\` = ?,
-        \`subscription_expires_at\` = ?,
-        \`featured\` = ?,
-        \`badge\` = ?
-      WHERE \`id\` = ?`,
-      [planName, amount, sqlStartDate, sqlExpiresAt, featured, badge, vendorId]
-    );
+    // Atomically expire prior subscriptions, insert the new subscription, and activate vendor listing
+    await this.db.withTransaction(async (conn) => {
+      await conn.query(
+        'UPDATE `vendor_subscriptions` SET `status` = "expired" WHERE `vendor_id` = ?',
+        [vendorId]
+      );
+
+      await conn.query(
+        `INSERT INTO \`vendor_subscriptions\` (
+          \`id\`, \`vendor_id\`, \`plan_duration\`, \`amount\`, \`payment_method\`,
+          \`transaction_id\`, \`status\`, \`start_date\`, \`expires_at\`
+        ) VALUES (?, ?, ?, ?, ?, ?, 'completed', ?, ?)`,
+        [subId, vendorId, planName, amount, paymentMethod, txnId, sqlStartDate, sqlExpiresAt]
+      );
+
+      await conn.query(
+        `UPDATE \`vendors\` SET
+          \`is_live\` = 1,
+          \`subscription_plan\` = ?,
+          \`subscription_status\` = 'active',
+          \`subscription_amount\` = ?,
+          \`subscription_start_date\` = ?,
+          \`subscription_expires_at\` = ?,
+          \`featured\` = ?,
+          \`badge\` = ?
+        WHERE \`id\` = ?`,
+        [planName, amount, sqlStartDate, sqlExpiresAt, featured, badge, vendorId]
+      );
+    });
 
     const updatedVendor = await this.findById(vendorId, actor);
     const subscription: VendorSubscription = {
@@ -2266,7 +2330,7 @@ export class VendorsService {
   ): Promise<{ vendor: Vendor; newExpiresAt: string; message: string }> {
     const vendor = await this.findById(vendorId);
     if (!vendor) {
-      throw new Error(`Vendor with ID ${vendorId} not found`);
+      throw new NotFoundException(`Vendor with ID ${vendorId} not found`);
     }
 
     const now = new Date();
@@ -2279,7 +2343,7 @@ export class VendorsService {
     if (options.newExpiresAt) {
       targetExpiry = new Date(options.newExpiresAt);
       if (isNaN(targetExpiry.getTime())) {
-        throw new Error('Invalid expiration date format');
+        throw new BadRequestException('Invalid expiration date format');
       }
     } else {
       targetExpiry = new Date(currentExpiry);

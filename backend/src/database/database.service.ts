@@ -1,4 +1,5 @@
-import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
+import * as crypto from 'crypto';
 import * as mysql from 'mysql2/promise';
 import { INITIAL_CATEGORIES_DATA } from '../categories/categories.data';
 import {
@@ -10,6 +11,7 @@ import {
 
 @Injectable()
 export class DatabaseService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(DatabaseService.name);
   private pool: mysql.Pool;
 
   async onModuleInit() {
@@ -37,7 +39,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     try {
       await rootConn.query('SET GLOBAL max_allowed_packet = 67108864;');
     } catch (e) {
-      console.warn('Could not set max_allowed_packet:', e);
+      this.logger.warn('Could not set max_allowed_packet:' + e);
     }
     await rootConn.end();
 
@@ -53,7 +55,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       queueLimit: 0,
     });
 
-    console.log(`✅ Connected to MySQL database "${dbName}"`);
+    this.logger.log(`✅ Connected to MySQL database "${dbName}"`);
   }
 
   async query<T = any>(sql: string, params?: any[]): Promise<T[]> {
@@ -64,6 +66,21 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   async execute(sql: string, params?: any[]): Promise<any> {
     const [result] = await this.pool.execute(sql, params);
     return result;
+  }
+
+  async withTransaction<T>(fn: (conn: mysql.PoolConnection) => Promise<T>): Promise<T> {
+    const conn = await this.pool.getConnection();
+    await conn.beginTransaction();
+    try {
+      const result = await fn(conn);
+      await conn.commit();
+      return result;
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
   }
 
   private async runMigrations() {
@@ -209,14 +226,14 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       const [ownerCols]: any = await this.pool.query("SHOW COLUMNS FROM `vendors` LIKE 'business_owner'");
       if (!ownerCols || ownerCols.length === 0) {
         await this.pool.query("ALTER TABLE `vendors` ADD COLUMN `business_owner` VARCHAR(191) DEFAULT NULL AFTER `name`");
-        console.log('✅ Added business_owner column to vendors table');
+        this.logger.log('✅ Added business_owner column to vendors table');
       }
 
       // Ensure pincode column exists on vendors table for hyper-local delivery & search
       const [pinCols]: any = await this.pool.query("SHOW COLUMNS FROM `vendors` LIKE 'pincode'");
       if (!pinCols || pinCols.length === 0) {
         await this.pool.query("ALTER TABLE `vendors` ADD COLUMN `pincode` VARCHAR(10) DEFAULT NULL AFTER `area`");
-        console.log('✅ Added pincode column to vendors table');
+        this.logger.log('✅ Added pincode column to vendors table');
       }
 
       // Ensure subcategory can be NULL when not explicitly registered by vendor
@@ -249,7 +266,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         await this.pool.query("ALTER TABLE `vendors` ADD COLUMN `subscription_expires_at` DATETIME DEFAULT NULL");
       }
     } catch (e: any) {
-      console.warn('Migration warning for business_owner:', e?.message || e);
+      this.logger.warn('Migration warning for business_owner:' + (e?.message || e));
     }
 
     // Vendor Packages / Subservices table (dedicated relational storage)
@@ -280,7 +297,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       await this.pool.query("ALTER TABLE `vendor_packages` MODIFY COLUMN `description` LONGTEXT");
       await this.pool.query("ALTER TABLE `vendor_packages` MODIFY COLUMN `video` LONGTEXT");
     } catch (e: any) {
-      console.warn('Migration warning for vendor_packages LONGTEXT:', e?.message || e);
+      this.logger.warn('Migration warning for vendor_packages LONGTEXT:' + (e?.message || e));
     }
 
     // Auto-migrate legacy packages from vendors.packages JSON into vendor_packages table
@@ -336,10 +353,10 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
           }
         }
         await this.pool.query("UPDATE `vendors` SET `packages` = NULL WHERE `packages` IS NOT NULL");
-        console.log('✅ Migrated legacy packages to vendor_packages table and cleared vendors JSON column');
+        this.logger.log('✅ Migrated legacy packages to vendor_packages table and cleared vendors JSON column');
       }
     } catch (e: any) {
-      console.warn('Package migration notice:', e?.message || e);
+      this.logger.warn('Package migration notice:' + (e?.message || e));
     }
 
     // Ensure events, event_tasks, event_types, payment_transactions and bookings tables are permanently dropped
@@ -425,6 +442,17 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       );
     } catch {}
 
+    // Per-user read state for broadcast notifications
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS \`notification_reads\` (
+        \`notification_id\` VARCHAR(64) NOT NULL,
+        \`reader_key\` VARCHAR(191) NOT NULL,
+        \`read_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (\`notification_id\`, \`reader_key\`),
+        INDEX \`idx_nr_reader_key\` (\`reader_key\`)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
 
     // Users table
     await this.pool.query(`
@@ -454,6 +482,29 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       const [passCols]: any = await this.pool.query("SHOW COLUMNS FROM `users` LIKE 'password'");
       if (!passCols || passCols.length === 0) {
         await this.pool.query("ALTER TABLE `users` ADD COLUMN `password` VARCHAR(255) DEFAULT NULL AFTER `email`");
+      } else if (passCols[0]?.Default !== null) {
+        // Remove legacy plaintext default (e.g. '123456') so unhashed passwords are never auto-inserted
+        await this.pool.query("ALTER TABLE `users` MODIFY COLUMN `password` VARCHAR(255) DEFAULT NULL");
+      }
+
+      // Migrate any legacy plaintext user passwords (customers, vendors, or admins) to salted scrypt hashes
+      const [unhashedUsers]: any = await this.pool.query(
+        "SELECT `id`, `password` FROM `users` WHERE `password` IS NOT NULL AND TRIM(`password`) != '' AND `password` NOT LIKE 'scrypt$%'"
+      );
+      if (Array.isArray(unhashedUsers) && unhashedUsers.length > 0) {
+        let migratedCount = 0;
+        for (const u of unhashedUsers) {
+          const plain = String(u.password || '');
+          if (!plain || /^scrypt\$[0-9a-f]{32}\$[0-9a-f]{128}$/i.test(plain)) continue;
+          const salt = crypto.randomBytes(16).toString('hex');
+          const derived = crypto.scryptSync(plain, salt, 64).toString('hex');
+          const hashed = `scrypt$${salt}$${derived}`;
+          await this.pool.query('UPDATE `users` SET `password` = ? WHERE `id` = ?', [hashed, u.id]);
+          migratedCount++;
+        }
+        if (migratedCount > 0) {
+          this.logger.log(`✅ Hashed ${migratedCount} legacy plaintext password(s) in users table`);
+        }
       }
       const [apCols]: any = await this.pool.query("SHOW COLUMNS FROM `users` LIKE 'active_portal'");
       if (!apCols || apCols.length === 0) {
@@ -466,6 +517,10 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       const [statusCols]: any = await this.pool.query("SHOW COLUMNS FROM `users` LIKE 'status'");
       if (!statusCols || statusCols.length === 0) {
         await this.pool.query("ALTER TABLE `users` ADD COLUMN `status` VARCHAR(32) NOT NULL DEFAULT 'active', ADD COLUMN `is_suspended` TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN `suspended_at` TIMESTAMP NULL DEFAULT NULL, ADD COLUMN `suspension_reason` TEXT NULL DEFAULT NULL");
+      }
+      const [tvCols]: any = await this.pool.query("SHOW COLUMNS FROM `users` LIKE 'token_version'");
+      if (!tvCols || tvCols.length === 0) {
+        await this.pool.query("ALTER TABLE `users` ADD COLUMN `token_version` INT NOT NULL DEFAULT 1");
       }
       // Ensure wallet_balance and loyalty_points columns are dropped permanently
       const [wb]: any = await this.pool.query("SHOW COLUMNS FROM `users` LIKE 'wallet_balance'");
@@ -654,21 +709,21 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.seedSubscriptionPlans();
     } catch (e: any) {
-      console.error('Error seeding subscription plans:', e?.message || e);
+      this.logger.error('Error seeding subscription plans:' + (e?.message || e));
     }
 
     // Seed and sync categories and subcategories
     try {
       await this.seedCategoriesAndSubcategories();
     } catch (e: any) {
-      console.error('Error seeding categories/subcategories:', e?.message || e);
+      this.logger.error('Error seeding categories/subcategories:' + (e?.message || e));
     }
 
     // Seed and sync site content (Sections, Event Types, Locations, Category Tabs)
     try {
       await this.seedSiteContent();
     } catch (e: any) {
-      console.error('Error seeding site content:', e?.message || e);
+      this.logger.error('Error seeding site content:' + (e?.message || e));
     }
   }
 
@@ -677,7 +732,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     try {
       const [existingCats]: any = await this.pool.query('SELECT COUNT(*) as count FROM `categories`');
       if (existingCats && existingCats[0]?.count > 0) {
-        console.log(`✅ Categories already present in database (${existingCats[0].count} records found) — preserving user edits`);
+        this.logger.log(`✅ Categories already present in database (${existingCats[0].count} records found) — preserving user edits`);
         return { categoriesCount: existingCats[0].count, subcategoriesCount: 0 };
       }
     } catch {
@@ -748,7 +803,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       // Ignore if cat-other does not exist
     }
 
-    console.log(`✅ Saved & seeded ${catCount} categories and ${subCount} subcategories into database`);
+    this.logger.log(`✅ Saved & seeded ${catCount} categories and ${subCount} subcategories into database`);
     return { categoriesCount: catCount, subcategoriesCount: subCount };
   }
 
@@ -803,7 +858,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
             ON (ct.category_filter = c.id OR ct.category_id = c.slug OR ct.id = c.slug OR ct.id = REPLACE(c.id, 'cat-', ''))
           SET ct.name = c.name, ct.display_order = c.display_order
         `);
-        console.log('✅ Synchronized category_tabs names with categories table');
+        this.logger.log('✅ Synchronized category_tabs names with categories table');
       } else {
         for (const tab of INITIAL_CATEGORY_TABS) {
           await this.pool.query(
@@ -832,10 +887,10 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         }
       }
     } catch (e: any) {
-      console.warn('Notice syncing category tabs:', e?.message || e);
+      this.logger.warn('Notice syncing category tabs:', e?.message || e);
     }
 
-    console.log('✅ Seeded site content: site_sections, popular_locations, category_tabs into database');
+    this.logger.log('✅ Seeded site content: site_sections, popular_locations, category_tabs into database');
   }
 
   async seedSubscriptionPlans(): Promise<void> {
@@ -919,9 +974,9 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
           p
         );
       }
-      console.log('✅ Seeded default subscription plans into database');
+      this.logger.log('✅ Seeded default subscription plans into database');
     } catch (err: any) {
-      console.error('Error in seedSubscriptionPlans:', err?.message || err);
+      this.logger.error('Error in seedSubscriptionPlans:', err?.message || err);
     }
   }
 }

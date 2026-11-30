@@ -234,7 +234,7 @@ export default function EventsTab({ onBack, showToast }: EventsTabProps) {
         </div>
 
         <div style={{ fontSize: '13px', color: '#6E7B8D', fontWeight: 600 }}>
-          Showing <span style={{ color: '#722F37', fontWeight: 800 }}>{filteredEvents.length}</span> of {events.length} planned celebrations
+          Showing <span style={{ color: '#722F37', fontWeight: 600 }}>{filteredEvents.length}</span> of {events.length} planned celebrations
         </div>
       </div>
 
@@ -262,7 +262,7 @@ export default function EventsTab({ onBack, showToast }: EventsTabProps) {
               <div>
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px', marginBottom: '8px' }}>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#252C35' }}>{evt.title}</h3>
+                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#252C35' }}>{evt.title}</h3>
                     <div style={{ fontSize: '12px', color: '#722F37', fontWeight: 700, marginTop: '2px' }}>
                       {evt.eventType} • {evt.date || 'TBD'}
                     </div>
@@ -323,19 +323,19 @@ export default function EventsTab({ onBack, showToast }: EventsTabProps) {
                 >
                   <div>
                     <div style={{ fontSize: '11px', color: '#9AA6B7', fontWeight: 700, textTransform: 'uppercase' }}>Budget</div>
-                    <div style={{ fontSize: '14px', fontWeight: 800, color: '#252C35' }}>
+                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#252C35' }}>
                       ₹{Number(evt.budget).toLocaleString()}
                     </div>
                   </div>
                   <div>
                     <div style={{ fontSize: '11px', color: '#9AA6B7', fontWeight: 700, textTransform: 'uppercase' }}>Spent</div>
-                    <div style={{ fontSize: '14px', fontWeight: 800, color: '#16A34A' }}>
+                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#16A34A' }}>
                       ₹{Number(evt.spent).toLocaleString()}
                     </div>
                   </div>
                   <div>
                     <div style={{ fontSize: '11px', color: '#9AA6B7', fontWeight: 700, textTransform: 'uppercase' }}>Remaining</div>
-                    <div style={{ fontSize: '14px', fontWeight: 800, color: '#D97706' }}>
+                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#D97706' }}>
                       ₹{Number(evt.remaining).toLocaleString()}
                     </div>
                   </div>
@@ -415,7 +415,7 @@ export default function EventsTab({ onBack, showToast }: EventsTabProps) {
                 backgroundColor: '#FAF6F0',
               }}
             >
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#252C35' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#252C35' }}>
                 {isEditing ? 'Edit Event Project' : 'Create New Event Project'}
               </h2>
               <button

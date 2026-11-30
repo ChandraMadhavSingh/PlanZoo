@@ -323,7 +323,7 @@ export default function UsersTab({ onBack, showToast }: UsersTabProps) {
         </div>
 
         <div style={{ fontSize: '13px', fontWeight: 600, color: '#6E7B8D' }}>
-          Showing <span style={{ color: '#722F37', fontWeight: 800 }}>{filteredUsers.length}</span> of {users.length} users
+          Showing <span style={{ color: '#722F37', fontWeight: 600 }}>{filteredUsers.length}</span> of {users.length} users
         </div>
       </div>
 
@@ -395,7 +395,7 @@ export default function UsersTab({ onBack, showToast }: UsersTabProps) {
                             />
                           </div>
                           <div>
-                            <div style={{ fontWeight: 800, color: isSuspended ? '#991B1B' : '#252C35' }}>
+                            <div style={{ fontWeight: 600, color: isSuspended ? '#991B1B' : '#252C35' }}>
                               {u.name}
                             </div>
                             <div style={{ fontSize: '11px', color: '#9AA6B7', fontFamily: 'monospace' }}>{u.id}</div>
@@ -446,7 +446,7 @@ export default function UsersTab({ onBack, showToast }: UsersTabProps) {
                                 padding: '3px 9px',
                                 borderRadius: '9999px',
                                 fontSize: '11px',
-                                fontWeight: 800,
+                                fontWeight: 600,
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '4px',
@@ -481,7 +481,7 @@ export default function UsersTab({ onBack, showToast }: UsersTabProps) {
                               padding: '3px 9px',
                               borderRadius: '9999px',
                               fontSize: '11px',
-                              fontWeight: 800,
+                              fontWeight: 600,
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '5px',
@@ -625,7 +625,7 @@ export default function UsersTab({ onBack, showToast }: UsersTabProps) {
                 backgroundColor: '#FAF6F0',
               }}
             >
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#252C35' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#252C35' }}>
                 {isEditing ? 'Edit User Profile' : 'Add New User Account'}
               </h2>
               <button
@@ -879,7 +879,7 @@ export default function UsersTab({ onBack, showToast }: UsersTabProps) {
                   <Ban size={20} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#991B1B' }}>
+                  <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 600, color: '#991B1B' }}>
                     Suspend User Account
                   </h3>
                   <div style={{ fontSize: '12px', color: '#B91C1C' }}>
@@ -925,7 +925,7 @@ export default function UsersTab({ onBack, showToast }: UsersTabProps) {
                   style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }}
                 />
                 <div>
-                  <div style={{ fontWeight: 800, fontSize: '14px', color: '#252C35' }}>
+                  <div style={{ fontWeight: 600, fontSize: '14px', color: '#252C35' }}>
                     {suspendModalUser.name}
                   </div>
                   <div style={{ fontSize: '12px', color: '#6E7B8D' }}>

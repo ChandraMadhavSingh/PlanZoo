@@ -972,7 +972,7 @@ export default function Navbar() {
                         backgroundColor: '#722F37',
                         color: '#FFFFFF',
                         fontSize: '10.5px',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         minWidth: '18px',
                         height: '18px',
                         borderRadius: '999px',
@@ -1036,7 +1036,7 @@ export default function Navbar() {
                           <Bell size={14} strokeWidth={2.5} />
                         </div>
                         <div>
-                          <span style={{ fontSize: '14.5px', fontWeight: 800, color: '#252C35' }}>
+                          <span style={{ fontSize: '14.5px', fontWeight: 600, color: '#252C35' }}>
                             Notifications
                           </span>
                         </div>
@@ -1168,7 +1168,7 @@ export default function Navbar() {
                                   <span
                                     style={{
                                       fontSize: '10px',
-                                      fontWeight: 800,
+                                      fontWeight: 600,
                                       letterSpacing: '0.04em',
                                       textTransform: 'uppercase',
                                       backgroundColor: '#D8C6A2',
@@ -1388,7 +1388,7 @@ export default function Navbar() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '18px', fontWeight: 800, color: '#FFFFFF', letterSpacing: '0.02em' }}>
+            <span style={{ fontSize: '18px', fontWeight: 600, color: '#FFFFFF', letterSpacing: '0.02em' }}>
               PlanZoo
             </span>
           </div>
@@ -1506,7 +1506,7 @@ export default function Navbar() {
 
           {/* 2. Become a Vendor */}
           <Link
-            href="/vendor-register"
+            href="/vendor/login"
             onClick={() => setMobileDrawerOpen(false)}
             style={{
               display: 'flex',

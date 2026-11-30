@@ -470,7 +470,7 @@ function ExploreContent() {
           <h1
             suppressHydrationWarning
             className="explore-page-title"
-            style={{ fontSize: '32px', fontWeight: 800, margin: '0 0 10px 0' }}
+            style={{ fontSize: 'clamp(22px, 2.2vw, 28px)', fontWeight: 600, letterSpacing: '-0.015em', margin: '0 0 10px 0' }}
           >
             {sectionHeadline}
           </h1>
@@ -805,7 +805,7 @@ function ExploreContent() {
                   No matching event vendors found
                 </h3>
                 <p style={{ fontSize: '14px', color: 'var(--text-secondary)', maxWidth: '420px', margin: '0 auto 20px auto' }}>
-                  Try loosening your price or rating filter, or search across "All Cities" to view top-tier traveling professionals.
+                  Try loosening your price or rating filter, or search across &ldquo;All Cities&rdquo; to view top-tier traveling professionals.
                 </p>
                 <button onClick={resetFilters} className="btn-primary" style={{ padding: '10px 24px' }}>
                   <RotateCcw size={16} /> Reset All Filters

@@ -106,7 +106,7 @@ export default function EventsPage() {
         {/* Top Header & Event Switcher */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '28px', flexWrap: 'wrap', gap: '16px' }}>
           <div>
-            <h1 style={{ fontSize: '30px', fontWeight: 800 }}>My Events & Dashboard</h1>
+            <h1 style={{ fontSize: 'clamp(22px, 2.2vw, 28px)', fontWeight: 600, letterSpacing: '-0.015em' }}>My Events & Dashboard</h1>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -182,7 +182,7 @@ export default function EventsPage() {
                 >
                   {activeEvent.eventType} Event
                 </span>
-                <h2 style={{ fontSize: '26px', fontWeight: 800, marginTop: '8px', color: '#FFF' }}>
+                <h2 style={{ fontSize: '26px', fontWeight: 600, marginTop: '8px', color: '#FFF' }}>
                   {activeEvent.title}
                 </h2>
                 <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '8px', fontSize: '14px', color: '#CBD5E1' }}>
@@ -217,7 +217,7 @@ export default function EventsPage() {
               {/* Metric 1: Total Budget */}
               <div style={{ padding: '20px', backgroundColor: '#FFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-xs)' }}>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Total Budget</span>
-                <h3 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '4px' }}>
+                <h3 style={{ fontSize: '24px', fontWeight: 600, color: 'var(--text-primary)', marginTop: '4px' }}>
                   ₹{activeEvent.budget.toLocaleString()}
                 </h3>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'block', marginTop: '4px' }}>Allocated budget</span>
@@ -226,7 +226,7 @@ export default function EventsPage() {
               {/* Metric 2: Spent */}
               <div style={{ padding: '20px', backgroundColor: '#FFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-xs)' }}>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Spent So Far</span>
-                <h3 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--brand-primary)', marginTop: '4px' }}>
+                <h3 style={{ fontSize: '24px', fontWeight: 600, color: 'var(--brand-primary)', marginTop: '4px' }}>
                   ₹{activeEvent.spent.toLocaleString()}
                 </h3>
                 <span style={{ fontSize: '12px', color: 'var(--brand-primary)', fontWeight: 700, display: 'block', marginTop: '4px' }}>
@@ -237,7 +237,7 @@ export default function EventsPage() {
               {/* Metric 3: Remaining */}
               <div style={{ padding: '20px', backgroundColor: '#FFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-xs)' }}>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Remaining Budget</span>
-                <h3 style={{ fontSize: '24px', fontWeight: 800, color: '#059669', marginTop: '4px' }}>
+                <h3 style={{ fontSize: '24px', fontWeight: 600, color: '#059669', marginTop: '4px' }}>
                   ₹{activeEvent.remaining.toLocaleString()}
                 </h3>
                 <span style={{ fontSize: '12px', color: '#059669', fontWeight: 600, display: 'block', marginTop: '4px' }}>Available funds</span>
@@ -246,7 +246,7 @@ export default function EventsPage() {
               {/* Metric 4: Pending Payments */}
               <div style={{ padding: '20px', backgroundColor: '#FFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-xs)' }}>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Pending Payments</span>
-                <h3 style={{ fontSize: '24px', fontWeight: 800, color: '#D97706', marginTop: '4px' }}>
+                <h3 style={{ fontSize: '24px', fontWeight: 600, color: '#D97706', marginTop: '4px' }}>
                   ₹{activeEvent.pendingPayments.toLocaleString()}
                 </h3>
                 <span style={{ fontSize: '12px', color: '#D97706', fontWeight: 600, display: 'block', marginTop: '4px' }}>Due before D-day</span>
@@ -255,7 +255,7 @@ export default function EventsPage() {
               {/* Metric 5: Vendors Booked */}
               <div style={{ padding: '20px', backgroundColor: '#FFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-xs)' }}>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Vendors Booked</span>
-                <h3 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '4px' }}>
+                <h3 style={{ fontSize: '24px', fontWeight: 600, color: 'var(--text-primary)', marginTop: '4px' }}>
                   {activeEvent.vendorsBooked} Confirmed
                 </h3>
                 <Link href="/bookings" style={{ fontSize: '12px', color: 'var(--brand-primary)', fontWeight: 600, display: 'block', marginTop: '4px' }}>
@@ -266,7 +266,7 @@ export default function EventsPage() {
               {/* Metric 6: Tasks Completed */}
               <div style={{ padding: '20px', backgroundColor: '#FFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-xs)' }}>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Tasks Checklist</span>
-                <h3 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '4px' }}>
+                <h3 style={{ fontSize: '24px', fontWeight: 600, color: 'var(--text-primary)', marginTop: '4px' }}>
                   {activeEvent.tasksCompleted} / {activeEvent.totalTasks}
                 </h3>
                 <span style={{ fontSize: '12px', color: '#059669', fontWeight: 700, display: 'block', marginTop: '4px' }}>
@@ -300,7 +300,7 @@ export default function EventsPage() {
             <div style={{ backgroundColor: '#FFF', padding: '32px', borderRadius: 'var(--radius-xl)', border: '1px solid var(--border-light)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <div>
-                  <h3 style={{ fontSize: '20px', fontWeight: 800 }}>Event Run-Sheet & Task Checklist</h3>
+                  <h3 style={{ fontSize: '20px', fontWeight: 600 }}>Event Run-Sheet & Task Checklist</h3>
                   <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
                     Check off milestones as you finalize vendors, menus, and logistics.
                   </p>

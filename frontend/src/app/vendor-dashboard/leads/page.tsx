@@ -293,7 +293,7 @@ function VendorMonthlyLeadsContent() {
         minHeight: '100vh',
         backgroundColor: '#FAF6F0',
         color: '#252C35',
-        fontFamily: 'var(--font-sans, system-ui, -apple-system, sans-serif)',
+        fontFamily: 'var(--font-sans)',
       }}
     >
       {/* Top Header */}
@@ -398,13 +398,13 @@ function VendorMonthlyLeadsContent() {
             </div>
             <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 900, color: '#252C35' }}>
+                <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: '#252C35' }}>
                   {channelMeta.title}
                 </h1>
                 <span
                   style={{
                     fontSize: '12px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     padding: '3px 10px',
                     borderRadius: '9999px',
                     backgroundColor: channelMeta.iconBg,
@@ -488,7 +488,7 @@ function VendorMonthlyLeadsContent() {
                   backgroundColor: isSelected ? '#FFFFFF' : '#FAF6F0',
                   color: isSelected ? meta.accentColor : '#475569',
                   fontSize: '12.5px',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   cursor: 'pointer',
                   boxShadow: isSelected ? '0 4px 12px rgba(114, 47, 55, 0.08)' : 'none',
                   transition: 'all 0.15s ease',
@@ -503,7 +503,7 @@ function VendorMonthlyLeadsContent() {
                 <span
                   style={{
                     fontSize: '11.5px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     padding: '2px 8px',
                     borderRadius: '9999px',
                     backgroundColor: isSelected ? meta.iconBg : '#FFFFFF',

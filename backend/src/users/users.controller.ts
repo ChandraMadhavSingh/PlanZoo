@@ -1,7 +1,9 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, Req, UseGuards, ForbiddenException } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { UsersService } from './users.service';
 import { AuthGuard, OptionalAuthGuard } from '../auth/auth.guard';
 import { Roles, AuthenticatedUser } from '../auth/auth.decorators';
+import { CheckIdentifierDto, LoginDto, RegisterDto } from './users.dto';
 
 @Controller('users')
 export class UsersController {
@@ -55,7 +57,8 @@ export class UsersController {
 
 
   @Post('check')
-  async check(@Body() body: { identifier: string }) {
+  @Throttle({ default: { limit: 15, ttl: 60000 } })
+  async check(@Body() body: CheckIdentifierDto) {
     const res = await this.usersService.checkUser(body?.identifier);
     return {
       success: true,
@@ -64,7 +67,8 @@ export class UsersController {
   }
 
   @Post('check-user')
-  async checkUserAlias(@Body() body: { identifier: string }) {
+  @Throttle({ default: { limit: 15, ttl: 60000 } })
+  async checkUserAlias(@Body() body: CheckIdentifierDto) {
     const res = await this.usersService.checkUser(body?.identifier);
     return {
       success: true,
@@ -73,7 +77,8 @@ export class UsersController {
   }
 
   @Post('login')
-  async login(@Body() body: { email?: string; phone?: string; identifier?: string; password?: string; customerId?: string; portal?: 'customer' | 'vendor' | 'admin' }) {
+  @Throttle({ default: { limit: 15, ttl: 60000 } })
+  async login(@Body() body: LoginDto) {
     const res = await this.usersService.login(body);
     return {
       success: true,
@@ -98,7 +103,8 @@ export class UsersController {
   }
 
   @Post('register')
-  async register(@Body() body: { name: string; email: string; password?: string; phone?: string; city?: string; role?: string; businessName?: string; category?: string }) {
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  async register(@Body() body: RegisterDto) {
     const res = await this.usersService.register(body);
     return {
       success: true,

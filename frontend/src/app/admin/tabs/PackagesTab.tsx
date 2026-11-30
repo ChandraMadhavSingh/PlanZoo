@@ -300,7 +300,7 @@ export default function PackagesTab({ onBack, showToast }: PackagesTabProps) {
         </div>
 
         <div style={{ fontSize: '13px', color: '#6E7B8D', fontWeight: 600 }}>
-          {filteredPackages.length} package(s) configured for <span style={{ color: '#722F37', fontWeight: 800 }}>{currentVendor?.name || 'Selected Vendor'}</span>
+          {filteredPackages.length} package(s) configured for <span style={{ color: '#722F37', fontWeight: 600 }}>{currentVendor?.name || 'Selected Vendor'}</span>
         </div>
       </div>
 
@@ -364,7 +364,7 @@ export default function PackagesTab({ onBack, showToast }: PackagesTabProps) {
             >
               <div>
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px', marginBottom: '8px' }}>
-                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#252C35' }}>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#252C35' }}>
                     {pkg.name}
                   </h3>
                   {pkg.popular && (
@@ -383,7 +383,7 @@ export default function PackagesTab({ onBack, showToast }: PackagesTabProps) {
                   )}
                 </div>
 
-                <div style={{ fontSize: '22px', fontWeight: 800, color: '#722F37', marginBottom: '10px' }}>
+                <div style={{ fontSize: '22px', fontWeight: 600, color: '#722F37', marginBottom: '10px' }}>
                   ₹{Number(pkg.price).toLocaleString()}
                 </div>
 
@@ -510,7 +510,7 @@ export default function PackagesTab({ onBack, showToast }: PackagesTabProps) {
                 backgroundColor: '#FAF6F0',
               }}
             >
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#252C35' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#252C35' }}>
                 {isEditing ? 'Edit Package / Subservice' : 'Create New Subservice Package'}
               </h2>
               <button

@@ -1,5 +1,7 @@
 'use client';
 
+import { safeSetLocalStorage } from './safe-browser';
+
 /**
  * Utility functions for mutual exclusion between Customer Portal and Vendor Portal.
  * A single user with the same contact (email or mobile) cannot be simultaneously logged in
@@ -38,7 +40,7 @@ export function clearCustomerSession(): void {
   localStorage.removeItem('planzoo_user');
   localStorage.removeItem('planzoo_token');
   localStorage.removeItem('planzoo_customer_login_time');
-  localStorage.setItem('planzoo_logged_out', 'true');
+  safeSetLocalStorage('planzoo_logged_out', 'true');
   window.dispatchEvent(new Event('planzoo_auth_changed'));
 }
 
@@ -58,7 +60,7 @@ export function handleVendorLoggedIn(vendorUser: { email?: string; phone?: strin
   if (typeof window === 'undefined' || !vendorUser) return;
 
   const now = Date.now();
-  localStorage.setItem('planzoo_vendor_login_time', String(now));
+  safeSetLocalStorage('planzoo_vendor_login_time', String(now));
 
   // Check if Customer Portal is logged in with same email or mobile
   const storedCustomer = localStorage.getItem('planzoo_user');
@@ -79,7 +81,7 @@ export function handleVendorLoggedIn(vendorUser: { email?: string; phone?: strin
     phone: vendorUser.phone || '',
     time: now,
   });
-  localStorage.setItem('planzoo_portal_switch_event', switchPayload);
+  safeSetLocalStorage('planzoo_portal_switch_event', switchPayload);
   window.dispatchEvent(new CustomEvent('planzoo_portal_switch', { detail: { portal: 'vendor', user: vendorUser } }));
 }
 
@@ -91,7 +93,7 @@ export function handleCustomerLoggedIn(customerUser: { email?: string; phone?: s
   if (typeof window === 'undefined' || !customerUser) return;
 
   const now = Date.now();
-  localStorage.setItem('planzoo_customer_login_time', String(now));
+  safeSetLocalStorage('planzoo_customer_login_time', String(now));
 
   // Check if Vendor Portal is logged in with same email or mobile
   const storedVendor = localStorage.getItem('planzoo_vendor_user');
@@ -112,7 +114,7 @@ export function handleCustomerLoggedIn(customerUser: { email?: string; phone?: s
     phone: customerUser.phone || '',
     time: now,
   });
-  localStorage.setItem('planzoo_portal_switch_event', switchPayload);
+  safeSetLocalStorage('planzoo_portal_switch_event', switchPayload);
   window.dispatchEvent(new CustomEvent('planzoo_portal_switch', { detail: { portal: 'customer', user: customerUser } }));
 }
 

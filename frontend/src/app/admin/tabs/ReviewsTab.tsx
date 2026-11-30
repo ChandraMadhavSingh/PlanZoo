@@ -263,7 +263,7 @@ export default function ReviewsTab({ onBack, showToast }: ReviewsTabProps) {
         </div>
 
         <div style={{ fontSize: '13px', color: '#6E7B8D', fontWeight: 600 }}>
-          Showing <span style={{ color: '#722F37', fontWeight: 800 }}>{filteredReviews.length}</span> of {reviews.length} reviews
+          Showing <span style={{ color: '#722F37', fontWeight: 600 }}>{filteredReviews.length}</span> of {reviews.length} reviews
         </div>
       </div>
 
@@ -311,7 +311,7 @@ export default function ReviewsTab({ onBack, showToast }: ReviewsTabProps) {
                       style={{ borderBottom: '1px solid #F1ECE4', transition: 'background-color 0.15s ease' }}
                     >
                       <td style={{ padding: '14px 18px' }}>
-                        <div style={{ fontWeight: 800, color: '#252C35' }}>{r.customerName}</div>
+                        <div style={{ fontWeight: 600, color: '#252C35' }}>{r.customerName}</div>
                         <div style={{ fontSize: '11.5px', color: '#6E7B8D' }}>
                           {r.eventType || 'Celebration'}
                         </div>
@@ -334,7 +334,7 @@ export default function ReviewsTab({ onBack, showToast }: ReviewsTabProps) {
                       </td>
 
                       <td style={{ padding: '14px 18px', color: '#4A5565', maxWidth: '320px', lineHeight: 1.5 }}>
-                        "{r.comment}"
+                        &ldquo;{r.comment}&rdquo;
                       </td>
 
                       <td style={{ padding: '14px 18px' }}>
@@ -432,7 +432,7 @@ export default function ReviewsTab({ onBack, showToast }: ReviewsTabProps) {
                 backgroundColor: '#FAF6F0',
               }}
             >
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#252C35' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#252C35' }}>
                 {isEditing ? 'Moderate Review' : 'Create Customer Review'}
               </h2>
               <button
@@ -526,7 +526,7 @@ export default function ReviewsTab({ onBack, showToast }: ReviewsTabProps) {
                     checked={formData.verifiedBooking}
                     onChange={(e) => setFormData({ ...formData, verifiedBooking: e.target.checked })}
                   />
-                  <span style={{ fontWeight: 600, color: '#252C35' }}>Attach "Verified Client" Trust Badge</span>
+                  <span style={{ fontWeight: 600, color: '#252C35' }}>Attach &ldquo;Verified Client&rdquo; Trust Badge</span>
                 </label>
               </div>
 

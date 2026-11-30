@@ -264,7 +264,7 @@ export default function ProfilePage() {
                     justifyContent: 'center',
                     color: '#D8C6A2',
                     fontSize: '34px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     boxShadow: '0 4px 14px rgba(0,0,0,0.3)',
                     cursor: 'pointer',
                     userSelect: 'none',
@@ -315,7 +315,7 @@ export default function ProfilePage() {
             {/* User identity & Photo Controls */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <h1 style={{ fontSize: '26px', fontWeight: 800, color: '#FFF', margin: 0 }}>{profile.name}</h1>
+                <h1 style={{ fontSize: '26px', fontWeight: 600, color: '#FFF', margin: 0 }}>{profile.name}</h1>
                 <span
                   style={{
                     backgroundColor: 'rgba(216, 198, 162, 0.2)',
@@ -631,7 +631,7 @@ export default function ProfilePage() {
             >
               <Trash2 size={26} />
             </div>
-            <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#1F2937', marginBottom: '8px' }}>
+            <h3 style={{ fontSize: '20px', fontWeight: 600, color: '#1F2937', marginBottom: '8px' }}>
               {t('Delete Profile Photo?', 'Delete Profile Photo?')}
             </h3>
             <p style={{ fontSize: '14px', color: '#6B7280', marginBottom: '24px', lineHeight: 1.5 }}>

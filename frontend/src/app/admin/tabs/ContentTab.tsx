@@ -231,7 +231,7 @@ export default function ContentTab({ onBack, showToast }: ContentTabProps) {
                   )}
                 </div>
 
-                <h3 style={{ margin: '8px 0 6px 0', fontSize: '17px', fontWeight: 800, color: '#252C35' }}>
+                <h3 style={{ margin: '8px 0 6px 0', fontSize: '17px', fontWeight: 600, color: '#252C35' }}>
                   {s.title}
                 </h3>
 
@@ -291,7 +291,7 @@ export default function ContentTab({ onBack, showToast }: ContentTabProps) {
               }}
             >
               <div>
-                <div style={{ fontWeight: 800, color: '#252C35', fontSize: '14.5px' }}>{ct.name}</div>
+                <div style={{ fontWeight: 600, color: '#252C35', fontSize: '14.5px' }}>{ct.name}</div>
                 <div style={{ fontSize: '11.5px', color: '#6E7B8D', marginTop: '2px' }}>{ct.href}</div>
               </div>
               <span
@@ -324,7 +324,7 @@ export default function ContentTab({ onBack, showToast }: ContentTabProps) {
                 padding: '18px',
               }}
             >
-              <div style={{ fontWeight: 800, color: '#252C35', fontSize: '15px' }}>{et.name}</div>
+              <div style={{ fontWeight: 600, color: '#252C35', fontSize: '15px' }}>{et.name}</div>
               <div style={{ fontSize: '12px', color: '#722F37', fontWeight: 600, marginTop: '2px' }}>/{et.slug}</div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', fontSize: '12px', color: '#6E7B8D' }}>
                 <span>Budget: ₹{Number(et.default_budget).toLocaleString()}</span>
@@ -370,7 +370,7 @@ export default function ContentTab({ onBack, showToast }: ContentTabProps) {
                 backgroundColor: '#FAF6F0',
               }}
             >
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#252C35' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#252C35' }}>
                 Edit Section: {activeSectionKey}
               </h2>
               <button

@@ -162,7 +162,7 @@ export default function VendorLeadsListPanel({
         }}
       >
         <div className="vendor-leads-title-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: '#252C35', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#252C35', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Users size={16} color="#722F37" />
             <span>{title}</span>
           </h4>
@@ -209,7 +209,7 @@ export default function VendorLeadsListPanel({
                   fontSize: '14px',
                   color: '#94A3B8',
                   cursor: 'pointer',
-                  fontWeight: 800,
+                  fontWeight: 600,
                 }}
               >
                 ×
@@ -256,7 +256,7 @@ export default function VendorLeadsListPanel({
                   fontSize: '14px',
                   color: '#722F37',
                   cursor: 'pointer',
-                  fontWeight: 800,
+                  fontWeight: 600,
                 }}
               >
                 ×
@@ -283,7 +283,7 @@ export default function VendorLeadsListPanel({
           >
             <Users size={28} />
           </div>
-          <h4 style={{ fontSize: '16px', fontWeight: 800, color: '#252C35', margin: '0 0 6px 0' }}>
+          <h4 style={{ fontSize: '16px', fontWeight: 600, color: '#252C35', margin: '0 0 6px 0' }}>
             {hasActiveFilter ? 'No matching leads found' : emptyTitle}
           </h4>
           <p style={{ fontSize: '13px', color: '#64748B', maxWidth: '480px', margin: '0 auto 16px auto' }}>
@@ -352,7 +352,7 @@ export default function VendorLeadsListPanel({
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontSize: '17px',
-                      fontWeight: 900,
+                      fontWeight: 600,
                       flexShrink: 0,
                       border: `1.5px solid ${isChat ? '#F1D4D8' : isWhatsApp ? '#BBF7D0' : '#BFDBFE'}`,
                     }}
@@ -362,7 +362,7 @@ export default function VendorLeadsListPanel({
 
                   <div className="vendor-lead-info" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '15px', fontWeight: 800, color: '#252C35' }}>
+                      <span style={{ fontSize: '15px', fontWeight: 600, color: '#252C35' }}>
                         {lead.customerName || 'PlanZoo Customer'}
                       </span>
 
@@ -375,7 +375,7 @@ export default function VendorLeadsListPanel({
                             padding: '2px 8px',
                             borderRadius: '6px',
                             fontSize: '11px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             backgroundColor: '#FDF2F4',
                             color: '#722F37',
                             border: '1px solid #F1D4D8',
@@ -394,7 +394,7 @@ export default function VendorLeadsListPanel({
                             padding: '2px 8px',
                             borderRadius: '6px',
                             fontSize: '11px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             backgroundColor: '#F0FDF4',
                             color: '#15803D',
                             border: '1px solid #BBF7D0',
@@ -413,7 +413,7 @@ export default function VendorLeadsListPanel({
                             padding: '2px 8px',
                             borderRadius: '6px',
                             fontSize: '11px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             backgroundColor: '#EFF6FF',
                             color: '#1D4ED8',
                             border: '1px solid #BFDBFE',

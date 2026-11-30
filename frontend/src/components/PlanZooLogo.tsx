@@ -110,7 +110,7 @@ export default function PlanZooLogo({
           className="planzoo-logo-badge"
           style={{
             fontSize: size === 'sm' ? '9.5px' : '11px',
-            fontWeight: 800,
+            fontWeight: 600,
             letterSpacing: '0.06em',
             textTransform: 'uppercase',
             backgroundColor: badgeStyles.bg,

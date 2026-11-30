@@ -99,15 +99,15 @@ export class NotificationsController {
       throw new ForbiddenException('Vendor privileges required.');
     }
 
-    let params: { userId?: string; identifiers: string[]; role?: string };
+    let params: { userId?: string; identifiers: string[]; role?: string; readerKey?: string };
     if (actor.role === 'admin' && (identifiers || userId)) {
       const idsList = identifiers
         ? identifiers.split(',').map((s) => s.trim()).filter(Boolean)
         : (userId ? [userId.trim()] : []);
-      params = { userId: userId || undefined, identifiers: idsList, role };
+      params = { userId: userId || undefined, identifiers: idsList, role, readerKey: actor.id };
     } else {
       const scoped = await this.resolveAllowedIdentifiers(actor, role);
-      params = { userId: actor.id, identifiers: scoped.ids, role: scoped.role };
+      params = { userId: actor.id, identifiers: scoped.ids, role: scoped.role, readerKey: actor.id };
     }
 
     const unreadCount = await this.notificationsService.getUnreadCount(params);
@@ -155,6 +155,7 @@ export class NotificationsController {
         userId: targetUserId,
         identifiers: idsList,
         role: admin === 'true' ? 'admin' : role,
+        readerKey: actor.id,
       });
     } else {
       const scoped = await this.resolveAllowedIdentifiers(actor, role);
@@ -162,6 +163,7 @@ export class NotificationsController {
         userId: actor.id,
         identifiers: scoped.ids,
         role: scoped.role,
+        readerKey: actor.id,
       });
     }
 
@@ -179,7 +181,7 @@ export class NotificationsController {
     if (existing) {
       await this.verifyNotificationAccess(existing, actor, false);
     }
-    const updated = await this.notificationsService.markAsRead(id);
+    const updated = await this.notificationsService.markAsRead(id, actor.id);
     return {
       success: true,
       data: updated,

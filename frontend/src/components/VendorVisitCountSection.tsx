@@ -157,7 +157,7 @@ export default function VendorVisitCountSection({
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+              <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                 visit count/ lead
               </h2>
             </div>
@@ -223,7 +223,7 @@ export default function VendorVisitCountSection({
             backgroundColor: selectedTab === 'day' ? '#722F37' : 'transparent',
             color: selectedTab === 'day' ? '#FFFFFF' : '#475569',
             fontSize: '14px',
-            fontWeight: 800,
+            fontWeight: 600,
             cursor: 'pointer',
             transition: 'all 0.18s ease',
             boxShadow: selectedTab === 'day' ? '0 4px 12px rgba(114, 47, 55, 0.28)' : 'none',
@@ -248,7 +248,7 @@ export default function VendorVisitCountSection({
             backgroundColor: selectedTab === 'month' ? '#722F37' : 'transparent',
             color: selectedTab === 'month' ? '#FFFFFF' : '#475569',
             fontSize: '14px',
-            fontWeight: 800,
+            fontWeight: 600,
             cursor: 'pointer',
             transition: 'all 0.18s ease',
             boxShadow: selectedTab === 'month' ? '0 4px 12px rgba(114, 47, 55, 0.28)' : 'none',
@@ -273,7 +273,7 @@ export default function VendorVisitCountSection({
             backgroundColor: selectedTab === 'over all' ? '#722F37' : 'transparent',
             color: selectedTab === 'over all' ? '#FFFFFF' : '#475569',
             fontSize: '14px',
-            fontWeight: 800,
+            fontWeight: 600,
             cursor: 'pointer',
             transition: 'all 0.18s ease',
             boxShadow: selectedTab === 'over all' ? '0 4px 12px rgba(114, 47, 55, 0.28)' : 'none',
@@ -298,7 +298,7 @@ export default function VendorVisitCountSection({
             backgroundColor: selectedTab === 'monthly lead' || (selectedTab as string) === 'lead' ? '#722F37' : 'transparent',
             color: selectedTab === 'monthly lead' || (selectedTab as string) === 'lead' ? '#FFFFFF' : '#475569',
             fontSize: '14px',
-            fontWeight: 800,
+            fontWeight: 600,
             cursor: 'pointer',
             transition: 'all 0.18s ease',
             boxShadow: selectedTab === 'monthly lead' || (selectedTab as string) === 'lead' ? '0 4px 12px rgba(114, 47, 55, 0.28)' : 'none',
@@ -317,7 +317,7 @@ export default function VendorVisitCountSection({
                 padding: '2px 8px',
                 borderRadius: '999px',
                 fontSize: '11px',
-                fontWeight: 900,
+                fontWeight: 600,
                 backgroundColor: selectedTab === 'monthly lead' || (selectedTab as string) === 'lead' ? '#FFFFFF' : '#722F37',
                 color: selectedTab === 'monthly lead' || (selectedTab as string) === 'lead' ? '#722F37' : '#FFFFFF',
                 marginLeft: '2px',
@@ -385,7 +385,7 @@ export default function VendorVisitCountSection({
                     </div>
                   </div>
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ fontSize: '32px', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
+                    <div style={{ fontSize: '32px', fontWeight: 600, color: '#0F172A', lineHeight: 1 }}>
                       {analytics.day.todayTotal.toLocaleString()}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px' }}>
@@ -441,7 +441,7 @@ export default function VendorVisitCountSection({
                     </div>
                   </div>
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ fontSize: '32px', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
+                    <div style={{ fontSize: '32px', fontWeight: 600, color: '#0F172A', lineHeight: 1 }}>
                       {analytics.day.uniqueVisitorsToday.toLocaleString()}
                     </div>
                     <span style={{ fontSize: '12px', color: '#5A232A', fontWeight: 600, display: 'block', marginTop: '8px' }}>
@@ -481,7 +481,7 @@ export default function VendorVisitCountSection({
                     </div>
                   </div>
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#722F37', lineHeight: 1.2 }}>
+                    <div style={{ fontSize: '20px', fontWeight: 600, color: '#722F37', lineHeight: 1.2 }}>
                       {analytics.day.peakHour}
                     </div>
                     <span style={{ fontSize: '12px', color: '#64748B', display: 'block', marginTop: '8px' }}>
@@ -521,7 +521,7 @@ export default function VendorVisitCountSection({
                     </div>
                   </div>
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ fontSize: '32px', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
+                    <div style={{ fontSize: '32px', fontWeight: 600, color: '#0F172A', lineHeight: 1 }}>
                       {analytics.overall.totalInquiries}
                     </div>
                     <span style={{ fontSize: '12px', color: '#16A34A', fontWeight: 600, display: 'block', marginTop: '8px' }}>
@@ -543,7 +543,7 @@ export default function VendorVisitCountSection({
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
                   <div>
-                    <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                    <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                       Today&apos;s Hourly Visit Breakdown (00:00 - 23:00)
                     </h3>
                   </div>
@@ -583,7 +583,7 @@ export default function VendorVisitCountSection({
                         title={`${item.label}: ${item.visits} visits`}
                       >
                         {item.visits > 0 && (
-                          <span style={{ fontSize: '10px', fontWeight: 800, color: isPeak ? '#722F37' : '#64748B', marginBottom: '4px' }}>
+                          <span style={{ fontSize: '10px', fontWeight: 600, color: isPeak ? '#722F37' : '#64748B', marginBottom: '4px' }}>
                             {item.visits}
                           </span>
                         )}
@@ -627,7 +627,7 @@ export default function VendorVisitCountSection({
                     boxShadow: '0 2px 10px rgba(114, 47, 55, 0.04)',
                   }}
                 >
-                  <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <h3 style={{ fontSize: '15px', fontWeight: 600, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Package size={17} color="#722F37" />
                     <span>Subservices Visited Today</span>
                   </h3>
@@ -665,7 +665,7 @@ export default function VendorVisitCountSection({
                     boxShadow: '0 2px 10px rgba(114, 47, 55, 0.04)',
                   }}
                 >
-                  <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <h3 style={{ fontSize: '15px', fontWeight: 600, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Globe size={17} color="#722F37" />
                     <span>Recent Visitor Activity Stream</span>
                   </h3>
@@ -701,7 +701,7 @@ export default function VendorVisitCountSection({
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 fontSize: '12px',
-                                fontWeight: 800,
+                                fontWeight: 600,
                               }}
                             >
                               {log.device === 'Mobile' ? <Smartphone size={14} /> : <Monitor size={14} />}
@@ -758,7 +758,7 @@ export default function VendorVisitCountSection({
                     </div>
                   </div>
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ fontSize: '32px', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
+                    <div style={{ fontSize: '32px', fontWeight: 600, color: '#0F172A', lineHeight: 1 }}>
                       {analytics.month.monthTotal.toLocaleString()}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px' }}>
@@ -800,7 +800,7 @@ export default function VendorVisitCountSection({
                     </div>
                   </div>
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ fontSize: '32px', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
+                    <div style={{ fontSize: '32px', fontWeight: 600, color: '#0F172A', lineHeight: 1 }}>
                       {analytics.month.uniqueVisitorsMonth.toLocaleString()}
                     </div>
                     <span style={{ fontSize: '12px', color: '#5A232A', fontWeight: 600, display: 'block', marginTop: '8px' }}>
@@ -826,7 +826,7 @@ export default function VendorVisitCountSection({
                     </div>
                   </div>
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ fontSize: '32px', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
+                    <div style={{ fontSize: '32px', fontWeight: 600, color: '#0F172A', lineHeight: 1 }}>
                       {analytics.month.dailyAverage.toLocaleString()}
                     </div>
                     <span style={{ fontSize: '12px', color: '#64748B', display: 'block', marginTop: '8px' }}>
@@ -852,7 +852,7 @@ export default function VendorVisitCountSection({
                     </div>
                   </div>
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ fontSize: '32px', fontWeight: 900, color: '#16A34A', lineHeight: 1 }}>
+                    <div style={{ fontSize: '32px', fontWeight: 600, color: '#16A34A', lineHeight: 1 }}>
                       {analytics.month.conversionRate}%
                     </div>
                     <span style={{ fontSize: '12px', color: '#16A34A', fontWeight: 600, display: 'block', marginTop: '8px' }}>
@@ -874,7 +874,7 @@ export default function VendorVisitCountSection({
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
                   <div>
-                    <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                    <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                       Day-by-Day Traffic for Current Month
                     </h3>
                     <p style={{ fontSize: '12.5px', color: '#64748B', margin: '3px 0 0 0' }}>
@@ -950,7 +950,7 @@ export default function VendorVisitCountSection({
                     boxShadow: '0 2px 10px rgba(114, 47, 55, 0.04)',
                   }}
                 >
-                  <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <h3 style={{ fontSize: '15px', fontWeight: 600, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <BarChart2 size={17} color="#722F37" />
                     <span>Weekly Traffic Progression</span>
                   </h3>
@@ -984,7 +984,7 @@ export default function VendorVisitCountSection({
                     boxShadow: '0 2px 10px rgba(114, 47, 55, 0.04)',
                   }}
                 >
-                  <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <h3 style={{ fontSize: '15px', fontWeight: 600, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Globe size={17} color="#722F37" />
                     <span>Top Traffic Channels</span>
                   </h3>
@@ -1010,7 +1010,7 @@ export default function VendorVisitCountSection({
                         >
                           <span style={{ fontSize: '13px', fontWeight: 700, color: '#252C35' }}>{s.source}</span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '13px', fontWeight: 800, color: '#722F37' }}>{s.count} visits</span>
+                            <span style={{ fontSize: '13px', fontWeight: 600, color: '#722F37' }}>{s.count} visits</span>
                             <span style={{ fontSize: '11px', color: '#64748B', backgroundColor: '#F8F4EE', padding: '2px 6px', borderRadius: '4px' }}>
                               {s.percentage}%
                             </span>
@@ -1054,7 +1054,7 @@ export default function VendorVisitCountSection({
                     </div>
                   </div>
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ fontSize: '32px', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
+                    <div style={{ fontSize: '32px', fontWeight: 600, color: '#0F172A', lineHeight: 1 }}>
                       {analytics.overall.totalVisits.toLocaleString()}
                     </div>
                     <span style={{ fontSize: '12px', color: '#722F37', fontWeight: 700, display: 'block', marginTop: '8px' }}>
@@ -1080,7 +1080,7 @@ export default function VendorVisitCountSection({
                     </div>
                   </div>
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ fontSize: '32px', fontWeight: 900, color: '#0F172A', lineHeight: 1 }}>
+                    <div style={{ fontSize: '32px', fontWeight: 600, color: '#0F172A', lineHeight: 1 }}>
                       {analytics.overall.uniqueVisitors.toLocaleString()}
                     </div>
                     <span style={{ fontSize: '12px', color: '#64748B', display: 'block', marginTop: '8px' }}>
@@ -1106,7 +1106,7 @@ export default function VendorVisitCountSection({
                     </div>
                   </div>
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ fontSize: '32px', fontWeight: 900, color: '#15803D', lineHeight: 1 }}>
+                    <div style={{ fontSize: '32px', fontWeight: 600, color: '#15803D', lineHeight: 1 }}>
                       {analytics.overall.totalInquiries.toLocaleString()}
                     </div>
                     <span style={{ fontSize: '12px', color: '#16A34A', fontWeight: 600, display: 'block', marginTop: '8px' }}>
@@ -1132,7 +1132,7 @@ export default function VendorVisitCountSection({
                     </div>
                   </div>
                   <div style={{ marginTop: '12px' }}>
-                    <div style={{ fontSize: '32px', fontWeight: 900, color: '#722F37', lineHeight: 1 }}>
+                    <div style={{ fontSize: '32px', fontWeight: 600, color: '#722F37', lineHeight: 1 }}>
                       {analytics.overall.conversionRate}%
                     </div>
                     <span style={{ fontSize: '12px', color: '#5A232A', fontWeight: 600, display: 'block', marginTop: '8px' }}>
@@ -1154,7 +1154,7 @@ export default function VendorVisitCountSection({
                     boxShadow: '0 2px 10px rgba(114, 47, 55, 0.04)',
                   }}
                 >
-                  <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <h3 style={{ fontSize: '15px', fontWeight: 600, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Smartphone size={17} color="#722F37" />
                     <span>Customer Device Distribution</span>
                   </h3>
@@ -1193,7 +1193,7 @@ export default function VendorVisitCountSection({
                     boxShadow: '0 2px 10px rgba(114, 47, 55, 0.04)',
                   }}
                 >
-                  <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <h3 style={{ fontSize: '15px', fontWeight: 600, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <MapPin size={17} color="#722F37" />
                     <span>Top Customer Locations</span>
                   </h3>
@@ -1219,7 +1219,7 @@ export default function VendorVisitCountSection({
                         >
                           <span style={{ fontSize: '13px', fontWeight: 700, color: '#252C35' }}>{c.city}</span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '13px', fontWeight: 800, color: '#722F37' }}>{c.visits} visits</span>
+                            <span style={{ fontSize: '13px', fontWeight: 600, color: '#722F37' }}>{c.visits} visits</span>
                             <span style={{ fontSize: '11px', color: '#64748B', backgroundColor: '#F8F4EE', padding: '2px 6px', borderRadius: '4px' }}>
                               {c.percentage}%
                             </span>
@@ -1241,7 +1241,7 @@ export default function VendorVisitCountSection({
                   boxShadow: '0 2px 10px rgba(114, 47, 55, 0.04)',
                 }}
               >
-                <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 600, color: '#252C35', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Layers size={17} color="#722F37" />
                   <span>All-Time Subservice Discovery & Popularity</span>
                 </h3>
@@ -1277,14 +1277,14 @@ export default function VendorVisitCountSection({
                               alignItems: 'center',
                               justifyContent: 'center',
                               fontSize: '12px',
-                              fontWeight: 800,
+                              fontWeight: 600,
                             }}
                           >
                             {idx + 1}
                           </div>
                           <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#252C35' }}>{item.name}</span>
                         </div>
-                        <span style={{ fontSize: '13px', fontWeight: 800, color: '#722F37' }}>{item.visits} visits</span>
+                        <span style={{ fontSize: '13px', fontWeight: 600, color: '#722F37' }}>{item.visits} visits</span>
                       </div>
                     ))}
                   </div>
@@ -1329,7 +1329,7 @@ export default function VendorVisitCountSection({
                     >
                       <Users size={18} />
                     </div>
-                    <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                    <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                       Monthly Leads &amp; Inquiries {analytics.leads?.monthLabel ? `(${analytics.leads.monthLabel})` : ''}
                     </h3>
                   </div>
@@ -1494,7 +1494,7 @@ export default function VendorVisitCountSection({
                           <CardIcon size={19} />
                         </div>
                       </div>
-                      <div style={{ fontSize: '32px', fontWeight: 900, color: card.countColor, marginBottom: '8px' }}>
+                      <div style={{ fontSize: '32px', fontWeight: 600, color: card.countColor, marginBottom: '8px' }}>
                         {card.count}
                       </div>
                       {card.hasAccentBar ? (
@@ -1504,7 +1504,7 @@ export default function VendorVisitCountSection({
                               padding: '2px 8px',
                               borderRadius: '6px',
                               fontSize: '11px',
-                              fontWeight: 800,
+                              fontWeight: 600,
                               backgroundColor: '#FDF2F4',
                               color: '#722F37',
                             }}

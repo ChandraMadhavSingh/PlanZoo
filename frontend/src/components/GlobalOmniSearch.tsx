@@ -710,7 +710,7 @@ export default function GlobalOmniSearch({
                       style={{
                         padding: '6px 16px',
                         fontSize: '11px',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         color: '#6B7280',
                         textTransform: 'uppercase',
                         letterSpacing: '0.05em',
@@ -868,7 +868,7 @@ function HighlightText({ text, query }: { text: string; query: string }) {
   return (
     <>
       {before}
-      <span style={{ backgroundColor: 'rgba(245, 158, 11, 0.25)', color: '#722F37', fontWeight: 800, borderRadius: '2px', padding: '0 2px' }}>
+      <span style={{ backgroundColor: 'rgba(245, 158, 11, 0.25)', color: '#722F37', fontWeight: 600, borderRadius: '2px', padding: '0 2px' }}>
         {match}
       </span>
       {after}

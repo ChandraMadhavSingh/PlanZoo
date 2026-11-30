@@ -355,7 +355,7 @@ function SubscriptionPageContent() {
         minHeight: '100vh',
         backgroundColor: '#FAF6F0',
         color: '#252C35',
-        fontFamily: 'var(--font-sans, system-ui, -apple-system, sans-serif)',
+        fontFamily: 'var(--font-sans)',
         display: 'flex',
         flexDirection: 'column',
       }}
@@ -477,7 +477,7 @@ function SubscriptionPageContent() {
                   padding: '5px 16px',
                   borderRadius: '999px',
                   fontSize: '12px',
-                  fontWeight: 900,
+                  fontWeight: 600,
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
@@ -490,7 +490,7 @@ function SubscriptionPageContent() {
               <h2
                 style={{
                   fontSize: '30px',
-                  fontWeight: 900,
+                  fontWeight: 600,
                   color: '#252C35',
                   margin: '8px 0',
                 }}
@@ -514,7 +514,7 @@ function SubscriptionPageContent() {
                   marginTop: '12px',
                   fontSize: '15px',
                   color: '#059669',
-                  fontWeight: 800,
+                  fontWeight: 600,
                 }}
               >
                 Amount Paid: ₹{successDetails.amountPaid.toLocaleString('en-IN')}
@@ -531,7 +531,7 @@ function SubscriptionPageContent() {
                 borderRadius: '12px',
                 padding: '14px 36px',
                 fontSize: '15px',
-                fontWeight: 800,
+                fontWeight: 600,
                 cursor: 'pointer',
                 marginTop: '12px',
                 boxShadow: '0 4px 16px rgba(114, 47, 55, 0.35)',
@@ -556,11 +556,11 @@ function SubscriptionPageContent() {
               <h1
                 className="vendor-sub-heading"
                 style={{
-                  fontSize: '32px',
-                  fontWeight: 900,
+                  fontSize: 'clamp(22px, 2.2vw, 28px)',
+                  fontWeight: 600,
                   color: '#252C35',
                   margin: '0 0 8px',
-                  letterSpacing: '-0.5px',
+                  letterSpacing: '-0.015em',
                 }}
               >
                 Explore Plans from PlanZoo
@@ -619,13 +619,13 @@ function SubscriptionPageContent() {
                   </div>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '16px', fontWeight: 900, color: '#252C35' }}>
+                      <span style={{ fontSize: '16px', fontWeight: 600, color: '#252C35' }}>
                         Active Subscription in Effect
                       </span>
                       <span
                         style={{
                           fontSize: '11px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           backgroundColor: '#ECFDF5',
                           color: '#059669',
                           border: '1px solid #A7F3D0',
@@ -718,7 +718,7 @@ function SubscriptionPageContent() {
                         className="duration-label"
                         style={{
                           fontSize: '18px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           color: isActive ? '#FFFFFF' : '#252C35',
                           letterSpacing: '-0.3px',
                         }}
@@ -736,7 +736,7 @@ function SubscriptionPageContent() {
                             backgroundColor: '#059669',
                             color: '#FFFFFF',
                             fontSize: '10.5px',
-                            fontWeight: 900,
+                            fontWeight: 600,
                             padding: '2px 8px',
                             borderRadius: '999px',
                             boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)',
@@ -751,7 +751,7 @@ function SubscriptionPageContent() {
                           className="desktop-only"
                           style={{
                             fontSize: '12.5px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             color: isActive ? '#F5EFE6' : '#5A6573',
                           }}
                         >
@@ -884,7 +884,7 @@ function SubscriptionPageContent() {
                         className="vendor-sub-plan-title"
                         style={{
                           fontSize: '22px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           color: '#252C35',
                           margin: 0,
                           letterSpacing: '-0.3px',
@@ -899,7 +899,7 @@ function SubscriptionPageContent() {
                             background: 'linear-gradient(135deg, #059669 0%, #10B981 100%)',
                             color: '#FFFFFF',
                             fontSize: '11px',
-                            fontWeight: 900,
+                            fontWeight: 600,
                             padding: '4px 12px',
                             borderRadius: '999px',
                             display: 'inline-flex',
@@ -918,7 +918,7 @@ function SubscriptionPageContent() {
                             color: '#6B7280',
                             border: '1px solid #D1D5DB',
                             fontSize: '11px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             padding: '3px 10px',
                             borderRadius: '999px',
                             display: 'inline-flex',
@@ -936,7 +936,7 @@ function SubscriptionPageContent() {
                             background: 'linear-gradient(135deg, #722F37 0%, #8D3A44 100%)',
                             color: '#FFFFFF',
                             fontSize: '11.5px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             padding: '4px 12px',
                             borderRadius: '999px',
                             display: 'inline-flex',
@@ -970,7 +970,7 @@ function SubscriptionPageContent() {
                         className="vendor-sub-price-num"
                         style={{
                           fontSize: '32px',
-                          fontWeight: 900,
+                          fontWeight: 600,
                           color: '#059669',
                           letterSpacing: '-0.5px',
                         }}
@@ -987,7 +987,7 @@ function SubscriptionPageContent() {
                         style={{
                           fontSize: '13.5px',
                           color: '#059669',
-                          fontWeight: 900,
+                          fontWeight: 600,
                           backgroundColor: '#ECFDF5',
                           border: '1.5px solid #A7F3D0',
                           padding: '6px 12px',
@@ -1000,7 +1000,7 @@ function SubscriptionPageContent() {
                           letterSpacing: '-0.2px',
                         }}
                       >
-                        <span style={{ fontWeight: 900 }}>{subBillingNote}</span>
+                        <span style={{ fontWeight: 600 }}>{subBillingNote}</span>
                       </div>
                     )}
 
@@ -1109,7 +1109,7 @@ function SubscriptionPageContent() {
                           border: isThisActivePlan ? '1.5px solid #A7F3D0' : '1.5px solid #E5E7EB',
                           color: isThisActivePlan ? '#059669' : '#6B7280',
                           fontSize: '12.5px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           textAlign: 'center',
                           display: 'flex',
                           alignItems: 'center',
@@ -1185,7 +1185,7 @@ function SubscriptionPageContent() {
                   <h3
                     style={{
                       fontSize: '20px',
-                      fontWeight: 900,
+                      fontWeight: 600,
                       color: '#722F37',
                       margin: 0,
                     }}
@@ -1230,17 +1230,17 @@ function SubscriptionPageContent() {
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '17px', fontWeight: 900, color: '#252C35' }}>
+                  <div style={{ fontSize: '17px', fontWeight: 600, color: '#252C35' }}>
                     {selectedPlanForPayment.planLabel}
                   </div>
-                  <div style={{ fontSize: '13px', color: '#059669', fontWeight: 800, marginTop: '2px' }}>
+                  <div style={{ fontSize: '13px', color: '#059669', fontWeight: 600, marginTop: '2px' }}>
                     {selectedPlanForPayment.subNote}
                   </div>
                 </div>
 
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: '12px', color: '#5A6573', fontWeight: 700 }}>Total Payable</div>
-                  <div style={{ fontSize: '26px', fontWeight: 900, color: '#722F37' }}>
+                  <div style={{ fontSize: '26px', fontWeight: 600, color: '#722F37' }}>
                     ₹{selectedPlanForPayment.amount.toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -1248,7 +1248,7 @@ function SubscriptionPageContent() {
 
               {/* Payment Method Selector Tabs */}
               <div style={{ padding: '24px 28px' }}>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '12px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '12px' }}>
                   CHOOSE PAYMENT METHOD:
                 </div>
 
@@ -1274,7 +1274,7 @@ function SubscriptionPageContent() {
                       flexDirection: 'column',
                       alignItems: 'center',
                       gap: '6px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: '13px',
                       cursor: 'pointer',
                       transition: 'all 0.15s ease',
@@ -1298,7 +1298,7 @@ function SubscriptionPageContent() {
                       flexDirection: 'column',
                       alignItems: 'center',
                       gap: '6px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: '13px',
                       cursor: 'pointer',
                       transition: 'all 0.15s ease',
@@ -1322,7 +1322,7 @@ function SubscriptionPageContent() {
                       flexDirection: 'column',
                       alignItems: 'center',
                       gap: '6px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontSize: '13px',
                       cursor: 'pointer',
                       transition: 'all 0.15s ease',
@@ -1364,7 +1364,7 @@ function SubscriptionPageContent() {
                       <QrCode size={28} />
                     </div>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35' }}>
+                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#252C35' }}>
                         Instant UPI Auto-Verification
                       </div>
                       <input
@@ -1398,7 +1398,7 @@ function SubscriptionPageContent() {
                       marginBottom: '24px',
                     }}
                   >
-                    <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '8px' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '8px' }}>
                       Card Details
                     </div>
                     <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
@@ -1444,7 +1444,7 @@ function SubscriptionPageContent() {
                       marginBottom: '24px',
                     }}
                   >
-                    <div style={{ fontSize: '13px', fontWeight: 800, color: '#252C35', marginBottom: '8px' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '8px' }}>
                       Select Bank
                     </div>
                     <select
@@ -1482,7 +1482,7 @@ function SubscriptionPageContent() {
                     border: 'none',
                     borderRadius: '14px',
                     fontSize: '16px',
-                    fontWeight: 900,
+                    fontWeight: 600,
                     cursor: isProcessingPayment ? 'not-allowed' : 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -1594,7 +1594,7 @@ function SubscriptionPageContent() {
                     <ShieldCheck size={24} />
                   </div>
                   <div>
-                    <h3 style={{ fontSize: '18px', fontWeight: 900, color: '#252C35', margin: 0 }}>
+                    <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                       Active Plan In Effect
                     </h3>
                     <p style={{ fontSize: '12px', color: '#5A6573', margin: '2px 0 0' }}>
@@ -1632,7 +1632,7 @@ function SubscriptionPageContent() {
                 >
                   <AlertTriangle size={22} color="#B45309" style={{ flexShrink: 0, marginTop: '2px' }} />
                   <div>
-                    <div style={{ fontSize: '14px', fontWeight: 800, color: '#92400E' }}>
+                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#92400E' }}>
                       Cannot Switch or Take Another Plan
                     </div>
                     <p style={{ fontSize: '13px', color: '#78350F', margin: '4px 0 0', lineHeight: 1.5 }}>
@@ -1655,17 +1655,17 @@ function SubscriptionPageContent() {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '13px', fontWeight: 700, color: '#5A6573' }}>Service Name:</span>
-                    <span style={{ fontSize: '14px', fontWeight: 800, color: '#252C35' }}>{currentVendor?.name}</span>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#252C35' }}>{currentVendor?.name}</span>
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #E8E0D5', paddingTop: '8px' }}>
                     <span style={{ fontSize: '13px', fontWeight: 700, color: '#5A6573' }}>Current Active Plan:</span>
-                    <span style={{ fontSize: '14px', fontWeight: 900, color: '#722F37' }}>{getActivePlanDisplayName()}</span>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#722F37' }}>{getActivePlanDisplayName()}</span>
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #E8E0D5', paddingTop: '8px' }}>
                     <span style={{ fontSize: '13px', fontWeight: 700, color: '#5A6573' }}>Plan Valid Till:</span>
-                    <span style={{ fontSize: '14px', fontWeight: 900, color: '#059669' }}>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#059669' }}>
                       {activeExpiryFormatted}
                     </span>
                   </div>
@@ -1687,7 +1687,7 @@ function SubscriptionPageContent() {
                     border: 'none',
                     borderRadius: '12px',
                     fontSize: '14px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     cursor: 'pointer',
                     boxShadow: '0 4px 14px rgba(114, 47, 55, 0.25)',
                   }}

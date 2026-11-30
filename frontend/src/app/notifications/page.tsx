@@ -16,6 +16,7 @@ import {
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { NotificationItem } from '@/lib/types';
+import { getSafeHref } from '@/lib/safe-browser';
 
 export default function NotificationsPage() {
   const router = useRouter();
@@ -181,7 +182,7 @@ export default function NotificationsPage() {
               <Bell size={18} />
             </div>
             <div>
-              <h1 style={{ fontSize: 'clamp(22px, 5vw, 28px)', fontWeight: 800, color: '#252C35', margin: 0 }}>
+              <h1 style={{ fontSize: 'clamp(22px, 5vw, 28px)', fontWeight: 600, color: '#252C35', margin: 0 }}>
                 Notifications
               </h1>
               {unreadCount > 0 && (
@@ -266,7 +267,7 @@ export default function NotificationsPage() {
                       <span
                         style={{
                           fontSize: '10px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           letterSpacing: '0.04em',
                           textTransform: 'uppercase',
                           backgroundColor: '#D8C6A2',
@@ -358,9 +359,9 @@ export default function NotificationsPage() {
                         flexWrap: 'wrap',
                       }}
                     >
-                      {item.link ? (
+                      {getSafeHref(item.link) ? (
                         <Link
-                          href={item.link}
+                          href={getSafeHref(item.link)!}
                           onClick={(e) => e.stopPropagation()}
                           style={{
                             display: 'inline-flex',

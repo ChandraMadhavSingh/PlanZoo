@@ -187,7 +187,7 @@ export default function PlanEventModal({ onClose }: PlanEventModalProps) {
               <Sparkles size={20} />
             </div>
             <div>
-              <h2 style={{ fontSize: '20px', fontWeight: 800 }}>Plan Your Event</h2>
+              <h2 style={{ fontSize: '20px', fontWeight: 600 }}>Plan Your Event</h2>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
                 Tell us about your celebration to customize your vendors & budget
               </p>

@@ -28,6 +28,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { safeDecodeURIComponent } from '@/lib/safe-browser';
 import { Vendor, VendorPackage } from '@/lib/types';
 import { useAuth } from '@/lib/auth';
 
@@ -90,7 +91,7 @@ export default function SubServiceScreenViewPage() {
   // Find the selected Sub Service package
   const pkg = useMemo<VendorPackage | null>(() => {
     if (!vendor || !Array.isArray(vendor.packages) || vendor.packages.length === 0) return null;
-    const decoded = decodeURIComponent(subServiceId || '').trim();
+    const decoded = safeDecodeURIComponent(subServiceId || '').trim();
 
     // 1. Match by exact package ID
     const byId = vendor.packages.find((p) => p.id === decoded || p.id === subServiceId);
@@ -255,7 +256,7 @@ export default function SubServiceScreenViewPage() {
         >
           <Info size={32} />
         </div>
-        <h2 style={{ fontSize: '26px', fontWeight: 800, color: '#1E293B', marginBottom: '12px' }}>
+        <h2 style={{ fontSize: '26px', fontWeight: 600, color: '#1E293B', marginBottom: '12px' }}>
           Sub Service Details Not Found
         </h2>
         <p style={{ color: '#64748B', fontSize: '15px', maxWidth: '480px', margin: '0 auto 28px auto' }}>
@@ -290,7 +291,7 @@ export default function SubServiceScreenViewPage() {
         >
           <EyeOff size={36} />
         </div>
-        <h2 style={{ fontSize: '26px', fontWeight: 800, color: '#1E293B', marginBottom: '12px' }}>
+        <h2 style={{ fontSize: '26px', fontWeight: 600, color: '#1E293B', marginBottom: '12px' }}>
           This Subservice is Currently Off Live
         </h2>
         <p style={{ color: '#64748B', fontSize: '15px', maxWidth: '480px', margin: '0 auto 28px auto', lineHeight: 1.6 }}>
@@ -424,7 +425,7 @@ export default function SubServiceScreenViewPage() {
               <span
                 style={{
                   fontSize: '12px',
-                  fontWeight: 900,
+                  fontWeight: 600,
                   textTransform: 'uppercase',
                   letterSpacing: '0.06em',
                   backgroundColor: '#FDF2F4',
@@ -443,7 +444,7 @@ export default function SubServiceScreenViewPage() {
                 <span
                   style={{
                     fontSize: '11.5px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                     backgroundColor: '#FEF3C7',
@@ -481,7 +482,7 @@ export default function SubServiceScreenViewPage() {
             <h1
               style={{
                 fontSize: '32px',
-                fontWeight: 900,
+                fontWeight: 600,
                 color: '#1E293B',
                 margin: 0,
                 letterSpacing: '-0.02em',
@@ -510,11 +511,11 @@ export default function SubServiceScreenViewPage() {
                 Service Price
               </span>
               {isLoggedIn ? (
-                <span style={{ fontSize: '24px', fontWeight: 900, color: '#059669' }}>
+                <span style={{ fontSize: '24px', fontWeight: 600, color: '#059669' }}>
                   ₹{Number(pkg.price || 0).toLocaleString()}
                 </span>
               ) : (
-                <span style={{ fontSize: '18px', fontWeight: 800, color: '#94A3B8', letterSpacing: '2px' }}>
+                <span style={{ fontSize: '18px', fontWeight: 600, color: '#94A3B8', letterSpacing: '2px' }}>
                   ₹••••••
                 </span>
               )}
@@ -730,7 +731,7 @@ export default function SubServiceScreenViewPage() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '12px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Offered Exclusively By
                 </span>
                 <Link
@@ -762,7 +763,7 @@ export default function SubServiceScreenViewPage() {
                   }}
                 />
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <h4 style={{ fontSize: '17px', fontWeight: 800, color: '#1E293B', margin: '0 0 3px 0' }}>
+                  <h4 style={{ fontSize: '17px', fontWeight: 600, color: '#1E293B', margin: '0 0 3px 0' }}>
                     {vendor.name}
                   </h4>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', fontSize: '13px' }}>
@@ -827,7 +828,7 @@ export default function SubServiceScreenViewPage() {
                 >
                   <Sparkles size={18} />
                 </div>
-                <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#1E293B', margin: 0 }}>
+                <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#1E293B', margin: 0 }}>
                   Service Description &amp; Scope
                 </h3>
               </div>
@@ -887,7 +888,7 @@ export default function SubServiceScreenViewPage() {
                   >
                     <CheckCircle2 size={18} color="#059669" />
                   </div>
-                  <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#1E293B', margin: 0 }}>
+                  <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#1E293B', margin: 0 }}>
                     Key Inclusions &amp; Deliverables
                   </h3>
                 </div>
@@ -963,7 +964,7 @@ export default function SubServiceScreenViewPage() {
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '2px' }}>
                     {isLoggedIn ? (
                       <>
-                        <span style={{ fontSize: '34px', fontWeight: 900, color: '#059669' }}>
+                        <span style={{ fontSize: '34px', fontWeight: 600, color: '#059669' }}>
                           ₹{Number(pkg.price || 0).toLocaleString()}
                         </span>
                         <span style={{ fontSize: '13px', color: '#64748B', fontWeight: 600 }}>
@@ -972,7 +973,7 @@ export default function SubServiceScreenViewPage() {
                       </>
                     ) : (
                       <>
-                        <span style={{ fontSize: '28px', fontWeight: 800, color: '#94A3B8', letterSpacing: '2px' }}>
+                        <span style={{ fontSize: '28px', fontWeight: 600, color: '#94A3B8', letterSpacing: '2px' }}>
                           ₹••••••
                         </span>
                         <span style={{ fontSize: '12.5px', color: '#B45309', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -1004,7 +1005,7 @@ export default function SubServiceScreenViewPage() {
                         borderRadius: '14px',
                         backgroundColor: '#25D366',
                         color: '#FFFFFF',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         fontSize: '15px',
                         textDecoration: 'none',
                         boxShadow: '0 4px 16px rgba(37, 211, 102, 0.35)',
@@ -1099,7 +1100,7 @@ export default function SubServiceScreenViewPage() {
                       width: '100%',
                       padding: '14px',
                       fontSize: '15px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1151,7 +1152,7 @@ export default function SubServiceScreenViewPage() {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Clock size={16} color="#722F37" />
-                  <h4 style={{ fontSize: '15.5px', fontWeight: 800, color: '#1E293B', margin: 0 }}>
+                  <h4 style={{ fontSize: '15.5px', fontWeight: 600, color: '#1E293B', margin: 0 }}>
                     Booking Policies &amp; Reschedule Terms
                   </h4>
                 </div>
@@ -1174,7 +1175,7 @@ export default function SubServiceScreenViewPage() {
           <div style={{ marginTop: '64px', borderTop: '1px solid #E8E0D5', paddingTop: '48px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', flexWrap: 'wrap', gap: '8px' }}>
               <div>
-                <h3 style={{ fontSize: '24px', fontWeight: 800, color: '#1E293B', margin: 0 }}>
+                <h3 style={{ fontSize: '24px', fontWeight: 600, color: '#1E293B', margin: 0 }}>
                   Other Sub Services by {vendor.name}
                 </h3>
                 <p style={{ fontSize: '14px', color: '#64748B', margin: '4px 0 0 0' }}>
@@ -1255,7 +1256,7 @@ export default function SubServiceScreenViewPage() {
                         href={otherTargetUrl}
                         style={{
                           fontSize: '16px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           color: '#1E293B',
                           textDecoration: 'none',
                           overflow: 'hidden',
@@ -1268,7 +1269,7 @@ export default function SubServiceScreenViewPage() {
 
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         {isLoggedIn ? (
-                          <span style={{ fontSize: '18px', fontWeight: 900, color: '#059669' }}>
+                          <span style={{ fontSize: '18px', fontWeight: 600, color: '#059669' }}>
                             ₹{Number(otherPkg.price || 0).toLocaleString()}
                           </span>
                         ) : (

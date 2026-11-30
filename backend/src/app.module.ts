@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
 import { CategoriesModule } from './categories/categories.module';
@@ -16,6 +18,7 @@ import { VendorQueriesModule } from './vendor-queries/vendor-queries.module';
 
 @Module({
   imports: [
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
     DatabaseModule,
     AuthModule,
     CategoriesModule,
@@ -30,6 +33,12 @@ import { VendorQueriesModule } from './vendor-queries/vendor-queries.module';
     ContentModule,
     SubscriptionPlansModule,
     VendorQueriesModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule { }

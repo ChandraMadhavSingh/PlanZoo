@@ -1,9 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Dancing+Script:wght@600;700&family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 :root {
-  --font-primary: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-heading: 'Outfit', sans-serif;
-  --font-script: 'Caveat', 'Dancing Script', cursive;
+  --font-sans: theme('fontFamily.sans');
+  --font-primary: theme('fontFamily.sans');
+  --font-heading: theme('fontFamily.heading');
+  --font-script: theme('fontFamily.sans');
+  --font-size-base: 14px;
+  --font-size-lead: 17px;
+  --font-size-hero: clamp(26px, 2.8vw, 36px);
+  --font-size-h1: clamp(22px, 2.2vw, 28px);
+  --font-size-h2: clamp(19px, 1.8vw, 22px);
+  --font-size-h3: 17px;
 
   /* Official Brand Theme Palette */
   --theme-primary: #D8C6A2;
@@ -108,9 +117,12 @@ html {
 
 body {
   font-family: var(--font-primary);
+  font-size: var(--font-size-base);
+  font-weight: 400;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   line-height: 1.5;
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   width: 100%;
@@ -142,9 +154,34 @@ h4,
 h5,
 h6 {
   font-family: var(--font-heading);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+  line-height: 1.24;
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: var(--font-size-h3);
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+}
+
+h4,
+h5,
+h6 {
+  font-size: 15px;
+  line-height: 1.4;
+  letter-spacing: 0;
 }
 
 a {
@@ -154,6 +191,7 @@ a {
 
 button {
   font-family: inherit;
+  font-weight: 600;
   cursor: pointer;
   border: none;
   background: none;
@@ -165,6 +203,8 @@ input,
 select,
 textarea {
   font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
   outline: none;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
@@ -190,13 +230,56 @@ textarea:focus {
 .hero-search-field input:focus,
 .hero-search-field input:focus-visible,
 .hero-search-field input:hover,
-.hero-search-field input:active {
+.hero-search-field input:active,
+.hero-search-field select,
+.hero-search-field select:focus,
+.hero-search-field select:focus-visible,
+.hero-search-field select:hover,
+.hero-search-field select:active {
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
   border-radius: 0 !important;
   background: transparent !important;
+}
+
+.vendor-signup-underline,
+.vendor-signup-underline:hover,
+.vendor-signup-underline:focus,
+.vendor-signup-underline:focus-visible {
+  border: none !important;
+  border-bottom: 1px solid #D1D5DB !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background: transparent !important;
+}
+
+.vendor-signup-underline:focus,
+.vendor-signup-underline:focus-visible {
+  border-bottom: 1.5px solid #9A5A23 !important;
+}
+
+.vendor-signup-underline::placeholder,
+.vendor-signup-underline-bare::placeholder {
+  color: #9CA3AF !important;
+  opacity: 1 !important;
+}
+
+.vendor-signup-underline-bare,
+.vendor-signup-underline-bare:hover,
+.vendor-signup-underline-bare:focus,
+.vendor-signup-underline-bare:focus-visible {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background: transparent !important;
   padding: 0 !important;
+}
+
+.vendor-signup-phone-wrap:focus-within {
+  border-bottom: 1.5px solid #9A5A23 !important;
 }
 
 /* Glassmorphism Classes */
@@ -529,30 +612,41 @@ textarea:focus {
   border-color: #D8C6A2 !important;
 }
 
+.hero-search-field-first {
+  border-radius: 4px 0 0 4px;
+}
+
 @media (max-width: 1024px) {
   .hero-search-card-container {
-    border-radius: 18px !important;
-    padding: 16px !important;
+    border-radius: 4px !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
   }
 
   .hero-search-grid {
     grid-template-columns: 1fr 1fr !important;
-    gap: 12px !important;
+    gap: 0 !important;
   }
 
   .hero-search-field {
-    border-right: none !important;
-    background: #F8FAFC !important;
-    border: 1px solid #E2E8F0 !important;
-    border-radius: 12px !important;
-    padding: 10px 14px !important;
+    border-bottom: 1px solid #E5E7EB !important;
+    background: #FFFFFF !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+
+  .hero-search-field-first {
+    border-radius: 4px 0 0 0 !important;
   }
 
   .hero-search-btn {
     grid-column: 1 / -1 !important;
     width: 100% !important;
-    border-radius: 12px !important;
-    padding: 12px !important;
+    border-radius: 0 0 4px 4px !important;
+    height: 48px !important;
+    padding: 0 20px !important;
   }
 
   .categories-showcase-grid {
@@ -578,7 +672,19 @@ textarea:focus {
 @media (max-width: 640px) {
   .hero-search-grid {
     grid-template-columns: 1fr !important;
-    gap: 8px !important;
+    gap: 0 !important;
+  }
+
+  .hero-search-field {
+    border-right: none !important;
+  }
+
+  .hero-search-field-first {
+    border-radius: 4px 4px 0 0 !important;
+  }
+
+  .hero-search-btn {
+    border-radius: 0 0 4px 4px !important;
   }
 
   .category-items-grid {
@@ -749,7 +855,7 @@ textarea:focus {
     padding-bottom: 8px !important;
     border-bottom: 1px dashed #E8E0D5 !important;
     font-size: 11px !important;
-    font-weight: 800 !important;
+    font-weight: 600 !important;
     letter-spacing: 0.07em !important;
     color: #722F37 !important;
   }
@@ -993,7 +1099,7 @@ textarea:focus {
   padding: 2.5px 0;
   text-align: center;
   font-size: 9.5px;
-  font-weight: 900;
+  font-weight: 600;
   letter-spacing: 0.8px;
   color: #FEF08A;
   text-transform: uppercase;
@@ -1878,10 +1984,10 @@ svg.lucide {
 
   .vendor-sub-header-logo {
     color: #722F37 !important;
-    font-family: serif !important;
-    font-size: 24px !important;
-    font-weight: 900 !important;
-    letter-spacing: -0.5px !important;
+    font-family: var(--font-heading) !important;
+    font-size: 22px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.015em !important;
   }
 
   .vendor-sub-header-badge {
@@ -1891,7 +1997,7 @@ svg.lucide {
     padding: 2px 8px !important;
     border-radius: 6px !important;
     font-size: 11px !important;
-    font-weight: 800 !important;
+    font-weight: 600 !important;
     text-transform: uppercase !important;
   }
 
@@ -1935,8 +2041,8 @@ svg.lucide {
   }
 
   .vendor-sub-heading {
-    font-size: 24px !important;
-    font-weight: 900 !important;
+    font-size: 22px !important;
+    font-weight: 600 !important;
     color: #252C35 !important;
     text-align: center !important;
     margin: 0 0 6px !important;
@@ -2004,7 +2110,7 @@ svg.lucide {
 
   .vendor-sub-duration-btn.active .duration-label {
     color: #FFFFFF !important;
-    font-weight: 800 !important;
+    font-weight: 600 !important;
   }
 
   .vendor-sub-duration-btn.active .duration-discount {
@@ -2068,7 +2174,7 @@ svg.lucide {
 
   .vendor-sub-plan-title {
     font-size: 21px !important;
-    font-weight: 800 !important;
+    font-weight: 600 !important;
     color: #252C35 !important;
     margin: 0 0 4px !important;
     letter-spacing: -0.3px !important;
@@ -2089,8 +2195,8 @@ svg.lucide {
   }
 
   .vendor-sub-price-num {
-    font-size: 34px !important;
-    font-weight: 900 !important;
+    font-size: 26px !important;
+    font-weight: 600 !important;
     color: #059669 !important;
     letter-spacing: -0.5px !important;
   }
@@ -2108,7 +2214,7 @@ svg.lucide {
     border: 1.5px solid #A7F3D0 !important;
     padding: 4px 10px !important;
     border-radius: 8px !important;
-    font-weight: 800 !important;
+    font-weight: 600 !important;
     margin-bottom: 16px !important;
     display: inline-block !important;
     width: fit-content !important;

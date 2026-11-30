@@ -143,7 +143,7 @@ export default function MenuPage() {
             <span>{t('Back', 'Back')}</span>
           </button>
 
-          <h1 style={{ fontSize: '20px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+          <h1 style={{ fontSize: '20px', fontWeight: 600, color: '#252C35', margin: 0 }}>
             {t('Menu', 'Menu')}
           </h1>
 
@@ -180,7 +180,7 @@ export default function MenuPage() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontSize: '18px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     flexShrink: 0,
                   }}
                 >
@@ -192,7 +192,7 @@ export default function MenuPage() {
                     data-no-translate="true"
                     style={{
                       fontSize: '16px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       color: '#252C35',
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
@@ -273,7 +273,7 @@ export default function MenuPage() {
 
         {/* Main Navigation & Notifications */}
         <div style={{ marginBottom: '18px' }}>
-          <div style={{ fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#6E7B8D', marginBottom: '8px', paddingLeft: '4px' }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#6E7B8D', marginBottom: '8px', paddingLeft: '4px' }}>
             Explore & Alerts
           </div>
           <div
@@ -334,7 +334,7 @@ export default function MenuPage() {
                           backgroundColor: '#722F37',
                           color: '#FFFFFF',
                           fontSize: '11px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           padding: '2px 8px',
                           borderRadius: '999px',
                         }}
@@ -352,7 +352,7 @@ export default function MenuPage() {
 
         {/* Account Pages */}
         <div style={{ marginBottom: '18px' }}>
-          <div style={{ fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#6E7B8D', marginBottom: '8px', paddingLeft: '4px' }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#6E7B8D', marginBottom: '8px', paddingLeft: '4px' }}>
             Your PlanZoo Space
           </div>
           <div
@@ -409,7 +409,7 @@ export default function MenuPage() {
 
         {/* Partner & Preferences */}
         <div style={{ marginBottom: '18px' }}>
-          <div style={{ fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#6E7B8D', marginBottom: '8px', paddingLeft: '4px' }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#6E7B8D', marginBottom: '8px', paddingLeft: '4px' }}>
             Vendor & Settings
           </div>
           <div

@@ -703,7 +703,7 @@ export default function NotificationsTab({
                 backgroundColor: '#FAF6F0',
               }}
             >
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#252C35' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#252C35' }}>
                 Dispatch Platform Broadcast
               </h2>
               <button

@@ -65,6 +65,7 @@ import { api } from '@/lib/api';
 import { Vendor, VendorPackage, City, Category, SubscriptionPlan } from '@/lib/types';
 import { useAuth } from '@/lib/auth';
 import { derivePlanLimits } from '@/lib/subscriptionPlans';
+import { safeSetLocalStorage } from '@/lib/safe-browser';
 import VendorChatSection from '@/components/VendorChatSection';
 import VendorVisitCountSection from '@/components/VendorVisitCountSection';
 import VendorNotificationsSection from '@/components/VendorNotificationsSection';
@@ -460,7 +461,7 @@ export default function VendorDashboardPage() {
         }
 
         parsed = liveVendor;
-        localStorage.setItem('planzoo_vendor_user', JSON.stringify(liveVendor));
+        safeSetLocalStorage('planzoo_vendor_user', JSON.stringify(liveVendor));
       } catch (err: any) {
         // Invalidate session if the token was rejected or the account no longer exists
         if (
@@ -1053,7 +1054,7 @@ export default function VendorDashboardPage() {
       const updatedIds = Array.from(new Set([...myVendorIds, created.id]));
       setMyVendorIds(updatedIds);
       if (typeof window !== 'undefined') {
-        localStorage.setItem(`planzoo_my_vendor_ids_${vendorUser?.id || 'default'}`, JSON.stringify(updatedIds));
+        safeSetLocalStorage(`planzoo_my_vendor_ids_${vendorUser?.id || 'default'}`, JSON.stringify(updatedIds));
       }
 
       await loadBackendData(); // refresh live list
@@ -1190,7 +1191,7 @@ export default function VendorDashboardPage() {
         const updatedIds = myVendorIds.filter((vId) => vId !== id);
         setMyVendorIds(updatedIds);
         if (typeof window !== 'undefined') {
-          localStorage.setItem(`planzoo_my_vendor_ids_${vendorUser?.id || 'default'}`, JSON.stringify(updatedIds));
+          safeSetLocalStorage(`planzoo_my_vendor_ids_${vendorUser?.id || 'default'}`, JSON.stringify(updatedIds));
         }
         if (selectedServiceId === id) {
           setSelectedServiceId('');
@@ -1228,7 +1229,15 @@ export default function VendorDashboardPage() {
             : (v.portfolio?.videoUrl ? [v.portfolio.videoUrl] : (v.video ? [v.video] : [])))
     );
     setEditCustomImageUrl('');
-    setEditPackages(Array.isArray(v.packages) ? JSON.parse(JSON.stringify(v.packages)) : []);
+    setEditPackages(
+      Array.isArray(v.packages)
+        ? v.packages.map((p) => ({
+            ...p,
+            features: Array.isArray(p.features) ? [...p.features] : [],
+            images: Array.isArray(p.images) ? [...p.images] : [],
+          }))
+        : []
+    );
     setEditAmenities(Array.isArray(v.amenities) ? [...v.amenities] : []);
     setEditAmenityInput('');
     setEditError(null);
@@ -2166,7 +2175,7 @@ export default function VendorDashboardPage() {
         minHeight: '100vh',
         backgroundColor: '#FAF6F0',
         color: '#252C35',
-        fontFamily: 'var(--font-sans, system-ui, -apple-system, sans-serif)',
+        fontFamily: 'var(--font-sans)',
         position: 'relative',
         overflowX: 'clip',
       }}
@@ -2188,7 +2197,7 @@ export default function VendorDashboardPage() {
             alignItems: 'center',
             gap: '10px',
             fontSize: '14px',
-            fontWeight: 800,
+            fontWeight: 600,
             animation: 'fadeIn 0.2s ease',
           }}
         >
@@ -2300,7 +2309,7 @@ export default function VendorDashboardPage() {
                     backgroundColor: '#EF4444',
                     color: '#FFFFFF',
                     fontSize: '10px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -2406,7 +2415,7 @@ export default function VendorDashboardPage() {
                       }}
                     >
                       <div style={{ paddingBottom: '10px', borderBottom: '1px solid #F1F5F9', marginBottom: '10px' }}>
-                        <div style={{ fontWeight: 800, fontSize: '15px', color: '#252C35' }}>
+                        <div style={{ fontWeight: 600, fontSize: '15px', color: '#252C35' }}>
                           {vendorUser.name}
                         </div>
                       </div>
@@ -2452,7 +2461,7 @@ export default function VendorDashboardPage() {
                                     borderRadius: '9999px',
                                     padding: '1px 6px',
                                     fontSize: '10px',
-                                    fontWeight: 800,
+                                    fontWeight: 600,
                                   }}
                                 >
                                   {badge}
@@ -2582,23 +2591,6 @@ export default function VendorDashboardPage() {
               fontFamily: 'inherit',
             }}
           />
-          {portalSearchQuery.trim() && (
-            <span
-              style={{
-                fontSize: '11.5px',
-                fontWeight: 700,
-                color: '#722F37',
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #E8E0D5',
-                borderRadius: '9999px',
-                padding: '2px 9px',
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-              }}
-            >
-              {filteredPortalSearchItems.length} found
-            </span>
-          )}
           {portalSearchQuery && (
             <button
               type="button"
@@ -2644,7 +2636,7 @@ export default function VendorDashboardPage() {
                 zIndex: 1,
               }}
             >
-              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#722F37', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#722F37', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Search Results ({filteredPortalSearchItems.length})
               </span>
               <span style={{ fontSize: '11px', color: '#6E7B8D' }}>Click or press Enter</span>
@@ -2784,13 +2776,13 @@ export default function VendorDashboardPage() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '18px', fontWeight: 800, color: '#FFFFFF', letterSpacing: '0.02em' }}>
+                <span style={{ fontSize: '18px', fontWeight: 600, color: '#FFFFFF', letterSpacing: '0.02em' }}>
                   PlanZoo
                 </span>
                 <span
                   style={{
                     fontSize: '10px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     color: '#D8C6A2',
                     border: '1px solid rgba(216, 198, 162, 0.45)',
                     padding: '2px 6px',
@@ -2916,7 +2908,7 @@ export default function VendorDashboardPage() {
                           borderRadius: '9999px',
                           padding: '1px 7px',
                           fontSize: '11px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                         }}
                       >
                         {badge}
@@ -3005,7 +2997,7 @@ export default function VendorDashboardPage() {
               <Bell size={22} color="#FFFFFF" />
             </div>
             <div>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: '#D8C6A2', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <div style={{ fontSize: '12px', fontWeight: 600, color: '#D8C6A2', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Verification Submitted
               </div>
               <div style={{ fontSize: '14.5px', color: '#FFFFFF', fontWeight: 700, marginTop: '2px' }}>
@@ -3136,7 +3128,7 @@ export default function VendorDashboardPage() {
                   backgroundColor: '#EF4444',
                   color: '#FFFFFF',
                   fontSize: '11px',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   boxShadow: '0 2px 6px rgba(239, 68, 68, 0.4)',
                 }}
               >
@@ -3178,7 +3170,7 @@ export default function VendorDashboardPage() {
                     <div>
             {/* Header intro */}
             <div style={{ marginBottom: '24px' }}>
-              <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#252C35', letterSpacing: '-0.02em', margin: 0 }}>
+              <h1 style={{ fontSize: '24px', fontWeight: 600, color: '#252C35', letterSpacing: '-0.02em', margin: 0 }}>
                 Register Your Service & Packages
               </h1>
             </div>
@@ -3234,7 +3226,7 @@ export default function VendorDashboardPage() {
                     <CheckCircle2 size={24} />
                   </div>
                   <div>
-                    <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#FFFFFF', margin: 0 }}>
+                    <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#FFFFFF', margin: 0 }}>
                       🎉 Congratulations! &quot;{successVendor.name}&quot; is Now Live!
                     </h3>
                     <p style={{ fontSize: '13px', color: '#A7F3D0', margin: 0 }}>
@@ -3247,6 +3239,7 @@ export default function VendorDashboardPage() {
                   <Link
                     href={`/vendors/${successVendor.id}`}
                     target="_blank"
+                    rel="noopener noreferrer"
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -3338,7 +3331,7 @@ export default function VendorDashboardPage() {
                 >
                   <AlertCircle size={32} />
                 </div>
-                <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#1E293B', marginBottom: '8px' }}>
+                <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#1E293B', marginBottom: '8px' }}>
                   Service Listing Limit Reached ({allMyRegisteredVendors.length} / {activePlanLimits.maxServices})
                 </h2>
                 <p style={{ fontSize: '14px', color: '#64748B', lineHeight: '1.6', marginBottom: '24px', maxWidth: '540px', margin: '0 auto 24px' }}>
@@ -3801,7 +3794,7 @@ export default function VendorDashboardPage() {
                                   backgroundColor: '#F59E0B',
                                   color: '#000000',
                                   fontSize: '10px',
-                                  fontWeight: 800,
+                                  fontWeight: 600,
                                   padding: '2px 6px',
                                   borderRadius: '4px',
                                   letterSpacing: '0.04em',
@@ -3896,7 +3889,7 @@ export default function VendorDashboardPage() {
                               backgroundColor: 'rgba(37, 99, 235, 0.92)',
                               color: '#FFFFFF',
                               fontSize: '10px',
-                              fontWeight: 800,
+                              fontWeight: 600,
                               padding: '2px 7px',
                               borderRadius: '4px',
                               display: 'flex',
@@ -4229,7 +4222,7 @@ export default function VendorDashboardPage() {
                         padding: '12px 28px',
                         borderRadius: '10px',
                         fontSize: '15px',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         cursor: isSubmitting ? 'not-allowed' : 'pointer',
                         boxShadow: '0 4px 20px rgba(99, 102, 241, 0.4)',
                         transition: 'all 0.15s ease',
@@ -4294,7 +4287,7 @@ export default function VendorDashboardPage() {
                     <CheckCircle2 size={22} />
                   </div>
                   <div>
-                    <h4 style={{ fontSize: '15.5px', fontWeight: 800, color: '#065F46', margin: 0 }}>
+                    <h4 style={{ fontSize: '15.5px', fontWeight: 600, color: '#065F46', margin: 0 }}>
                       🎉 Congratulations! &quot;{successVendor.name}&quot; is Now Live on PlanZoo!
                     </h4>
                     <p style={{ fontSize: '13px', color: '#047857', margin: '2px 0 0' }}>
@@ -4306,6 +4299,7 @@ export default function VendorDashboardPage() {
                   <Link
                     href={`/vendors/${successVendor.id}`}
                     target="_blank"
+                    rel="noopener noreferrer"
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -4374,7 +4368,7 @@ export default function VendorDashboardPage() {
                   </div>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#92400E', margin: 0 }}>
+                      <h4 style={{ fontSize: '15px', fontWeight: 600, color: '#92400E', margin: 0 }}>
                         Pending Admin Approval ({pendingMyVendors.length} service{pendingMyVendors.length === 1 ? '' : 's'})
                       </h4>
                       <span
@@ -4407,7 +4401,7 @@ export default function VendorDashboardPage() {
             {/* Header with View Switcher, Service Switcher and Search */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '14px' }}>
               <div>
-                <h1 style={{ fontSize: '28px', fontWeight: 800, color: '#252C35', letterSpacing: '-0.02em', margin: 0 }}>
+                <h1 style={{ fontSize: '28px', fontWeight: 600, color: '#252C35', letterSpacing: '-0.02em', margin: 0 }}>
                   {dashboardViewMode === 'fullscreen' ? 'Service Dashboard' : 'Your Registered Services & Categories'}
                 </h1>
                 {dashboardViewMode === 'fullscreen' && (
@@ -4479,7 +4473,7 @@ export default function VendorDashboardPage() {
                 >
                   <Store size={32} />
                 </div>
-                <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', marginBottom: '8px' }}>
+                <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', marginBottom: '8px' }}>
                   {myVendors.length === 0 ? 'No Registered Services Yet' : 'No matching services found'}
                 </h3>
                 <p style={{ fontSize: '13.5px', color: '#64748B', lineHeight: 1.5, marginBottom: '20px' }}>
@@ -4501,7 +4495,7 @@ export default function VendorDashboardPage() {
                       padding: '11px 22px',
                       borderRadius: '10px',
                       fontSize: '14px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       cursor: 'pointer',
                       boxShadow: '0 4px 18px rgba(114, 47, 55, 0.3)',
                     }}
@@ -4573,7 +4567,7 @@ export default function VendorDashboardPage() {
                           padding: '8px 16px',
                           borderRadius: '8px',
                           fontSize: '13px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           cursor: 'pointer',
                           transition: 'all 0.15s ease',
                         }}
@@ -4587,7 +4581,7 @@ export default function VendorDashboardPage() {
                         <span
                           style={{
                             fontSize: '11px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             backgroundColor: '#FAF6F0',
                             color: '#722F37',
                             border: '1px solid #E8E0D5',
@@ -4761,7 +4755,7 @@ export default function VendorDashboardPage() {
                           <span
                             style={{
                               fontSize: '12.5px',
-                              fontWeight: 800,
+                              fontWeight: 600,
                               textTransform: 'uppercase',
                               letterSpacing: '0.06em',
                               color: '#722F37',
@@ -4776,6 +4770,7 @@ export default function VendorDashboardPage() {
                           <Link
                             href={`/vendors/${activeService.id}`}
                             target="_blank"
+                            rel="noopener noreferrer"
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -4793,11 +4788,11 @@ export default function VendorDashboardPage() {
 
                         <h1
                           style={{
-                            fontSize: 'clamp(24px, 3.5vw, 34px)',
-                            fontWeight: 800,
+                            fontSize: 'clamp(22px, 2.2vw, 28px)',
+                            fontWeight: 600,
                             color: '#252C35',
                             margin: '2px 0 6px',
-                            letterSpacing: '-0.02em',
+                            letterSpacing: '-0.015em',
                           }}
                         >
                           {activeService.name}
@@ -4833,7 +4828,7 @@ export default function VendorDashboardPage() {
                           <span style={{ color: '#CBD5E1' }}>•</span>
 
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span style={{ fontSize: '20px', fontWeight: 800, color: '#059669' }}>
+                            <span style={{ fontSize: '20px', fontWeight: 600, color: '#059669' }}>
                               ₹{activeService.startingPrice?.toLocaleString()}
                             </span>
                             <span style={{ color: '#64748B', fontWeight: 500 }}>/{activeService.priceUnit || 'per event'}</span>
@@ -4855,7 +4850,7 @@ export default function VendorDashboardPage() {
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '8px' }}>
                           <div>
-                            <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                            <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                               Service Photos & Portfolio ({activeImages.length} Photos)
                             </h3>
                           </div>
@@ -4926,7 +4921,7 @@ export default function VendorDashboardPage() {
                           boxShadow: '0 4px 20px -2px rgba(114, 47, 55, 0.06)',
                         }}
                       >
-                        <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', marginBottom: '12px' }}>
+                        <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', marginBottom: '12px' }}>
                           About {activeService.name}
                         </h3>
                         <p style={{ fontSize: '14px', color: '#475569', lineHeight: 1.7, margin: '0 0 20px' }}>
@@ -4979,7 +4974,7 @@ export default function VendorDashboardPage() {
                         }}
                       >
                         <div>
-                          <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', marginBottom: '16px' }}>
+                          <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', marginBottom: '16px' }}>
                             Business Contact Information
                           </h3>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -5002,6 +4997,7 @@ export default function VendorDashboardPage() {
                           <Link
                             href={`/vendors/${activeService.id}`}
                             target="_blank"
+                            rel="noopener noreferrer"
                             style={{
                               display: 'flex',
                               alignItems: 'center',
@@ -5251,7 +5247,7 @@ export default function VendorDashboardPage() {
                             whiteSpace: 'nowrap',
                             borderRadius: '12px',
                             fontSize: '13px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             letterSpacing: '0.03em',
                             cursor: 'pointer',
                             transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
@@ -5311,7 +5307,7 @@ export default function VendorDashboardPage() {
                             className="vendor-overview-filter-count"
                             style={{
                               fontSize: '11.5px',
-                              fontWeight: 800,
+                              fontWeight: 600,
                               padding: '2px 7px',
                               borderRadius: '10px',
                               backgroundColor: isActive ? 'rgba(255, 255, 255, 0.22)' : '#F8F4EE',
@@ -5364,7 +5360,7 @@ export default function VendorDashboardPage() {
                       >
                         <Globe size={28} />
                       </div>
-                      <h3 style={{ fontSize: '17px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                      <h3 style={{ fontSize: '17px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                         No Services Currently Live at User Portal
                       </h3>
                       <p style={{ fontSize: '13.5px', color: '#64748B', maxWidth: '440px', margin: 0, lineHeight: 1.5 }}>
@@ -5406,7 +5402,7 @@ export default function VendorDashboardPage() {
                       >
                         <EyeOff size={28} />
                       </div>
-                      <h3 style={{ fontSize: '17px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                      <h3 style={{ fontSize: '17px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                         No Services Currently Off Live
                       </h3>
                       <p style={{ fontSize: '13.5px', color: '#64748B', maxWidth: '440px', margin: 0, lineHeight: 1.5 }}>
@@ -5445,7 +5441,7 @@ export default function VendorDashboardPage() {
                       >
                         <PackagePlus size={28} />
                       </div>
-                      <h3 style={{ fontSize: '17px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                      <h3 style={{ fontSize: '17px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                         No Registered Subservices Yet
                       </h3>
                       <p style={{ fontSize: '13.5px', color: '#64748B', maxWidth: '440px', margin: 0, lineHeight: 1.5 }}>
@@ -5559,7 +5555,7 @@ export default function VendorDashboardPage() {
                                   <h3
                                     style={{
                                       fontSize: '18px',
-                                      fontWeight: 800,
+                                      fontWeight: 600,
                                       color: '#252C35',
                                       margin: 0,
                                       lineHeight: 1.3,
@@ -5636,7 +5632,7 @@ export default function VendorDashboardPage() {
                                         borderRadius: '8px',
                                         padding: '7px 16px',
                                         fontSize: '13px',
-                                        fontWeight: 800,
+                                        fontWeight: 600,
                                         boxShadow: '0 2px 8px rgba(16, 185, 129, 0.28)',
                                         cursor: 'pointer',
                                         transition: 'all 0.15s ease',
@@ -5690,7 +5686,7 @@ export default function VendorDashboardPage() {
                                         borderRadius: '8px',
                                         padding: '7px 16px',
                                         fontSize: '13px',
-                                        fontWeight: 800,
+                                        fontWeight: 600,
                                         cursor: togglingLiveId === vendor.id ? 'not-allowed' : 'pointer',
                                         transition: 'all 0.15s ease',
                                         whiteSpace: 'nowrap',
@@ -5748,7 +5744,7 @@ export default function VendorDashboardPage() {
                                       borderRadius: '8px',
                                       padding: '7px 16px',
                                       fontSize: '13px',
-                                      fontWeight: 800,
+                                      fontWeight: 600,
                                       boxShadow: vendor.isLive === false ? '0 2px 8px rgba(239, 68, 68, 0.28)' : 'none',
                                       cursor: togglingLiveId === vendor.id ? 'not-allowed' : 'pointer',
                                       transition: 'all 0.15s ease',
@@ -5873,7 +5869,7 @@ export default function VendorDashboardPage() {
                                       <h3
                                         style={{
                                           fontSize: '18px',
-                                          fontWeight: 800,
+                                          fontWeight: 600,
                                           color: '#252C35',
                                           margin: 0,
                                           lineHeight: 1.3,
@@ -5939,7 +5935,7 @@ export default function VendorDashboardPage() {
                                             borderRadius: '8px',
                                             padding: '7px 16px',
                                             fontSize: '13px',
-                                            fontWeight: 800,
+                                            fontWeight: 600,
                                             boxShadow: '0 2px 8px rgba(16, 185, 129, 0.28)',
                                             cursor: 'pointer',
                                             transition: 'all 0.15s ease',
@@ -5985,7 +5981,7 @@ export default function VendorDashboardPage() {
                                             borderRadius: '8px',
                                             padding: '7px 16px',
                                             fontSize: '13px',
-                                            fontWeight: 800,
+                                            fontWeight: 600,
                                             cursor: togglingPkgId === pkg.id ? 'not-allowed' : 'pointer',
                                             transition: 'all 0.15s ease',
                                             whiteSpace: 'nowrap',
@@ -6043,7 +6039,7 @@ export default function VendorDashboardPage() {
                                           borderRadius: '8px',
                                           padding: '7px 16px',
                                           fontSize: '13px',
-                                          fontWeight: 800,
+                                          fontWeight: 600,
                                           boxShadow: !isPkgLive ? '0 2px 8px rgba(239, 68, 68, 0.28)' : 'none',
                                           cursor: togglingPkgId === pkg.id ? 'not-allowed' : 'pointer',
                                           transition: 'all 0.15s ease',
@@ -6237,7 +6233,7 @@ export default function VendorDashboardPage() {
                 }}
               >
                 <div>
-                  <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                  <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                     Edit Service & Subservices
                   </h2>
                   <p style={{ fontSize: '12.5px', color: '#64748B', margin: '3px 0 0' }}>
@@ -6578,7 +6574,7 @@ export default function VendorDashboardPage() {
                                 backgroundColor: '#722F37',
                                 color: '#FFFFFF',
                                 fontSize: '9px',
-                                fontWeight: 800,
+                                fontWeight: 600,
                                 padding: '1px 5px',
                                 borderRadius: '4px',
                                 letterSpacing: '0.03em',
@@ -6635,7 +6631,7 @@ export default function VendorDashboardPage() {
                               backgroundColor: 'rgba(37, 99, 235, 0.9)',
                               color: '#FFFFFF',
                               fontSize: '9px',
-                              fontWeight: 800,
+                              fontWeight: 600,
                               padding: '1px 5px',
                               borderRadius: '4px',
                               pointerEvents: 'none',
@@ -6951,7 +6947,7 @@ export default function VendorDashboardPage() {
                       background: 'linear-gradient(135deg, #8D3A44 0%, #722F37 100%)',
                       color: '#FFFFFF',
                       fontSize: '14px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       cursor: isSavingEdit ? 'not-allowed' : 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -7040,13 +7036,13 @@ export default function VendorDashboardPage() {
                   </div>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#252C35', margin: 0, letterSpacing: '-0.02em' }}>
+                      <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#252C35', margin: 0, letterSpacing: '-0.02em' }}>
                         {subServiceMode === 'edit' ? 'Edit Subservice Package' : 'Register Subservice'}
                       </h2>
                       <span
                         style={{
                           fontSize: '11px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           textTransform: 'uppercase',
                           letterSpacing: '0.06em',
                           padding: '3px 8px',
@@ -7225,7 +7221,7 @@ export default function VendorDashboardPage() {
                             position: 'absolute',
                             left: '14px',
                             fontSize: '15px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             color: '#722F37',
                             pointerEvents: 'none',
                           }}
@@ -7444,7 +7440,7 @@ export default function VendorDashboardPage() {
                                 backgroundColor: 'rgba(0, 0, 0, 0.72)',
                                 color: '#FFFFFF',
                                 fontSize: '9px',
-                                fontWeight: 800,
+                                fontWeight: 600,
                                 padding: '2px 6px',
                                 borderRadius: '4px',
                                 textTransform: 'uppercase',
@@ -7678,7 +7674,7 @@ export default function VendorDashboardPage() {
                         background: 'linear-gradient(135deg, #8D3A44 0%, #722F37 100%)',
                         color: '#FFFFFF',
                         fontSize: '13.5px',
-                        fontWeight: 800,
+                        fontWeight: 600,
                         cursor: isSavingSubService ? 'not-allowed' : 'pointer',
                         display: 'inline-flex',
                         alignItems: 'center',

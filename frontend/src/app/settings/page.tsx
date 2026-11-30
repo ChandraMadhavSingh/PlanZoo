@@ -236,7 +236,7 @@ export default function SettingsPage() {
                 <SettingsIcon size={22} />
               </div>
               <div>
-                <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#252C35', margin: 0 }}>Settings</h1>
+                <h1 style={{ fontSize: '24px', fontWeight: 600, color: '#252C35', margin: 0 }}>Settings</h1>
                 <p style={{ fontSize: '13px', color: '#6E7B8D', margin: '2px 0 0' }}>
                   Manage your account settings, communication preferences, and security
                 </p>
@@ -326,7 +326,7 @@ export default function SettingsPage() {
             {activeTab === 'profile' && (
               <div>
                 <div style={{ borderBottom: '1px solid #F1F5F9', paddingBottom: '16px', marginBottom: '24px' }}>
-                  <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A', margin: 0 }}>Account & Profile Details</h2>
+                  <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#0F172A', margin: 0 }}>Account & Profile Details</h2>
                 </div>
 
                 <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -461,7 +461,7 @@ export default function SettingsPage() {
             {activeTab === 'notifications' && (
               <div>
                 <div style={{ borderBottom: '1px solid #F1F5F9', paddingBottom: '16px', marginBottom: '24px' }}>
-                  <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A', margin: 0 }}>Notification Preferences</h2>
+                  <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#0F172A', margin: 0 }}>Notification Preferences</h2>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -590,7 +590,7 @@ export default function SettingsPage() {
             {activeTab === 'security' && (
               <div>
                 <div style={{ borderBottom: '1px solid #F1F5F9', paddingBottom: '16px', marginBottom: '24px' }}>
-                  <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A', margin: 0 }}>Security & Authentication</h2>
+                  <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#0F172A', margin: 0 }}>Security & Authentication</h2>
                 </div>
 
                 <form onSubmit={handlePasswordChange} style={{ display: 'flex', flexDirection: 'column', gap: '18px', marginBottom: '32px' }}>

@@ -436,7 +436,7 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
         </div>
 
         <div style={{ fontSize: '13px', fontWeight: 600, color: '#6E7B8D' }}>
-          Showing <span style={{ color: '#722F37', fontWeight: 800 }}>{filteredVendors.length}</span> of {vendors.length} vendors
+          Showing <span style={{ color: '#722F37', fontWeight: 600 }}>{filteredVendors.length}</span> of {vendors.length} vendors
         </div>
       </div>
 
@@ -511,7 +511,7 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
                             />
                           </div>
                           <div>
-                            <div style={{ fontWeight: 800, color: '#252C35', fontSize: '14px' }}>{vendor.name}</div>
+                            <div style={{ fontWeight: 600, color: '#252C35', fontSize: '14px' }}>{vendor.name}</div>
                             <div style={{ fontSize: '11.5px', color: '#6E7B8D' }}>
                               {ownerName ? `Owner: ${ownerName}` : vendor.contactPhone || 'No phone'}
                             </div>
@@ -533,7 +533,7 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
                               alignItems: 'center',
                               justifyContent: 'center',
                               color: '#722F37',
-                              fontWeight: 800,
+                              fontWeight: 600,
                               fontSize: '11.5px',
                               flexShrink: 0,
                             }}
@@ -574,7 +574,7 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
                         </div>
                       </td>
 
-                      <td style={{ padding: '14px 18px', fontWeight: 800, color: '#252C35' }}>
+                      <td style={{ padding: '14px 18px', fontWeight: 600, color: '#252C35' }}>
                         ₹{Number(vendor.startingPrice || 0).toLocaleString()}
                         <span style={{ fontSize: '11px', fontWeight: 500, color: '#9AA6B7', marginLeft: '4px' }}>
                           /{vendor.priceUnit || 'event'}
@@ -812,7 +812,7 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
                 backgroundColor: '#FAF6F0',
               }}
             >
-              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#252C35' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#252C35' }}>
                 {isEditing ? 'Edit Vendor Service' : 'Add New Vendor Service'}
               </h2>
               <button
@@ -1205,7 +1205,7 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
                   <UserCheck size={18} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#252C35' }}>
+                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#252C35' }}>
                     Assign / Change Owner Name
                   </h3>
                   <div style={{ fontSize: '11.5px', color: '#6E7B8D' }}>
@@ -1372,7 +1372,7 @@ export default function VendorsTab({ onBack, showToast }: VendorsTabProps) {
                   <Ban size={18} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#92400E' }}>
+                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#92400E' }}>
                     Suspend Vendor Service
                   </h3>
                   <div style={{ fontSize: '11.5px', color: '#B45309' }}>

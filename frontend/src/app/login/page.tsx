@@ -56,6 +56,8 @@ function LoginContent() {
       const isNetwork = err?.message === 'Failed to fetch' || err?.message?.toLowerCase().includes('network');
       if (isNetwork) {
         setError('Unable to connect to backend server. Please verify your connection or ensure the backend service is running on port 4000.');
+      } else if (err?.status === 429 || (err?.status && err.status >= 400)) {
+        setError(err.message || 'Unable to verify your account right now. Please try again shortly.');
       } else {
         setStep('new_user');
       }

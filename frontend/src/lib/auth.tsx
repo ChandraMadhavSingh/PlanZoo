@@ -9,6 +9,7 @@ import {
   shouldCustomerLogoutDueToVendor,
   isSameContact,
 } from './auth-sync';
+import { safeSetLocalStorage } from './safe-browser';
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -212,8 +213,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(res.token);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('planzoo_logged_out');
-      localStorage.setItem('planzoo_user', JSON.stringify(res.user));
-      localStorage.setItem('planzoo_token', res.token);
+      safeSetLocalStorage('planzoo_user', JSON.stringify(res.user));
+      safeSetLocalStorage('planzoo_token', res.token);
       setAvailableCustomers(saveCustomerAccount(res.user, res.token));
       // Automatically log out from Vendor Portal if same contact is active there
       handleCustomerLoggedIn(res.user);
@@ -235,8 +236,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(saved.token);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('planzoo_logged_out');
-      localStorage.setItem('planzoo_user', JSON.stringify(verifiedUser));
-      localStorage.setItem('planzoo_token', saved.token);
+      safeSetLocalStorage('planzoo_user', JSON.stringify(verifiedUser));
+      safeSetLocalStorage('planzoo_token', saved.token);
       setAvailableCustomers(saveCustomerAccount(verifiedUser, saved.token));
       handleCustomerLoggedIn(verifiedUser);
       window.dispatchEvent(new Event('planzoo_auth_changed'));
@@ -250,8 +251,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(res.token);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('planzoo_logged_out');
-      localStorage.setItem('planzoo_user', JSON.stringify(res.user));
-      localStorage.setItem('planzoo_token', res.token);
+      safeSetLocalStorage('planzoo_user', JSON.stringify(res.user));
+      safeSetLocalStorage('planzoo_token', res.token);
       setAvailableCustomers(saveCustomerAccount(res.user, res.token));
       // Automatically log out from Vendor Portal if same contact is active there
       handleCustomerLoggedIn(res.user);

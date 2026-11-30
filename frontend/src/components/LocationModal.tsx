@@ -494,7 +494,7 @@ export default function LocationModal({
               </div>
             )}
             <div>
-              <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#252C35', margin: 0, lineHeight: 1.2 }}>
+              <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#252C35', margin: 0, lineHeight: 1.2 }}>
                 {showMap ? t('Select on Map', 'Select on Map') : t('Location', 'Location')}
               </h3>
               <span style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 500 }}>
@@ -729,7 +729,7 @@ export default function LocationModal({
               <div style={{ flex: '1 1 320px', minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <MapPin size={16} color="#722F37" style={{ flexShrink: 0 }} />
-                  <span style={{ fontSize: '14px', fontWeight: 800, color: '#252C35' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 600, color: '#252C35' }}>
                     {mapArea && mapArea.toLowerCase() !== mapCity.toLowerCase()
                       ? `${mapArea}, ${mapCity}`
                       : (mapCity || 'Selected Location')}
@@ -982,7 +982,7 @@ export default function LocationModal({
 
             {/* Popular Locations */}
             <div>
-              <span style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: '#64748B', letterSpacing: '0.05em', display: 'block', marginBottom: '10px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', color: '#64748B', letterSpacing: '0.05em', display: 'block', marginBottom: '10px' }}>
                 {t('Popular Celebration Hubs:', 'Popular Celebration Hubs:')}
               </span>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px', maxHeight: '180px', overflowY: 'auto' }}>

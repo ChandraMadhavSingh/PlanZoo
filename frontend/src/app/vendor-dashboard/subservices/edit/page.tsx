@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Vendor, VendorPackage } from '@/lib/types';
+import { safeDecodeURIComponent } from '@/lib/safe-browser';
 
 function EditSubserviceContent() {
   const router = useRouter();
@@ -86,7 +87,7 @@ function EditSubserviceContent() {
       if (!targetPkg && pkgIdParam) {
         targetPkg = packagesList.find(
           (p) =>
-            p.name.trim().toLowerCase() === decodeURIComponent(pkgIdParam).trim().toLowerCase()
+            p.name.trim().toLowerCase() === safeDecodeURIComponent(pkgIdParam).trim().toLowerCase()
         );
       }
       if (!targetPkg && packagesList.length > 0) {
@@ -305,7 +306,7 @@ function EditSubserviceContent() {
         minHeight: '100vh',
         backgroundColor: '#FAF6F0',
         color: '#252C35',
-        fontFamily: 'var(--font-sans, system-ui, -apple-system, sans-serif)',
+        fontFamily: 'var(--font-sans)',
         paddingBottom: '80px',
       }}
     >
@@ -361,7 +362,7 @@ function EditSubserviceContent() {
             padding: '8px 16px',
             borderRadius: '10px',
             fontSize: '13px',
-            fontWeight: 800,
+            fontWeight: 600,
             textDecoration: 'none',
             transition: 'all 0.15s ease',
           }}
@@ -375,6 +376,7 @@ function EditSubserviceContent() {
             <Link
               href={publicScreenUrl}
               target="_blank"
+              rel="noopener noreferrer"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -384,7 +386,7 @@ function EditSubserviceContent() {
                 padding: '8px 16px',
                 borderRadius: '8px',
                 fontSize: '12.5px',
-                fontWeight: 800,
+                fontWeight: 600,
                 textDecoration: 'none',
                 boxShadow: '0 2px 10px rgba(16, 185, 129, 0.25)',
               }}
@@ -409,7 +411,7 @@ function EditSubserviceContent() {
               padding: '8px 16px',
               borderRadius: '8px',
               fontSize: '12.5px',
-              fontWeight: 800,
+              fontWeight: 600,
               cursor: isDeleting ? 'not-allowed' : 'pointer',
             }}
           >
@@ -448,7 +450,7 @@ function EditSubserviceContent() {
                 <span
                   style={{
                     fontSize: '11px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     backgroundColor: '#FEF3C7',
                     color: '#92400E',
                     border: '1px solid #FDE68A',
@@ -463,7 +465,7 @@ function EditSubserviceContent() {
                   • Service: <strong>{vendor?.name}</strong>
                 </span>
               </div>
-              <h1 style={{ fontSize: '22px', fontWeight: 900, color: '#252C35', margin: 0 }}>
+              <h1 style={{ fontSize: '22px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                 Edit Subservice Package &amp; Content
               </h1>
             </div>
@@ -834,7 +836,7 @@ function EditSubserviceContent() {
                     padding: '10px 26px',
                     borderRadius: '10px',
                     fontSize: '13.5px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     cursor: isSaving ? 'not-allowed' : 'pointer',
                     boxShadow: '0 4px 14px rgba(114, 47, 55, 0.25)',
                   }}

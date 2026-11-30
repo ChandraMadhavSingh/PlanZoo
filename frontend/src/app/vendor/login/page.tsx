@@ -7,20 +7,16 @@ import {
   Sparkles,
   Lock,
   Mail,
-  Phone,
-  User,
-  Building2,
-  MapPin,
   Eye,
   EyeOff,
   ArrowRight,
-  ArrowLeft,
   CheckCircle2,
   AlertCircle,
   RefreshCw,
 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { UserProfile } from '@/lib/types';
+import { Category } from '@/lib/types';
+import { safeSetLocalStorage } from '@/lib/safe-browser';
 import {
   handleVendorLoggedIn,
   shouldVendorLogoutDueToCustomer,
@@ -51,15 +47,68 @@ function VendorLoginContent() {
 
   // Registration Form Fields
   const [businessName, setBusinessName] = useState('');
-  const [contactName, setContactName] = useState('');
+  const [regCategory, setRegCategory] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regCity, setRegCity] = useState('');
   const [regPassword, setRegPassword] = useState('');
-  const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
-  const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
-  const [termsAccepted, setTermsAccepted] = useState(true);
+
+  // Dynamic options loaded from MySQL database
+  const [cityOptions, setCityOptions] = useState<string[]>([]);
+  const [categoryOptions, setCategoryOptions] = useState<Category[]>([]);
+  const [openRegDropdown, setOpenRegDropdown] = useState<'city' | 'type' | null>(null);
+  const [regCityFilter, setRegCityFilter] = useState('');
+  const regFormRef = React.useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (regFormRef.current && !regFormRef.current.contains(e.target as Node)) {
+        setOpenRegDropdown(null);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenRegDropdown(null);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const loadFormOptions = async () => {
+      try {
+        const [cats, citiesList, vendorCityNames] = await Promise.all([
+          api.getCategories().catch(() => [] as Category[]),
+          api.getCitiesList().catch(() => []),
+          api.getCities().catch(() => [] as string[]),
+        ]);
+        if (!active) return;
+
+        const activeCats = (cats || []).filter((c) => c.isActive !== false);
+        setCategoryOptions(activeCats);
+
+        const citySet = new Set<string>();
+        for (const c of citiesList || []) {
+          if (c?.name?.trim()) citySet.add(c.name.trim());
+        }
+        for (const name of vendorCityNames || []) {
+          if (name?.trim()) citySet.add(name.trim());
+        }
+        setCityOptions(Array.from(citySet).sort((a, b) => a.localeCompare(b)));
+      } catch {}
+    };
+    loadFormOptions();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Auto-switch mode if query param changes and check existing session
   useEffect(() => {
@@ -169,6 +218,8 @@ function VendorLoginContent() {
       const isNetwork = err?.message === 'Failed to fetch' || err?.message?.toLowerCase().includes('network');
       if (isNetwork) {
         setErrorMessage('Unable to connect to backend server. Please verify your connection or ensure the backend service is running on port 4000.');
+      } else if (err?.status === 429 || (err?.status && err.status >= 400)) {
+        setErrorMessage(err.message || 'Unable to verify your account right now. Please try again shortly.');
       } else {
         setStep('new_user');
         if (val.includes('@')) {
@@ -210,8 +261,8 @@ function VendorLoginContent() {
       if (res && res.user) {
         // Save vendor session to localStorage
         if (typeof window !== 'undefined') {
-          localStorage.setItem('planzoo_vendor_user', JSON.stringify(res.user));
-          localStorage.setItem('planzoo_vendor_token', res.token);
+          safeSetLocalStorage('planzoo_vendor_user', JSON.stringify(res.user));
+          safeSetLocalStorage('planzoo_vendor_token', res.token);
           // Automatically log out Customer Portal if same contact is active there
           handleVendorLoggedIn(res.user);
         }
@@ -232,13 +283,15 @@ function VendorLoginContent() {
     }
   };
 
-  // Step 2 -> 3: Proceed to Registration Form (Image 2)
+  // Step 2 -> 3: Proceed to Registration Form
   const handleProceedToRegister = () => {
     const val = loginIdentifier.trim();
     if (val.includes('@')) {
       setRegEmail(val);
     } else {
-      setRegPhone(val);
+      const digits = val.replace(/\D/g, '');
+      const local10 = digits.length >= 10 ? digits.slice(-10) : digits;
+      setRegPhone(local10);
     }
     setStep('register_form');
   };
@@ -249,41 +302,42 @@ function VendorLoginContent() {
     setErrorMessage(null);
     setSuccessMessage(null);
 
-    if (!businessName.trim() || !contactName.trim() || !regEmail.trim() || !regCity.trim()) {
+    if (!businessName.trim() || !regCity.trim() || !regCategory.trim() || !regEmail.trim() || !regPhone.trim()) {
       setErrorMessage('Please fill in all required fields (marked with *).');
       return;
     }
+
+    const phoneDigits = regPhone.replace(/\D/g, '');
+    if (phoneDigits.length < 10) {
+      setErrorMessage('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
     if (!regPassword || regPassword.length < 6) {
       setErrorMessage('Password must be at least 6 characters.');
       return;
     }
-    if (regPassword !== regConfirmPassword) {
-      setErrorMessage('Passwords do not match. Please ensure both passwords are identical.');
-      return;
-    }
-    if (!termsAccepted) {
-      setErrorMessage('Please accept the PlanZoo Partner Terms & Conditions to proceed.');
-      return;
-    }
 
+    const formattedPhone = `+91 ${phoneDigits.slice(-10)}`;
     setIsLoading(true);
 
     try {
       const res = await api.register({
-        name: contactName.trim(),
+        name: businessName.trim(),
         email: regEmail.trim(),
         password: regPassword,
-        phone: regPhone.trim(),
+        phone: formattedPhone,
         city: regCity.trim(),
         role: 'vendor',
         businessName: businessName.trim(),
+        category: regCategory.trim(),
       });
 
       if (res && res.user) {
         // Save vendor session to localStorage
         if (typeof window !== 'undefined') {
-          localStorage.setItem('planzoo_vendor_user', JSON.stringify(res.user));
-          localStorage.setItem('planzoo_vendor_token', res.token);
+          safeSetLocalStorage('planzoo_vendor_user', JSON.stringify(res.user));
+          safeSetLocalStorage('planzoo_vendor_token', res.token);
           // Automatically log out Customer Portal if same contact is active there
           handleVendorLoggedIn(res.user);
         }
@@ -312,14 +366,15 @@ function VendorLoginContent() {
         minHeight: '100vh',
         backgroundColor: '#F8F7FF',
         color: '#252C35',
-        fontFamily: 'var(--font-sans, system-ui, -apple-system, sans-serif)',
+        fontFamily: 'var(--font-sans)',
         position: 'relative',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
         alignItems: 'center',
-        padding: '12px 16px',
-        overflow: 'hidden',
+        padding: '12px 14px',
+        overflowX: 'hidden',
+        overflowY: 'visible',
       }}
     >
       {/* Background ambient lighting */}
@@ -354,44 +409,47 @@ function VendorLoginContent() {
           position: 'relative',
           zIndex: 1,
           width: '100%',
-          maxWidth: step === 'register_form' ? '680px' : '440px',
+          maxWidth: step === 'register_form' ? '480px' : '440px',
           backgroundColor: '#FFFFFF',
-          borderRadius: '20px',
+          borderRadius: step === 'register_form' ? '12px' : '20px',
           border: '1px solid #F8F4EE',
           boxShadow: '0 20px 50px -10px rgba(114, 47, 55, 0.12), 0 2px 6px rgba(0, 0, 0, 0.04)',
-          padding: step === 'register_form' ? '20px 28px' : '26px 30px',
+          padding: step === 'register_form' ? '20px clamp(18px, 5vw, 36px) 22px' : '26px clamp(18px, 5vw, 30px)',
+          overflow: 'visible',
           transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
         {/* Top Header / Brand Logo */}
-        <div style={{ textAlign: 'center', marginBottom: step === 'register_form' ? '14px' : '20px' }}>
+        <div style={{ textAlign: 'center', marginBottom: step === 'register_form' ? '10px' : '20px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
             <Link
               href="/"
               style={{ textDecoration: 'none', display: 'inline-flex', justifyContent: 'center', alignItems: 'center' }}
               title="PlanZoo — Your Party Our Operation"
             >
-              <PlanZooLogo size="lg" variant="theme" showTagline={true} />
+              <PlanZooLogo size={step === 'register_form' ? 'md' : 'lg'} variant="theme" showTagline={true} />
             </Link>
 
-            <span
-              style={{
-                display: 'inline-block',
-                fontSize: '11px',
-                fontWeight: 800,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                backgroundColor: '#F8F4EE',
-                color: '#722F37',
-                padding: '3px 14px',
-                borderRadius: '20px',
-                border: '1px solid #E8E0D5',
-                marginTop: '10px',
-                marginBottom: '10px',
-              }}
-            >
-              Vendor Hub
-            </span>
+            {step !== 'register_form' && (
+              <span
+                style={{
+                  display: 'inline-block',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  backgroundColor: '#F8F4EE',
+                  color: '#722F37',
+                  padding: '3px 14px',
+                  borderRadius: '20px',
+                  border: '1px solid #E8E0D5',
+                  marginTop: '10px',
+                  marginBottom: '10px',
+                }}
+              >
+                Vendor Hub
+              </span>
+            )}
           </div>
           {step !== 'register_form' && (
             <p style={{ fontSize: '12px', color: '#64748B', margin: 0, lineHeight: 1.5 }}>
@@ -902,321 +960,479 @@ function VendorLoginContent() {
         )}
 
         {/* ============================================================ */}
-        {/* STEP 3: COMPACT 1-FRAME BUSINESS REGISTRATION FORM           */}
+        {/* STEP 3: VENDOR SIGN UP VIEW ("Grow your Business with PlanZoo") */}
         {/* ============================================================ */}
         {step === 'register_form' && (
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <h2
+            <div style={{ textAlign: 'center', marginBottom: '16px' }}>
+              <h1
                 style={{
-                  fontSize: '18px',
-                  fontWeight: 800,
-                  color: '#252C35',
+                  fontSize: 'clamp(22px, 5vw, 27px)',
+                  fontWeight: 600,
+                  color: '#2B2B2B',
+                  lineHeight: 1.25,
+                  margin: '0 0 4px 0',
+                  letterSpacing: '-0.015em',
+                }}
+              >
+                &ldquo;Grow your Business with PlanZoo&rdquo;
+              </h1>
+              <p
+                style={{
+                  fontSize: '14.5px',
+                  fontWeight: 400,
+                  color: '#4B5563',
                   margin: 0,
                 }}
               >
-                Register Business
-              </h2>
-              <button
-                type="button"
-                onClick={() => setStep('initial')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#722F37',
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: 0,
-                }}
-              >
-                <ArrowLeft size={13} />
-                <span>Back to sign in</span>
-              </button>
+                Sign Up to access your Dashboard
+              </p>
             </div>
 
-            <form onSubmit={handleRegisterSubmit}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
-                {/* Row 1: Business Name & Owner Name (2 Cols) */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#252C35', marginBottom: '3px' }}>
-                      Company / Business Name *
-                    </label>
-                    <div style={{ position: 'relative' }}>
-                      <Building2 size={15} color="#64748B" style={{ position: 'absolute', left: '10px', top: '10px', pointerEvents: 'none' }} />
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. Grand Heritage Banquets"
-                        value={businessName}
-                        onChange={(e) => setBusinessName(e.target.value)}
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '8px 12px 8px 32px',
-                          color: '#252C35',
-                          fontSize: '12.5px',
-                          outline: 'none',
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#252C35', marginBottom: '3px' }}>
-                      Lead Partner / Owner Name *
-                    </label>
-                    <div style={{ position: 'relative' }}>
-                      <User size={15} color="#64748B" style={{ position: 'absolute', left: '10px', top: '10px', pointerEvents: 'none' }} />
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. Vikramaditya Singhania"
-                        value={contactName}
-                        onChange={(e) => setContactName(e.target.value)}
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '8px 12px 8px 32px',
-                          color: '#252C35',
-                          fontSize: '12.5px',
-                          outline: 'none',
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Row 2: Business Email & Phone (2 Cols) */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#252C35', marginBottom: '3px' }}>
-                      Business Email *
-                    </label>
-                    <div style={{ position: 'relative' }}>
-                      <Mail size={15} color="#64748B" style={{ position: 'absolute', left: '10px', top: '10px', pointerEvents: 'none' }} />
-                      <input
-                        type="email"
-                        required
-                        placeholder="partner@heritage.in"
-                        value={regEmail}
-                        onChange={(e) => setRegEmail(e.target.value)}
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '8px 12px 8px 32px',
-                          color: '#252C35',
-                          fontSize: '12.5px',
-                          outline: 'none',
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#252C35', marginBottom: '3px' }}>
-                      Phone / WhatsApp *
-                    </label>
-                    <div style={{ position: 'relative' }}>
-                      <Phone size={15} color="#64748B" style={{ position: 'absolute', left: '10px', top: '10px', pointerEvents: 'none' }} />
-                      <input
-                        type="text"
-                        required
-                        placeholder="+91 98765 43210"
-                        value={regPhone}
-                        onChange={(e) => setRegPhone(e.target.value)}
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '8px 12px 8px 32px',
-                          color: '#252C35',
-                          fontSize: '12.5px',
-                          outline: 'none',
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Row 3: Base City, Password & Confirm Password (3 Cols) */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr 1fr', gap: '10px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#252C35', marginBottom: '3px' }}>
-                      Base City *
-                    </label>
-                    <div style={{ position: 'relative' }}>
-                      <MapPin size={15} color="#64748B" style={{ position: 'absolute', left: '10px', top: '10px', pointerEvents: 'none' }} />
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. Mumbai, Delhi"
-                        value={regCity}
-                        onChange={(e) => setRegCity(e.target.value)}
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '8px 10px 8px 30px',
-                          color: '#252C35',
-                          fontSize: '12.5px',
-                          outline: 'none',
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#252C35', marginBottom: '3px' }}>
-                      Create Password *
-                    </label>
-                    <div style={{ position: 'relative' }}>
-                      <input
-                        type={showRegPassword ? 'text' : 'password'}
-                        required
-                        placeholder="Min 6 chars"
-                        value={regPassword}
-                        onChange={(e) => setRegPassword(e.target.value)}
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '8px 28px 8px 10px',
-                          color: '#252C35',
-                          fontSize: '12.5px',
-                          outline: 'none',
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowRegPassword(!showRegPassword)}
-                        style={{
-                          position: 'absolute',
-                          right: '8px',
-                          top: '9px',
-                          background: 'none',
-                          border: 'none',
-                          color: '#64748B',
-                          cursor: 'pointer',
-                          padding: 0,
-                        }}
-                      >
-                        {showRegPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#252C35', marginBottom: '3px' }}>
-                      Confirm Password *
-                    </label>
-                    <div style={{ position: 'relative' }}>
-                      <input
-                        type={showRegConfirmPassword ? 'text' : 'password'}
-                        required
-                        placeholder="Confirm"
-                        value={regConfirmPassword}
-                        onChange={(e) => setRegConfirmPassword(e.target.value)}
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: regConfirmPassword && regPassword !== regConfirmPassword ? '1.5px solid #EF4444' : '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '8px 28px 8px 10px',
-                          color: '#252C35',
-                          fontSize: '12.5px',
-                          outline: 'none',
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowRegConfirmPassword(!showRegConfirmPassword)}
-                        style={{
-                          position: 'absolute',
-                          right: '8px',
-                          top: '9px',
-                          background: 'none',
-                          border: 'none',
-                          color: '#64748B',
-                          cursor: 'pointer',
-                          padding: 0,
-                        }}
-                      >
-                        {showRegConfirmPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {regConfirmPassword && regPassword !== regConfirmPassword && (
-                  <span style={{ fontSize: '11px', color: '#EF4444', marginTop: '-4px', display: 'block' }}>
-                    ⚠️ Passwords do not match
-                  </span>
-                )}
-
-                {/* Terms Checkbox */}
-                <label style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '11.5px', color: '#64748B', cursor: 'pointer', marginTop: '1px' }}>
+            <form ref={regFormRef} onSubmit={handleRegisterSubmit}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '11px' }}>
+                {/* 1. Brand name* */}
+                <div>
                   <input
-                    type="checkbox"
-                    checked={termsAccepted}
-                    onChange={(e) => setTermsAccepted(e.target.checked)}
-                    style={{ accentColor: '#722F37', width: '13px', height: '13px' }}
+                    className="vendor-signup-underline"
+                    type="text"
+                    required
+                    aria-label="Brand name"
+                    placeholder="Brand name*"
+                    value={businessName}
+                    onChange={(e) => {
+                      setBusinessName(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '7px 2px',
+                      color: '#1F2937',
+                      fontSize: '14.5px',
+                    }}
                   />
-                  <span>
-                    I agree to PlanZoo Partner Terms with <strong>0% upfront onboarding fees</strong>.
-                  </span>
-                </label>
+                </div>
 
-                {/* Submit Registration */}
+                {/* 2. City (Choose your base city here)* */}
+                <div style={{ position: 'relative', minWidth: 0 }}>
+                  <button
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded={openRegDropdown === 'city'}
+                    onClick={() => {
+                      setRegCityFilter('');
+                      setOpenRegDropdown((prev) => (prev === 'city' ? null : 'city'));
+                    }}
+                    className="vendor-signup-underline"
+                    style={{
+                      width: '100%',
+                      padding: '7px 2px',
+                      color: regCity ? '#1F2937' : '#9CA3AF',
+                      fontSize: '14.5px',
+                      fontWeight: 400,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      minWidth: 0,
+                    }}
+                  >
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+                      {regCity || 'City (Choose your base city here)*'}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        flexShrink: 0,
+                        color: '#8C8C8C',
+                        fontSize: '10px',
+                        lineHeight: 1,
+                        transform: openRegDropdown === 'city' ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.15s ease',
+                      }}
+                    >
+                      &#9660;
+                    </span>
+                  </button>
+
+                  {openRegDropdown === 'city' && (
+                    <div
+                      role="listbox"
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 2px)',
+                        left: 0,
+                        right: 0,
+                        width: '100%',
+                        maxWidth: '100%',
+                        maxHeight: '220px',
+                        overflowY: 'auto',
+                        overflowX: 'hidden',
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #D1D5DB',
+                        borderRadius: '6px',
+                        boxShadow: '0 12px 28px rgba(15, 23, 42, 0.16)',
+                        zIndex: 60,
+                      }}
+                    >
+                      <div
+                        style={{
+                          position: 'sticky',
+                          top: 0,
+                          backgroundColor: '#FFFFFF',
+                          padding: '6px 8px',
+                          borderBottom: '1px solid #E5E7EB',
+                          zIndex: 2,
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={regCityFilter}
+                          onChange={(e) => setRegCityFilter(e.target.value)}
+                          placeholder="Search city..."
+                          autoFocus
+                          style={{
+                            width: '100%',
+                            padding: '6px 8px',
+                            fontSize: '13.5px',
+                            color: '#1F2937',
+                            backgroundColor: '#F8FAFC',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: '4px',
+                            outline: 'none',
+                            boxShadow: 'none',
+                          }}
+                        />
+                      </div>
+                      {cityOptions
+                        .filter((c) => !regCityFilter.trim() || c.toLowerCase().includes(regCityFilter.trim().toLowerCase()))
+                        .map((c) => {
+                          const active = regCity === c;
+                          return (
+                            <button
+                              key={c}
+                              type="button"
+                              onClick={() => {
+                                setRegCity(c);
+                                setOpenRegDropdown(null);
+                                if (errorMessage) setErrorMessage(null);
+                              }}
+                              style={{
+                                width: '100%',
+                                padding: '9px 12px',
+                                textAlign: 'left',
+                                fontSize: '14px',
+                                fontWeight: active ? 600 : 400,
+                                color: active ? '#722F37' : '#1F2937',
+                                backgroundColor: active ? '#FAF6F0' : '#FFFFFF',
+                                borderBottom: '1px solid #F1F5F9',
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                display: 'block',
+                              }}
+                            >
+                              {c}
+                            </button>
+                          );
+                        })}
+                    </div>
+                  )}
+                </div>
+
+                {/* 3. Select Vendor Type* */}
+                <div style={{ position: 'relative', minWidth: 0 }}>
+                  <button
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded={openRegDropdown === 'type'}
+                    onClick={() => setOpenRegDropdown((prev) => (prev === 'type' ? null : 'type'))}
+                    className="vendor-signup-underline"
+                    style={{
+                      width: '100%',
+                      padding: '7px 2px',
+                      color: regCategory ? '#1F2937' : '#9CA3AF',
+                      fontSize: '14.5px',
+                      fontWeight: 400,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      minWidth: 0,
+                    }}
+                  >
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+                      {regCategory || 'Select Vendor Type*'}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        flexShrink: 0,
+                        color: '#8C8C8C',
+                        fontSize: '10px',
+                        lineHeight: 1,
+                        transform: openRegDropdown === 'type' ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.15s ease',
+                      }}
+                    >
+                      &#9660;
+                    </span>
+                  </button>
+
+                  {openRegDropdown === 'type' && (
+                    <div
+                      role="listbox"
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 2px)',
+                        left: 0,
+                        right: 0,
+                        width: '100%',
+                        maxWidth: '100%',
+                        maxHeight: '220px',
+                        overflowY: 'auto',
+                        overflowX: 'hidden',
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #D1D5DB',
+                        borderRadius: '6px',
+                        boxShadow: '0 12px 28px rgba(15, 23, 42, 0.16)',
+                        zIndex: 60,
+                      }}
+                    >
+                      {categoryOptions.map((cat) => {
+                        const active = regCategory === cat.name;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => {
+                              setRegCategory(cat.name);
+                              setOpenRegDropdown(null);
+                              if (errorMessage) setErrorMessage(null);
+                            }}
+                            style={{
+                              width: '100%',
+                              padding: '9px 12px',
+                              textAlign: 'left',
+                              fontSize: '14px',
+                              fontWeight: active ? 600 : 400,
+                              color: active ? '#722F37' : '#1F2937',
+                              backgroundColor: active ? '#FAF6F0' : '#FFFFFF',
+                              borderBottom: '1px solid #F1F5F9',
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              display: 'block',
+                            }}
+                          >
+                            {cat.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* 4. Email* */}
+                <div>
+                  <input
+                    className="vendor-signup-underline"
+                    type="email"
+                    required
+                    aria-label="Email"
+                    placeholder="Email*"
+                    value={regEmail}
+                    onChange={(e) => {
+                      setRegEmail(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '7px 2px',
+                      color: '#1F2937',
+                      fontSize: '14.5px',
+                    }}
+                  />
+                </div>
+
+                {/* 5. India Flag + +91 Mobile* */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '8px 4px',
+                      borderBottom: '1px solid #D1D5DB',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <svg width="20" height="14" viewBox="0 0 20 14" aria-label="India">
+                      <rect width="20" height="4.67" y="0" fill="#FF9933" rx="1" />
+                      <rect width="20" height="4.67" y="4.67" fill="#FFFFFF" />
+                      <rect width="20" height="4.67" y="9.33" fill="#138808" rx="1" />
+                      <circle cx="10" cy="7" r="1.6" fill="none" stroke="#000080" strokeWidth="0.6" />
+                    </svg>
+                  </div>
+                  <div
+                    className="vendor-signup-phone-wrap"
+                    style={{
+                      flex: 1,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      borderBottom: '1px solid #D1D5DB',
+                      padding: '7px 2px',
+                    }}
+                  >
+                    <span style={{ fontSize: '14.5px', color: '#4B5563', userSelect: 'none', flexShrink: 0 }}>
+                      +91
+                    </span>
+                    <input
+                      className="vendor-signup-underline-bare"
+                      type="tel"
+                      required
+                      aria-label="Mobile number"
+                      inputMode="numeric"
+                      maxLength={14}
+                      placeholder="Mobile number*"
+                      value={regPhone}
+                      onChange={(e) => {
+                        setRegPhone(e.target.value);
+                        if (errorMessage) setErrorMessage(null);
+                      }}
+                      style={{
+                        width: '100%',
+                        color: '#1F2937',
+                        fontSize: '14.5px',
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* 6. Password* */}
+                <div style={{ position: 'relative' }}>
+                  <input
+                    className="vendor-signup-underline"
+                    type={showRegPassword ? 'text' : 'password'}
+                    required
+                    aria-label="Password"
+                    placeholder="Password*"
+                    value={regPassword}
+                    onChange={(e) => {
+                      setRegPassword(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '7px 28px 7px 2px',
+                      color: '#1F2937',
+                      fontSize: '14.5px',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRegPassword((prev) => !prev)}
+                    aria-label={showRegPassword ? 'Hide password' : 'Show password'}
+                    style={{
+                      position: 'absolute',
+                      right: '2px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      color: '#9CA3AF',
+                      cursor: 'pointer',
+                      padding: '4px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {showRegPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+
+                {/* 7. Continue Button */}
                 <button
                   type="submit"
                   disabled={isLoading}
                   style={{
+                    position: 'relative',
+                    overflow: 'hidden',
                     width: '100%',
-                    marginTop: '4px',
+                    height: '44px',
+                    marginTop: '6px',
+                    backgroundColor: '#9A5A23',
+                    color: '#FFFFFF',
+                    border: 'none',
+                    borderRadius: '4px',
+                    fontSize: '16px',
+                    fontWeight: 500,
+                    letterSpacing: '0.01em',
+                    cursor: isLoading ? 'not-allowed' : 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '8px',
-                    background: 'linear-gradient(135deg, #8D3A44 0%, #722F37 50%, #5A232A 100%)',
-                    color: '#FFFFFF',
-                    border: 'none',
-                    padding: '10px 18px',
-                    borderRadius: '9px',
-                    fontSize: '14px',
-                    fontWeight: 800,
-                    cursor: isLoading ? 'not-allowed' : 'pointer',
-                    boxShadow: '0 4px 18px rgba(114, 47, 55, 0.28)',
-                    transition: 'all 0.15s ease',
+                    opacity: isLoading ? 0.85 : 1,
+                    transition: 'background-color 0.15s ease',
                   }}
                 >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      right: 0,
+                      bottom: 0,
+                      width: '42px',
+                      height: '42px',
+                      backgroundColor: 'rgba(66, 33, 8, 0.35)',
+                      clipPath: 'polygon(100% 0, 100% 100%, 0 100%)',
+                      pointerEvents: 'none',
+                    }}
+                  />
                   {isLoading ? (
                     <>
                       <RefreshCw size={16} className="animate-spin" />
-                      <span>Registering Business...</span>
+                      <span>Please wait...</span>
                     </>
                   ) : (
-                    <>
-                      <Sparkles size={15} />
-                      <span>Create Vendor Account & Launch</span>
-                    </>
+                    <span>continue</span>
                   )}
                 </button>
               </div>
             </form>
+
+            {/* Footer Sign in Link */}
+            <div style={{ textAlign: 'center', marginTop: '14px', fontSize: '14px', color: '#4B5563' }}>
+              <span>Already have an Account? </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setStep('initial');
+                  setErrorMessage(null);
+                  setInfoMessage(null);
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#4E92D6',
+                  fontSize: '14px',
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                  padding: 0,
+                }}
+              >
+                Sign in
+              </button>
+            </div>
           </div>
         )}
       </div>

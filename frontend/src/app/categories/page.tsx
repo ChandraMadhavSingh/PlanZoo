@@ -294,11 +294,11 @@ export default function CategoriesDirectoryPage() {
           <div style={{ maxWidth: '840px', margin: '0 auto', textAlign: 'center' }}>
             <h1
               style={{
-                fontSize: 'clamp(28px, 4vw, 42px)',
-                fontWeight: 800,
+                fontSize: 'clamp(24px, 2.6vw, 34px)',
+                fontWeight: 600,
                 color: '#252C35',
-                letterSpacing: '-0.025em',
-                lineHeight: 1.15,
+                letterSpacing: '-0.015em',
+                lineHeight: 1.22,
                 marginBottom: '28px',
               }}
             >
@@ -598,7 +598,7 @@ export default function CategoriesDirectoryPage() {
             >
               <Search size={26} color="#722F37" />
             </div>
-            <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#252C35', marginBottom: '8px' }}>
+            <h3 style={{ fontSize: '20px', fontWeight: 600, color: '#252C35', marginBottom: '8px' }}>
               No categories found for &ldquo;{searchQuery}&rdquo;
             </h3>
             <p style={{ fontSize: '14px', color: '#6E7B8D', marginBottom: '20px', lineHeight: 1.5 }}>
@@ -663,7 +663,7 @@ export default function CategoriesDirectoryPage() {
                       <h2
                         style={{
                           fontSize: '22px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           color: '#252C35',
                           margin: 0,
                           letterSpacing: '-0.02em',
@@ -706,7 +706,7 @@ export default function CategoriesDirectoryPage() {
               }}
             >
               <div>
-                <h2 style={{ fontSize: '22px', fontWeight: 800, color: '#252C35', margin: 0 }}>
+                <h2 style={{ fontSize: '22px', fontWeight: 600, color: '#252C35', margin: 0 }}>
                   All Categories Alphabetically (A &ndash; Z)
                 </h2>
                 <p style={{ fontSize: '13px', color: '#6E7B8D', margin: '3px 0 0 0' }}>
@@ -769,7 +769,7 @@ export default function CategoriesDirectoryPage() {
             <h3
               style={{
                 fontSize: '24px',
-                fontWeight: 800,
+                fontWeight: 600,
                 color: '#252C35',
                 letterSpacing: '-0.02em',
                 marginBottom: '10px',
@@ -892,7 +892,7 @@ function CategoryCardItem({ category }: { category: CategoryServiceItem }) {
         <h3
           style={{
             fontSize: '17px',
-            fontWeight: 800,
+            fontWeight: 600,
             color: isHovered ? '#D8C6A2' : '#FFFFFF',
             lineHeight: 1.3,
             margin: 0,

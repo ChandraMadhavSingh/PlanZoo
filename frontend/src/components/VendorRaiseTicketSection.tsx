@@ -99,7 +99,7 @@ export default function VendorRaiseTicketSection({
           <h1
             style={{
               fontSize: '22px',
-              fontWeight: 800,
+              fontWeight: 600,
               color: '#252C35',
               margin: 0,
               letterSpacing: '-0.02em',

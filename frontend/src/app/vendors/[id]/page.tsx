@@ -292,7 +292,7 @@ export default function VendorDetailsPage() {
         >
           <EyeOff size={36} />
         </div>
-        <h2 style={{ fontSize: '26px', fontWeight: 800, marginBottom: '12px', color: '#0F172A' }}>
+        <h2 style={{ fontSize: '26px', fontWeight: 600, marginBottom: '12px', color: '#0F172A' }}>
           This Service is Currently Off Live
         </h2>
         <p style={{ color: '#64748B', fontSize: '15px', maxWidth: '480px', margin: '0 auto 28px auto', lineHeight: 1.6 }}>
@@ -338,15 +338,15 @@ export default function VendorDetailsPage() {
         <div style={{ marginBottom: '24px' }}>
           {/* Main Service */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            <span style={{ fontSize: '12.5px', fontWeight: 900, textTransform: 'uppercase', color: '#1E293B', letterSpacing: '0.07em' }}>
+            <span style={{ fontSize: '12.5px', fontWeight: 600, textTransform: 'uppercase', color: '#1E293B', letterSpacing: '0.07em' }}>
               Main Service:
             </span>
-            <span style={{ fontSize: '13px', fontWeight: 900, textTransform: 'uppercase', color: '#854D0E', letterSpacing: '0.05em' }}>
+            <span style={{ fontSize: '13px', fontWeight: 600, textTransform: 'uppercase', color: '#854D0E', letterSpacing: '0.05em' }}>
               {vendor.category}
             </span>
           </div>
 
-          <h1 style={{ fontSize: 'clamp(26px, 4vw, 42px)', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: '8px' }}>
+          <h1 style={{ fontSize: 'clamp(24px, 2.6vw, 34px)', fontWeight: 600, letterSpacing: '-0.015em', lineHeight: 1.22, marginBottom: '8px' }}>
             {vendor.name}
           </h1>
 
@@ -598,7 +598,7 @@ export default function VendorDetailsPage() {
                 <h3
                   style={{
                     fontSize: '20px',
-                    fontWeight: 800,
+                    fontWeight: 600,
                     color: '#252C35',
                     marginBottom: '20px',
                     letterSpacing: '-0.01em',
@@ -660,7 +660,7 @@ export default function VendorDetailsPage() {
             ) : (
               <section>
                 {/* About & Story */}
-                <h2 style={{ fontSize: '22px', fontWeight: 800, marginBottom: '12px' }}>About {vendor.name}</h2>
+                <h2 style={{ fontSize: '22px', fontWeight: 600, marginBottom: '12px' }}>About {vendor.name}</h2>
                 <p style={{ fontSize: '15px', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
                   {vendor.about}
                 </p>
@@ -670,7 +670,7 @@ export default function VendorDetailsPage() {
                   <div style={{ marginTop: '24px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                       <Video size={18} color="#2563EB" />
-                      <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#1E293B', margin: 0 }}>
+                      <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#1E293B', margin: 0 }}>
                         Service Video Showcase
                       </h3>
                     </div>
@@ -768,7 +768,7 @@ export default function VendorDetailsPage() {
                       Starting From
                     </span>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
-                      <span style={{ fontSize: '30px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      <span style={{ fontSize: '30px', fontWeight: 600, color: 'var(--text-primary)' }}>
                         ₹{vendor.startingPrice.toLocaleString()}
                       </span>
                       <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>/{vendor.priceUnit}</span>
@@ -911,7 +911,7 @@ export default function VendorDetailsPage() {
                       Starting From
                     </span>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '2px' }}>
-                      <span style={{ fontSize: '28px', fontWeight: 800, color: '#94A3B8', letterSpacing: '2px' }}>
+                      <span style={{ fontSize: '28px', fontWeight: 600, color: '#94A3B8', letterSpacing: '2px' }}>
                         ₹••••••
                       </span>
                       <span style={{ fontSize: '12px', color: '#B45309', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
@@ -982,14 +982,14 @@ export default function VendorDetailsPage() {
           <div style={{ marginTop: '56px', borderTop: '1px solid var(--border-light)', paddingTop: '40px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', flexWrap: 'wrap', gap: '8px' }}>
               <div>
-                <h3 style={{ fontSize: '24px', fontWeight: 800, color: '#1E293B', margin: 0 }}>
+                <h3 style={{ fontSize: '24px', fontWeight: 600, color: '#1E293B', margin: 0 }}>
                   Sub Services
                 </h3>
                 <p style={{ fontSize: '14px', color: '#64748B', margin: '4px 0 0 0' }}>
                   Available sub services offered by {vendor.name}
                 </p>
               </div>
-              <span style={{ fontSize: '12px', fontWeight: 800, color: '#722F37', backgroundColor: '#FDF2F4', border: '1px solid #F5D0D6', padding: '5px 14px', borderRadius: '9999px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: '12px', fontWeight: 600, color: '#722F37', backgroundColor: '#FDF2F4', border: '1px solid #F5D0D6', padding: '5px 14px', borderRadius: '9999px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 {vendor.packages.filter((p) => p.isLive === true).length} Sub Service{vendor.packages.filter((p) => p.isLive === true).length > 1 ? 's' : ''}
               </span>
             </div>
@@ -1117,7 +1117,7 @@ export default function VendorDetailsPage() {
                         <h4
                           style={{
                             fontSize: '17.5px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                             color: 'inherit',
                             margin: 0,
                             overflow: 'hidden',
@@ -1157,7 +1157,7 @@ export default function VendorDetailsPage() {
                             <span
                               style={{
                                 fontSize: '21px',
-                                fontWeight: 900,
+                                fontWeight: 600,
                                 color: '#059669',
                               }}
                             >
@@ -1166,7 +1166,7 @@ export default function VendorDetailsPage() {
                           </div>
                         ) : (
                           <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                            <span style={{ fontSize: '18px', fontWeight: 800, color: '#94A3B8', letterSpacing: '2px' }}>
+                            <span style={{ fontSize: '18px', fontWeight: 600, color: '#94A3B8', letterSpacing: '2px' }}>
                               ₹••••••
                             </span>
                             <span style={{ fontSize: '11px', color: '#B45309', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
@@ -1264,7 +1264,7 @@ export default function VendorDetailsPage() {
         {/* Similar Vendors Section */}
         {similarVendors.length > 0 && (
           <div style={{ marginTop: '56px', borderTop: '1px solid var(--border-light)', paddingTop: '40px' }}>
-            <h3 style={{ fontSize: '24px', fontWeight: 800, marginBottom: '4px' }}>
+            <h3 style={{ fontSize: '24px', fontWeight: 600, marginBottom: '4px' }}>
               Similar {vendor.category} You Might Love
             </h3>
             <p style={{ fontSize: '14px', color: '#64748B', margin: '0 0 24px' }}>
@@ -1281,7 +1281,7 @@ export default function VendorDetailsPage() {
         {/* FAQs Accordion - Positioned after Similar Services */}
         {vendor.faqs && vendor.faqs.length > 0 && (
           <div style={{ marginTop: '56px', borderTop: '1px solid var(--border-light)', paddingTop: '40px' }}>
-            <h2 style={{ fontSize: '24px', fontWeight: 800, marginBottom: '20px' }}>Frequently Asked Questions</h2>
+            <h2 style={{ fontSize: '24px', fontWeight: 600, marginBottom: '20px' }}>Frequently Asked Questions</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {(vendor.faqs || []).map((faq, idx) => {
                 const isOpen = openFaqIdx === idx;
@@ -1331,10 +1331,10 @@ export default function VendorDetailsPage() {
           <div style={{ marginTop: '56px', borderTop: '1px solid var(--border-light)', paddingTop: '40px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
               <div>
-                <h2 style={{ fontSize: '24px', fontWeight: 800, margin: 0 }}>Verified Customer Reviews</h2>
+                <h2 style={{ fontSize: '24px', fontWeight: 600, margin: 0 }}>Verified Customer Reviews</h2>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px' }}>
                   <Star size={18} fill="#F59E0B" color="#F59E0B" />
-                  <span style={{ fontSize: '18px', fontWeight: 800 }}>
+                  <span style={{ fontSize: '18px', fontWeight: 600 }}>
                     {Number(vendor.rating || 0) > 0 ? Number(vendor.rating).toFixed(1) : 'New'}
                   </span>
                   <span style={{ color: 'var(--text-muted)', fontSize: '14px' }}>based on {vendor.reviewCount || 0} celebrations</span>
@@ -1430,7 +1430,7 @@ export default function VendorDetailsPage() {
                   </div>
 
                   <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '12px' }}>
-                    "{rev.comment}"
+                    &ldquo;{rev.comment}&rdquo;
                   </p>
 
                   {rev.photos && rev.photos.length > 0 && (

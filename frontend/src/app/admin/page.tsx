@@ -37,6 +37,7 @@ import {
   type LucideProps,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { safeSetLocalStorage } from '@/lib/safe-browser';
 import { Vendor, UserProfile } from '@/lib/types';
 import VendorMapEmbed from '@/components/VendorMapEmbed';
 import VendorsTab from './tabs/VendorsTab';
@@ -102,7 +103,7 @@ function AdminPortalContent() {
           return;
         }
         if (isMounted) {
-          localStorage.setItem('planzoo_admin_user', JSON.stringify(liveAdmin));
+          safeSetLocalStorage('planzoo_admin_user', JSON.stringify(liveAdmin));
           setIsAdminAuthenticated(true);
         }
       } catch {
@@ -544,7 +545,7 @@ function AdminPortalContent() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          fontFamily: 'var(--font-primary), "Plus Jakarta Sans", system-ui, sans-serif',
+          fontFamily: 'var(--font-sans)',
         }}
       >
         <div
@@ -570,7 +571,7 @@ function AdminPortalContent() {
         minHeight: '100vh',
         backgroundColor: '#F8F4EE',
         color: '#252C35',
-        fontFamily: 'var(--font-primary), "Plus Jakarta Sans", system-ui, sans-serif',
+        fontFamily: 'var(--font-sans)',
         display: 'flex',
         flexDirection: 'column',
       }}
@@ -675,7 +676,7 @@ function AdminPortalContent() {
                   borderRadius: '9999px',
                   padding: '1px 7px',
                   fontSize: '11px',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   lineHeight: 1.2,
                   boxShadow: '0 1px 4px rgba(0,0,0,0.15)',
                 }}
@@ -775,23 +776,6 @@ function AdminPortalContent() {
                 fontFamily: 'inherit',
               }}
             />
-            {tabSearchQuery.trim() && (
-              <span
-                style={{
-                  fontSize: '11.5px',
-                  fontWeight: 700,
-                  color: '#722F37',
-                  backgroundColor: '#FFFFFF',
-                  border: '1px solid #E8E0D5',
-                  borderRadius: '9999px',
-                  padding: '2px 9px',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                }}
-              >
-                {filteredDashboardTabs.length} found
-              </span>
-            )}
             {tabSearchQuery && (
               <button
                 type="button"
@@ -862,7 +846,7 @@ function AdminPortalContent() {
                 >
                   <Search size={22} />
                 </div>
-                <div style={{ fontSize: '16px', fontWeight: 800, color: '#252C35', marginBottom: '6px' }}>
+                <div style={{ fontSize: '16px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
                   No matching admin tab found
                 </div>
                 <div style={{ fontSize: '13.5px', color: '#6E7B8D', marginBottom: '18px' }}>
@@ -947,12 +931,12 @@ function AdminPortalContent() {
                               isPrimary
                                 ? {
                                     fontSize: '16px',
-                                    fontWeight: 800,
+                                    fontWeight: 600,
                                     color: '#FFFFFF',
                                     lineHeight: 1.25,
                                     letterSpacing: '-0.01em',
                                   }
-                                : { fontSize: '15px', fontWeight: 800, color: '#252C35' }
+                                : { fontSize: '15px', fontWeight: 600, color: '#252C35' }
                             }
                           >
                             {item.title}
@@ -967,7 +951,7 @@ function AdminPortalContent() {
                             borderRadius: '9999px',
                             padding: '2px 9px',
                             fontSize: '11.5px',
-                            fontWeight: 800,
+                            fontWeight: 600,
                           }}
                         >
                           {item.badgeCount}
@@ -1033,8 +1017,8 @@ function AdminPortalContent() {
               <h1
                 style={{
                   fontSize: '26px',
-                  fontWeight: 800,
-                  fontFamily: 'var(--font-heading), "Outfit", sans-serif',
+                  fontWeight: 600,
+                  fontFamily: 'var(--font-heading)',
                   color: '#252C35',
                   letterSpacing: '-0.02em',
                   margin: 0,
@@ -1082,7 +1066,7 @@ function AdminPortalContent() {
                       <span
                         style={{
                           fontSize: '11px',
-                          fontWeight: 800,
+                          fontWeight: 600,
                           textTransform: 'uppercase',
                           letterSpacing: '0.06em',
                           backgroundColor: '#FEF3C7',
@@ -1180,7 +1164,7 @@ function AdminPortalContent() {
                   <div
                     style={{
                       fontSize: '28px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontFamily: 'var(--font-heading)',
                       color: '#252C35',
                     }}
@@ -1224,7 +1208,7 @@ function AdminPortalContent() {
                   <div
                     style={{
                       fontSize: '28px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontFamily: 'var(--font-heading)',
                       color: '#D97706',
                     }}
@@ -1268,7 +1252,7 @@ function AdminPortalContent() {
                   <div
                     style={{
                       fontSize: '28px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontFamily: 'var(--font-heading)',
                       color: '#16A34A',
                     }}
@@ -1312,7 +1296,7 @@ function AdminPortalContent() {
                   <div
                     style={{
                       fontSize: '28px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontFamily: 'var(--font-heading)',
                       color: '#722F37',
                     }}
@@ -1977,7 +1961,7 @@ function AdminPortalContent() {
                   <h2
                     style={{
                       fontSize: '20px',
-                      fontWeight: 800,
+                      fontWeight: 600,
                       fontFamily: 'var(--font-heading)',
                       color: '#252C35',
                       margin: 0,
@@ -2078,7 +2062,7 @@ function AdminPortalContent() {
                   <div style={{ fontSize: '11px', fontWeight: 700, color: '#722F37', textTransform: 'uppercase' }}>
                     Starting Price
                   </div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#722F37', marginTop: '2px' }}>
+                  <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#722F37', marginTop: '2px' }}>
                     ₹{selectedVendor.startingPrice?.toLocaleString()}{' '}
                     <span style={{ fontSize: '11.5px', color: '#6E7B8D' }}>/ {selectedVendor.priceUnit || 'event'}</span>
                   </div>
@@ -2302,7 +2286,7 @@ export default function AdminPortalPage() {
             justifyContent: 'center',
             backgroundColor: '#F8F4EE',
             color: '#722F37',
-            fontFamily: 'var(--font-primary), "Plus Jakarta Sans", sans-serif',
+            fontFamily: 'var(--font-sans)',
             fontWeight: 600,
           }}
         >

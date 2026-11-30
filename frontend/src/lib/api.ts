@@ -28,31 +28,56 @@ function getApiBase(): string {
   if (typeof window !== 'undefined') {
     return `${window.location.protocol}//${window.location.hostname}:4000/api`;
   }
-  return 'http://localhost:4000/api';
+  // SSR fallback — set NEXT_PUBLIC_API_URL in .env.local to override
+  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+}
+
+function resolvePortal(endpoint = '', preferredPortal?: 'customer' | 'vendor' | 'admin'): 'customer' | 'vendor' | 'admin' {
+  if (preferredPortal) return preferredPortal;
+  if (typeof window === 'undefined') return 'customer';
+
+  const pathname = window.location.pathname || '';
+  if (pathname.startsWith('/admin') || endpoint.includes('admin=true') || endpoint.includes('/vendors/admin')) {
+    return 'admin';
+  }
+  if (pathname.startsWith('/vendor-dashboard') || pathname.startsWith('/vendor')) {
+    return 'vendor';
+  }
+  return 'customer';
 }
 
 function getAuthToken(endpoint = '', preferredPortal?: 'customer' | 'vendor' | 'admin'): string | null {
   if (typeof window === 'undefined') return null;
 
-  if (preferredPortal === 'admin') {
+  const portal = resolvePortal(endpoint, preferredPortal);
+  if (portal === 'admin') {
     return localStorage.getItem('planzoo_admin_token');
   }
-  if (preferredPortal === 'vendor') {
-    return localStorage.getItem('planzoo_vendor_token');
+  if (portal === 'vendor') {
+    return localStorage.getItem('planzoo_vendor_token') || localStorage.getItem('planzo_vendor_token');
   }
-  if (preferredPortal === 'customer') {
-    return localStorage.getItem('planzoo_token') || localStorage.getItem('planzo_token');
-  }
-
-  const pathname = window.location.pathname || '';
-  if (pathname.startsWith('/admin') || endpoint.includes('admin=true') || endpoint.includes('/vendors/admin')) {
-    return localStorage.getItem('planzoo_admin_token');
-  }
-  if (pathname.startsWith('/vendor-dashboard') || pathname.startsWith('/vendor')) {
-    return localStorage.getItem('planzoo_vendor_token');
-  }
-
   return localStorage.getItem('planzoo_token') || localStorage.getItem('planzo_token');
+}
+
+function clearPortalSessionOn401(endpoint = '', preferredPortal?: 'customer' | 'vendor' | 'admin'): void {
+  if (typeof window === 'undefined') return;
+  if (endpoint.startsWith('/users/login') || endpoint.startsWith('/users/register')) return;
+
+  const portal = resolvePortal(endpoint, preferredPortal);
+  if (portal === 'admin') {
+    localStorage.removeItem('planzoo_admin_token');
+  } else if (portal === 'vendor') {
+    localStorage.removeItem('planzoo_vendor_token');
+    localStorage.removeItem('planzo_vendor_token');
+    localStorage.removeItem('planzoo_vendor_user');
+    window.dispatchEvent(new Event('planzoo_vendor_auth_changed'));
+  } else {
+    localStorage.removeItem('planzoo_token');
+    localStorage.removeItem('planzo_token');
+    localStorage.removeItem('planzoo_user');
+    localStorage.removeItem('planzo_user');
+  }
+  window.dispatchEvent(new Event('planzoo_auth_changed'));
 }
 
 function getAuthHeaders(endpoint = '', preferredPortal?: 'customer' | 'vendor' | 'admin'): Record<string, string> {
@@ -73,6 +98,9 @@ async function fetchJson<T>(endpoint: string, options?: RequestInit): Promise<T>
   });
 
   if (!res.ok) {
+    if (res.status === 401 && authHeaders.Authorization) {
+      clearPortalSessionOn401(endpoint);
+    }
     let serverMsg = res.statusText;
     try {
       const errBody = await res.json();
@@ -805,17 +833,24 @@ export const api = {
   },
 
   async checkUser(identifier: string): Promise<{ success: boolean; exists: boolean; identifier: string; isEmail: boolean; name?: string; role?: string }> {
-    try {
-      const res = await fetch(`${getApiBase()}/users/check`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier }),
-      });
-      const json = await res.json();
-      return json;
-    } catch {
-      return { success: false, exists: false, identifier, isEmail: identifier.includes('@') };
+    const res = await fetch(`${getApiBase()}/users/check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = Array.isArray(json?.message)
+        ? json.message.join(', ')
+        : json?.message ||
+          (res.status === 429
+            ? 'Too many attempts. Please wait a minute and try again.'
+            : `Unable to verify account (${res.status})`);
+      const err: any = new Error(msg);
+      err.status = res.status;
+      throw err;
     }
+    return json;
   },
 
   async login(payload: { email?: string; phone?: string; identifier?: string; password?: string; customerId?: string; portal?: 'customer' | 'vendor' | 'admin' }): Promise<{ user: UserProfile; token: string }> {
