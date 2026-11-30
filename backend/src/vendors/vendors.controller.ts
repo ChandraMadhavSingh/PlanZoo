@@ -1,4 +1,5 @@
 import { Controller, Get, Post, Put, Delete, Param, Query, Body, Req, UseGuards, ForbiddenException } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { VendorsService } from './vendors.service';
 import { AuthGuard, OptionalAuthGuard } from '../auth/auth.guard';
 import { Roles, AuthenticatedUser } from '../auth/auth.decorators';
@@ -172,6 +173,7 @@ export class VendorsController {
 
   @Post(':id/visit')
   @UseGuards(OptionalAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   async recordVisit(@Req() req: any, @Param('id') vendorId: string, @Body() body: any) {
     const actor = req?.user as AuthenticatedUser | undefined;
     const payload = actor
@@ -204,6 +206,7 @@ export class VendorsController {
 
   @Post(':id/lead')
   @UseGuards(OptionalAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   async recordLead(@Req() req: any, @Param('id') vendorId: string, @Body() body: any) {
     const actor = req?.user as AuthenticatedUser | undefined;
     const payload = actor

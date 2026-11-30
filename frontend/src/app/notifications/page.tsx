@@ -20,7 +20,7 @@ import { getSafeHref } from '@/lib/safe-browser';
 
 export default function NotificationsPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [mounted, setMounted] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,6 +28,12 @@ export default function NotificationsPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (mounted && !authLoading && !user) {
+      router.push('/login?redirect=/notifications');
+    }
+  }, [mounted, authLoading, user, router]);
 
   const getIdentifiers = useCallback(() => {
     const identifiers: string[] = [];

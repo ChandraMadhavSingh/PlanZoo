@@ -68,7 +68,9 @@ export default function AdminLoginPage() {
         router.replace('/admin');
       }, 500);
     } catch (err: any) {
-      console.error('Admin login error:', err);
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Admin login error:', err);
+      }
       setError(err?.message || 'Invalid administrator email or password. Please try again.');
     } finally {
       setLoading(false);

@@ -1624,9 +1624,9 @@ export default function VendorDashboardPage() {
     return vendorsList.filter((v) => {
       if (v.ownerUserId === vendorUser.id) return true;
       if (v.ownerUserId) return false;
-      const vendorEmail = v.contact?.email?.trim().toLowerCase();
+      const vendorEmail = v.contactEmail?.trim().toLowerCase();
       if (userEmail && vendorEmail && vendorEmail === userEmail) return true;
-      const vendorPhoneDigits = (v.contact?.phone || '').replace(/\D/g, '').slice(-10);
+      const vendorPhoneDigits = (v.contactPhone || '').replace(/\D/g, '').slice(-10);
       return userPhoneDigits.length === 10 && vendorPhoneDigits === userPhoneDigits;
     });
   }, [vendorsList, vendorUser]);

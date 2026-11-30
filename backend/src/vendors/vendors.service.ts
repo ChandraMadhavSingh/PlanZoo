@@ -231,7 +231,6 @@ export class VendorsService {
       video: parseJson(r.portfolio, {})?.videoUrl || (Array.isArray(parseJson(r.portfolio, {})?.videos) ? parseJson(r.portfolio, {})?.videos[0] : '') || '',
       availability: Array.isArray(parseJson(r.availability, [])) ? parseJson(r.availability, []) : [],
       contactEmail: isPrivileged ? (r.contact_email || '') : '',
-      contactPhone: isAuthenticated ? (r.contact_phone || '') : '',
       contactPhone: isPrivileged ? (r.contact_phone || '') : '',
       verificationStatus: r.verification_status || (Boolean(r.verified) ? 'VERIFIED' : 'PENDING'),
       serviceStatus: (r.service_status || (r.is_suspended ? 'suspended' : 'active')) as 'active' | 'suspended',
@@ -364,7 +363,6 @@ export class VendorsService {
     } else if (actor?.role !== 'admin') {
       sql += ` AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE})`;
     }
-  }
 
   // Sort order
   switch(filters.sort) {
@@ -433,18 +431,17 @@ return vendor;
   const current = await this.findById(vendorId, actor);
   if(!current) {
     return [];
-  }
-
     const rows = await this.db.query(
-    `SELECT * FROM `vendors` WHERE `id` != ? AND (`category` = ? OR `city` = ?) AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE}) LIMIT 3`,
+    `SELECT * FROM \`vendors\` WHERE \`id\` != ? AND (\`category\` = ? OR \`city\` = ?) AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE}) LIMIT 3`,
     [vendorId, current.category, current.location.city]
   );
   return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r, actor)));
+  }
 }
 
   async getFeatured(actor ?: AuthenticatedUser | null): Promise < Vendor[] > {
   const rows = await this.db.query(
-    `SELECT * FROM `vendors` WHERE (`featured` = 1 OR `rating` >= 4.9) AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE}) LIMIT 6`
+    `SELECT * FROM \`vendors\` WHERE (\`featured\` = 1 OR \`rating\` >= 4.9) AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE}) LIMIT 6`
   );
   return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r, actor)));
 }
@@ -736,12 +733,6 @@ return (await this.findById(id, actor))!;
         ? ((current as any).isLive ? 1 : 0)
         : 0));
 
-  // Vendors can only switch a listing on when it is approved and has an active plan.
-  const canGoLive = isAdminActor || (Boolean(current.verified) && current.subscriptionStatus === 'active' && Boolean(current.subscriptionExpiresAt));
-  if(!canGoLive && requestedLive === 1 && !current.isLive) {
-  throw new BadRequestException('Admin approval and an active plan are required before this service can go live.');
-}
-const isLive = canGoLive ? requestedLive : 0;
 // Vendors can only switch a listing on when it is approved and has an active plan.
 const canGoLive = isAdminActor || (Boolean(current.verified) && current.subscriptionStatus === 'active' && Boolean(current.subscriptionExpiresAt));
 if (!canGoLive && requestedIsLive === 1 && !current.isLive) {
@@ -933,10 +924,6 @@ return (await this.findById(id, actor))!;
   }
 
     const isSuspended = suspend ? 1 : 0;
-  const serviceStatus = suspend ? 'suspended' : 'active';
-  const isLive = suspend ? 0 : 1;
-  const suspensionReason = suspend ? (reason || 'Service suspended by Administrator') : null;
-  const suspendedAt = suspend ? new Date() : null;
   const serviceStatus = suspend ? 'suspended' : 'active';
   const hasActiveSub =
     current.subscriptionStatus === 'active' &&
@@ -1289,25 +1276,6 @@ return (await this.getPackage(vendorId, id))!;
 }
 
   async getLeadAnalytics(vendorIds: string[]) {
-  let targetIds = Array.isArray(vendorIds) ? vendorIds.filter(Boolean) : [];
-  if (targetIds.length === 0) {
-    const allVendors: any = await this.db.query('SELECT id FROM `vendors`');
-    targetIds = allVendors.map((v: any) => v.id);
-  }
-  if (targetIds.length === 0) {
-    return {
-      totalLeads: 0,
-      chatLeads: 0,
-      whatsappLeads: 0,
-      callLeads: 0,
-      todayLeads: 0,
-      monthLeads: 0,
-      leads: [],
-    };
-  }
-
-  const placeholders = targetIds.map(() => '?').join(',');
-  async getLeadAnalytics(vendorIds: string[]) {
     const targetIds = Array.isArray(vendorIds) ? vendorIds.filter(Boolean) : [];
     if (targetIds.length === 0) {
       return {
@@ -1335,6 +1303,7 @@ return (await this.getPackage(vendorId, id))!;
       targetIds
     );
 
+    const placeholders = targetIds.map(() => '?').join(',');
     const monthTypeRows: any = await this.db.query(
       `SELECT type, COUNT(*) as count FROM \`vendor_leads\` 
        WHERE vendor_id IN (${placeholders}) 
