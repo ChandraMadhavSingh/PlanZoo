@@ -11,7 +11,8 @@ import PlanZooLogo from '@/components/PlanZooLogo';
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get('redirect') || '/';
+  const rawRedirect = searchParams.get('redirect') || '/';
+  const redirectUrl = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/';
   const { login } = useAuth();
 
   // Steps: 'initial' -> 'signin' (Image 1) or 'new_user' (Image 2)

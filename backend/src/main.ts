@@ -87,8 +87,8 @@ async function bootstrap() {
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.useGlobalPipes(new ValidationPipe({ transform: true, forbidUnknownValues: false }));
 
-  app.use(json({ limit: '50mb' }));
-  app.use(urlencoded({ extended: true, limit: '50mb' }));
+  app.use(json({ limit: '5mb' }));
+  app.use(urlencoded({ extended: true, limit: '5mb' }));
 
   const extraOrigins = (process.env.CORS_ORIGIN || process.env.FRONTEND_URL || '')
     .split(',')

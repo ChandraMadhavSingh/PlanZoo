@@ -81,8 +81,11 @@ export class AuthService implements OnModuleInit {
       const hex = finalRows[0]?.setting_value || generated;
       this.secretBuffer = Buffer.from(String(hex), 'hex');
       this.secretInitialized = true;
-    } catch {
-      // Ephemeral fallback if DB isn't reachable yet
+    } catch (err) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error('AUTH_SECRET is not configured and database secret lookup failed in production.');
+      }
+      console.warn('[AuthService] Using ephemeral JWT secret because DB is unreachable:', err);
       this.secretInitialized = true;
     }
 

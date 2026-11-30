@@ -404,7 +404,7 @@ export default function VendorDashboardPage() {
       if (stored) {
         try {
           parsed = JSON.parse(stored);
-        } catch {}
+        } catch { }
       }
 
       const vendorToken = localStorage.getItem('planzoo_vendor_token') || localStorage.getItem('planzo_vendor_token');
@@ -500,7 +500,7 @@ export default function VendorDashboardPage() {
       if (userStored) {
         try {
           (JSON.parse(userStored) as string[]).forEach((id) => allLoadedIds.add(id));
-        } catch {}
+        } catch { }
       }
       setMyVendorIds(Array.from(allLoadedIds));
 
@@ -542,7 +542,7 @@ export default function VendorDashboardPage() {
               setVendorUser(null);
               router.push('/vendor/login?error=switched_to_customer');
             }
-          } catch {}
+          } catch { }
         }
       }
     };
@@ -562,7 +562,7 @@ export default function VendorDashboardPage() {
               }
             }
           }
-        } catch {}
+        } catch { }
       }
     };
 
@@ -1225,17 +1225,17 @@ export default function VendorDashboardPage() {
       Array.isArray(v.videos) && v.videos.length > 0
         ? [...v.videos]
         : (Array.isArray(v.portfolio?.videos) && v.portfolio.videos.length > 0
-            ? [...v.portfolio.videos]
-            : (v.portfolio?.videoUrl ? [v.portfolio.videoUrl] : (v.video ? [v.video] : [])))
+          ? [...v.portfolio.videos]
+          : (v.portfolio?.videoUrl ? [v.portfolio.videoUrl] : (v.video ? [v.video] : [])))
     );
     setEditCustomImageUrl('');
     setEditPackages(
       Array.isArray(v.packages)
         ? v.packages.map((p) => ({
-            ...p,
-            features: Array.isArray(p.features) ? [...p.features] : [],
-            images: Array.isArray(p.images) ? [...p.images] : [],
-          }))
+          ...p,
+          features: Array.isArray(p.features) ? [...p.features] : [],
+          images: Array.isArray(p.images) ? [...p.images] : [],
+        }))
         : []
     );
     setEditAmenities(Array.isArray(v.amenities) ? [...v.amenities] : []);
@@ -1618,9 +1618,17 @@ export default function VendorDashboardPage() {
 
   // All services registered by this vendor account (both approved and pending verification)
   const allMyRegisteredVendors = useMemo(() => {
-    // Only listings owned by this account. The server enforces the same rule.
     if (!vendorUser?.id) return [];
-    return vendorsList.filter((v) => v.ownerUserId === vendorUser.id);
+    const userEmail = vendorUser.email?.trim().toLowerCase();
+    const userPhoneDigits = (vendorUser.phone || '').replace(/\D/g, '').slice(-10);
+    return vendorsList.filter((v) => {
+      if (v.ownerUserId === vendorUser.id) return true;
+      if (v.ownerUserId) return false;
+      const vendorEmail = v.contact?.email?.trim().toLowerCase();
+      if (userEmail && vendorEmail && vendorEmail === userEmail) return true;
+      const vendorPhoneDigits = (v.contact?.phone || '').replace(/\D/g, '').slice(-10);
+      return userPhoneDigits.length === 10 && vendorPhoneDigits === userPhoneDigits;
+    });
   }, [vendorsList, vendorUser]);
 
   // Approved services visible at vendor dashboard (Only visible after approval by admin; otherwise hidden)
@@ -1734,7 +1742,7 @@ export default function VendorDashboardPage() {
         if (!isCancelled && typeof res?.unreadCount === 'number') {
           setVendorNotifsUnreadCount(res.unreadCount);
         }
-      } catch {}
+      } catch { }
     };
     fetchUnread();
     const handleSync = () => fetchUnread();
@@ -1788,15 +1796,15 @@ export default function VendorDashboardPage() {
     badge?: number;
     desktopHighlight?: boolean;
   }> = [
-    { tab: 'services', label: 'Vendor Dashboard', Icon: LayoutDashboard },
-    { tab: 'chat', label: 'Customer Chat', Icon: MessageSquare, badge: vendorChatUnreadCount },
-    { tab: 'notifications', label: 'Notifications', Icon: Bell, badge: vendorNotifsUnreadCount },
-    { tab: 'visits', label: 'visit count/ lead', Icon: TrendingUp },
-    { tab: 'register', label: 'Register New Service', Icon: PackagePlus },
-    { tab: 'profile', label: 'My Profile', Icon: User, desktopHighlight: true },
-    { tab: 'settings', label: 'Setting', Icon: Settings, desktopHighlight: true },
-    { tab: 'raise-ticket', label: 'raise a ticket', Icon: Ticket, desktopHighlight: true },
-  ];
+      { tab: 'services', label: 'Vendor Dashboard', Icon: LayoutDashboard },
+      { tab: 'chat', label: 'Customer Chat', Icon: MessageSquare, badge: vendorChatUnreadCount },
+      { tab: 'notifications', label: 'Notifications', Icon: Bell, badge: vendorNotifsUnreadCount },
+      { tab: 'visits', label: 'visit count/ lead', Icon: TrendingUp },
+      { tab: 'register', label: 'Register New Service', Icon: PackagePlus },
+      { tab: 'profile', label: 'My Profile', Icon: User, desktopHighlight: true },
+      { tab: 'settings', label: 'Setting', Icon: Settings, desktopHighlight: true },
+      { tab: 'raise-ticket', label: 'raise a ticket', Icon: Ticket, desktopHighlight: true },
+    ];
 
   // Universal Vendor Portal Search Index covering all tabs, pages, filters, services, subservices, and categories
   const vendorPortalSearchItems = useMemo(() => {
@@ -1809,182 +1817,182 @@ export default function VendorDashboardPage() {
       Icon: React.ComponentType<LucideProps>;
       onSelect: () => void;
     }> = [
-      {
-        id: 'sec-dashboard',
-        title: `Your Dashboard (${myVendors.length})`,
-        subtitle: 'Overview of all registered services, categories, subservices & live status',
-        badge: 'Section',
-        keywords: ['dashboard', 'your dashboard', 'overview', 'home', 'my services', 'summary', 'categories'],
-        Icon: LayoutDashboard,
-        onSelect: () => {
-          setActiveTab('services');
-          setDashboardViewMode('overview');
+        {
+          id: 'sec-dashboard',
+          title: `Your Dashboard (${myVendors.length})`,
+          subtitle: 'Overview of all registered services, categories, subservices & live status',
+          badge: 'Section',
+          keywords: ['dashboard', 'your dashboard', 'overview', 'home', 'my services', 'summary', 'categories'],
+          Icon: LayoutDashboard,
+          onSelect: () => {
+            setActiveTab('services');
+            setDashboardViewMode('overview');
+          },
         },
-      },
-      {
-        id: 'sec-register',
-        title: 'Register New Service',
-        subtitle: 'Add a new venue, photography, catering, or event listing with photos & packages',
-        badge: 'Section',
-        keywords: ['register', 'register new service', 'add service', 'new service', 'create listing', 'photos', 'videos', 'amenities', 'map', 'pincode'],
-        Icon: PackagePlus,
-        onSelect: () => setActiveTab('register'),
-      },
-      {
-        id: 'sec-chat',
-        title: 'Customer Chat',
-        subtitle: 'Read and reply to direct customer enquiries and chat threads',
-        badge: vendorChatUnreadCount > 0 ? `${vendorChatUnreadCount} unread` : 'Section',
-        keywords: ['chat', 'customer chat', 'messages', 'inbox', 'enquiries', 'reply'],
-        Icon: MessageSquare,
-        onSelect: () => setActiveTab('chat'),
-      },
-      {
-        id: 'sec-visits',
-        title: 'visit count/ lead',
-        subtitle: 'View Day, Month & Overall visit analytics and Monthly Lead tracking',
-        badge: 'Analytics',
-        keywords: ['visit count', 'visits', 'lead', 'leads', 'day', 'month', 'over all', 'monthly lead', 'analytics', 'views', 'calls', 'whatsapp'],
-        Icon: TrendingUp,
-        onSelect: () => setActiveTab('visits'),
-      },
-      {
-        id: 'sec-notifications',
-        title: 'Notifications',
-        subtitle: 'Service approval notices, listing status updates, and admin broadcasts',
-        badge: vendorNotifsUnreadCount > 0 ? `${vendorNotifsUnreadCount} unread` : 'Alerts',
-        keywords: ['notifications', 'alerts', 'service approval', 'approvals', 'kyc', 'listing status', 'unread', 'broadcast', 'updates'],
-        Icon: Bell,
-        onSelect: () => setActiveTab('notifications'),
-      },
-      {
-        id: 'sec-profile',
-        title: 'My Profile',
-        subtitle: 'Manage vendor account photo, avatar, verified contact details & status',
-        badge: 'Account',
-        keywords: ['profile', 'my profile', 'avatar', 'photo', 'account', 'phone', 'email', 'delete account'],
-        Icon: User,
-        onSelect: () => setActiveTab('profile'),
-      },
-      {
-        id: 'sec-settings',
-        title: 'Setting',
-        subtitle: 'Business details, Email/WhatsApp/SMS notifications & password security',
-        badge: 'Preferences',
-        keywords: ['setting', 'settings', 'password', 'security', 'two factor', '2fa', 'email notifications', 'whatsapp', 'sms'],
-        Icon: Settings,
-        onSelect: () => setActiveTab('settings'),
-      },
-      {
-        id: 'sec-ticket',
-        title: 'raise a ticket',
-        subtitle: 'Submit support queries, billing questions & view admin replies',
-        badge: 'Support',
-        keywords: ['raise a ticket', 'ticket', 'query', 'querry', 'support', 'help', 'contact admin', 'reply'],
-        Icon: Ticket,
-        onSelect: () => setActiveTab('raise-ticket'),
-      },
-      {
-        id: 'page-subscription',
-        title: 'Subscription Plans & Pricing',
-        subtitle: 'Starter, Growth & Premium plans, billing cycle & validity',
-        badge: 'Page',
-        keywords: ['subscription', 'plan', 'plans', 'pricing', 'starter', 'growth', 'premium', 'billing', 'payment', 'upi', 'card', 'renew', 'upgrade', 'validity'],
-        Icon: CreditCard,
-        onSelect: () => {
-          const targetVendor = allMyRegisteredVendors[0]?.id;
-          router.push(
-            targetVendor
-              ? `/vendor-dashboard/subscription?vendorId=${encodeURIComponent(targetVendor)}`
-              : '/vendor-dashboard/subscription'
-          );
+        {
+          id: 'sec-register',
+          title: 'Register New Service',
+          subtitle: 'Add a new venue, photography, catering, or event listing with photos & packages',
+          badge: 'Section',
+          keywords: ['register', 'register new service', 'add service', 'new service', 'create listing', 'photos', 'videos', 'amenities', 'map', 'pincode'],
+          Icon: PackagePlus,
+          onSelect: () => setActiveTab('register'),
         },
-      },
-      {
-        id: 'page-subservices',
-        title: 'Manage & Edit Subservices',
-        subtitle: 'Dedicated sub-services & packages manager across your registered services',
-        badge: 'Page',
-        keywords: ['subservices', 'sub-services', 'packages', 'edit subservice', 'add subservice', 'package pricing'],
-        Icon: Layers,
-        onSelect: () => router.push('/vendor-dashboard/subservices'),
-      },
-      {
-        id: 'filter-all',
-        title: 'Overview Filter: ALL',
-        subtitle: 'Show all approved registered services and sub-services',
-        badge: 'Filter',
-        keywords: ['all', 'all services', 'overview filter'],
-        Icon: Layers,
-        onSelect: () => {
-          setActiveTab('services');
-          setDashboardViewMode('overview');
-          setDashboardOverviewTab('ALL');
-          setSelectedCategoryFilter('all');
-          setServiceSearch('');
+        {
+          id: 'sec-chat',
+          title: 'Customer Chat',
+          subtitle: 'Read and reply to direct customer enquiries and chat threads',
+          badge: vendorChatUnreadCount > 0 ? `${vendorChatUnreadCount} unread` : 'Section',
+          keywords: ['chat', 'customer chat', 'messages', 'inbox', 'enquiries', 'reply'],
+          Icon: MessageSquare,
+          onSelect: () => setActiveTab('chat'),
         },
-      },
-      {
-        id: 'filter-registered-service',
-        title: 'Overview Filter: REGISTERED SERVICE',
-        subtitle: 'Show only your main registered services on Your Dashboard',
-        badge: 'Filter',
-        keywords: ['registered service', 'main service', 'services only'],
-        Icon: Store,
-        onSelect: () => {
-          setActiveTab('services');
-          setDashboardViewMode('overview');
-          setDashboardOverviewTab('REGISTERED SERVICE');
-          setSelectedCategoryFilter('all');
-          setServiceSearch('');
+        {
+          id: 'sec-visits',
+          title: 'visit count/ lead',
+          subtitle: 'View Day, Month & Overall visit analytics and Monthly Lead tracking',
+          badge: 'Analytics',
+          keywords: ['visit count', 'visits', 'lead', 'leads', 'day', 'month', 'over all', 'monthly lead', 'analytics', 'views', 'calls', 'whatsapp'],
+          Icon: TrendingUp,
+          onSelect: () => setActiveTab('visits'),
         },
-      },
-      {
-        id: 'filter-registered-subservice',
-        title: 'Overview Filter: REGISTERED SUBSERVICE',
-        subtitle: 'Show only sub-services and packages on Your Dashboard',
-        badge: 'Filter',
-        keywords: ['registered subservice', 'subservice filter', 'packages filter'],
-        Icon: Tag,
-        onSelect: () => {
-          setActiveTab('services');
-          setDashboardViewMode('overview');
-          setDashboardOverviewTab('REGISTERED SUBSERVICE');
-          setSelectedCategoryFilter('all');
-          setServiceSearch('');
+        {
+          id: 'sec-notifications',
+          title: 'Notifications',
+          subtitle: 'Service approval notices, listing status updates, and admin broadcasts',
+          badge: vendorNotifsUnreadCount > 0 ? `${vendorNotifsUnreadCount} unread` : 'Alerts',
+          keywords: ['notifications', 'alerts', 'service approval', 'approvals', 'kyc', 'listing status', 'unread', 'broadcast', 'updates'],
+          Icon: Bell,
+          onSelect: () => setActiveTab('notifications'),
         },
-      },
-      {
-        id: 'filter-live',
-        title: 'Overview Filter: LIVE AT USER PORTAL',
-        subtitle: 'View services currently live and visible to customers',
-        badge: 'Live Filter',
-        keywords: ['live', 'live at user portal', 'active services', 'online'],
-        Icon: Eye,
-        onSelect: () => {
-          setActiveTab('services');
-          setDashboardViewMode('overview');
-          setDashboardOverviewTab('LIVE AT USER PORTAL');
-          setSelectedCategoryFilter('all');
-          setServiceSearch('');
+        {
+          id: 'sec-profile',
+          title: 'My Profile',
+          subtitle: 'Manage vendor account photo, avatar, verified contact details & status',
+          badge: 'Account',
+          keywords: ['profile', 'my profile', 'avatar', 'photo', 'account', 'phone', 'email', 'delete account'],
+          Icon: User,
+          onSelect: () => setActiveTab('profile'),
         },
-      },
-      {
-        id: 'filter-off-live',
-        title: 'Overview Filter: OFF LIVE',
-        subtitle: 'View paused / off-live services hidden from customer searches',
-        badge: 'Off Live',
-        keywords: ['off live', 'paused', 'hidden', 'inactive'],
-        Icon: EyeOff,
-        onSelect: () => {
-          setActiveTab('services');
-          setDashboardViewMode('overview');
-          setDashboardOverviewTab('OFF LIVE');
-          setSelectedCategoryFilter('all');
-          setServiceSearch('');
+        {
+          id: 'sec-settings',
+          title: 'Setting',
+          subtitle: 'Business details, Email/WhatsApp/SMS notifications & password security',
+          badge: 'Preferences',
+          keywords: ['setting', 'settings', 'password', 'security', 'two factor', '2fa', 'email notifications', 'whatsapp', 'sms'],
+          Icon: Settings,
+          onSelect: () => setActiveTab('settings'),
         },
-      },
-    ];
+        {
+          id: 'sec-ticket',
+          title: 'raise a ticket',
+          subtitle: 'Submit support queries, billing questions & view admin replies',
+          badge: 'Support',
+          keywords: ['raise a ticket', 'ticket', 'query', 'querry', 'support', 'help', 'contact admin', 'reply'],
+          Icon: Ticket,
+          onSelect: () => setActiveTab('raise-ticket'),
+        },
+        {
+          id: 'page-subscription',
+          title: 'Subscription Plans & Pricing',
+          subtitle: 'Starter, Growth & Premium plans, billing cycle & validity',
+          badge: 'Page',
+          keywords: ['subscription', 'plan', 'plans', 'pricing', 'starter', 'growth', 'premium', 'billing', 'payment', 'upi', 'card', 'renew', 'upgrade', 'validity'],
+          Icon: CreditCard,
+          onSelect: () => {
+            const targetVendor = allMyRegisteredVendors[0]?.id;
+            router.push(
+              targetVendor
+                ? `/vendor-dashboard/subscription?vendorId=${encodeURIComponent(targetVendor)}`
+                : '/vendor-dashboard/subscription'
+            );
+          },
+        },
+        {
+          id: 'page-subservices',
+          title: 'Manage & Edit Subservices',
+          subtitle: 'Dedicated sub-services & packages manager across your registered services',
+          badge: 'Page',
+          keywords: ['subservices', 'sub-services', 'packages', 'edit subservice', 'add subservice', 'package pricing'],
+          Icon: Layers,
+          onSelect: () => router.push('/vendor-dashboard/subservices'),
+        },
+        {
+          id: 'filter-all',
+          title: 'Overview Filter: ALL',
+          subtitle: 'Show all approved registered services and sub-services',
+          badge: 'Filter',
+          keywords: ['all', 'all services', 'overview filter'],
+          Icon: Layers,
+          onSelect: () => {
+            setActiveTab('services');
+            setDashboardViewMode('overview');
+            setDashboardOverviewTab('ALL');
+            setSelectedCategoryFilter('all');
+            setServiceSearch('');
+          },
+        },
+        {
+          id: 'filter-registered-service',
+          title: 'Overview Filter: REGISTERED SERVICE',
+          subtitle: 'Show only your main registered services on Your Dashboard',
+          badge: 'Filter',
+          keywords: ['registered service', 'main service', 'services only'],
+          Icon: Store,
+          onSelect: () => {
+            setActiveTab('services');
+            setDashboardViewMode('overview');
+            setDashboardOverviewTab('REGISTERED SERVICE');
+            setSelectedCategoryFilter('all');
+            setServiceSearch('');
+          },
+        },
+        {
+          id: 'filter-registered-subservice',
+          title: 'Overview Filter: REGISTERED SUBSERVICE',
+          subtitle: 'Show only sub-services and packages on Your Dashboard',
+          badge: 'Filter',
+          keywords: ['registered subservice', 'subservice filter', 'packages filter'],
+          Icon: Tag,
+          onSelect: () => {
+            setActiveTab('services');
+            setDashboardViewMode('overview');
+            setDashboardOverviewTab('REGISTERED SUBSERVICE');
+            setSelectedCategoryFilter('all');
+            setServiceSearch('');
+          },
+        },
+        {
+          id: 'filter-live',
+          title: 'Overview Filter: LIVE AT USER PORTAL',
+          subtitle: 'View services currently live and visible to customers',
+          badge: 'Live Filter',
+          keywords: ['live', 'live at user portal', 'active services', 'online'],
+          Icon: Eye,
+          onSelect: () => {
+            setActiveTab('services');
+            setDashboardViewMode('overview');
+            setDashboardOverviewTab('LIVE AT USER PORTAL');
+            setSelectedCategoryFilter('all');
+            setServiceSearch('');
+          },
+        },
+        {
+          id: 'filter-off-live',
+          title: 'Overview Filter: OFF LIVE',
+          subtitle: 'View paused / off-live services hidden from customer searches',
+          badge: 'Off Live',
+          keywords: ['off live', 'paused', 'hidden', 'inactive'],
+          Icon: EyeOff,
+          onSelect: () => {
+            setActiveTab('services');
+            setDashboardViewMode('overview');
+            setDashboardOverviewTab('OFF LIVE');
+            setSelectedCategoryFilter('all');
+            setServiceSearch('');
+          },
+        },
+      ];
 
     myVendors.forEach((v) => {
       items.push({
@@ -3114,7 +3122,7 @@ export default function VendorDashboardPage() {
         {/* TAB 1: REGISTER NEW SERVICE WITH MULTIPLE IMAGES & SUBSERVICES */}
         {/* ============================================================ */}
         {activeTab === 'register' && (
-                    <div>
+          <div>
             {/* Header intro */}
             <div style={{ marginBottom: '24px' }}>
               <h1 style={{ fontSize: '24px', fontWeight: 600, color: '#252C35', letterSpacing: '-0.02em', margin: 0 }}>
@@ -3330,399 +3338,495 @@ export default function VendorDashboardPage() {
                 </div>
               </div>
             ) : (
-            <form onSubmit={handleRegisterServiceDirectly}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '24px' }}>
-                {/* ------------------------------------------------------ */}
-                {/* SECTION 1: BASIC SERVICE DETAILS                      */}
-                {/* ------------------------------------------------------ */}
-                <div
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid #F8F4EE',
-                    borderRadius: '16px',
-                    padding: '24px',
-                    boxShadow: '0 4px 20px -2px rgba(114, 47, 55, 0.06)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
-                    <div style={{ padding: '8px', borderRadius: '8px', backgroundColor: '#F8F4EE', color: '#722F37' }}>
-                      <Briefcase size={18} />
-                    </div>
-                    <div>
-                      <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#252C35', margin: 0 }}>
-                        1. Primary Service Information
-                      </h2>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginBottom: '16px' }}>
-                    {/* Service Name */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
-                        Service / Business Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g., Grand Imperial Ballroom & Lawns"
-                        value={serviceName}
-                        onChange={(e) => setServiceName(e.target.value)}
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '10px 14px',
-                          color: '#252C35',
-                          fontSize: '14px',
-                          outline: 'none',
-                        }}
-                      />
-                    </div>
-
-                    {/* Primary Category */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
-                        Category *
-                      </label>
-                      <select
-                        value={category}
-                        onChange={(e) => handleCategoryChange(e.target.value)}
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '10px 14px',
-                          color: '#252C35',
-                          fontSize: '14px',
-                          outline: 'none',
-                        }}
-                      >
-                        {dbCategories && dbCategories.length > 0 ? (
-                          dbCategories.map((c) => (
-                            <option key={c.id} value={c.name}>
-                              {c.name}
-                            </option>
-                          ))
-                        ) : (
-                          <>
-                            <option value="Venues">Venues & Banquets</option>
-                            <option value="Photographers">Wedding & Event Photographers</option>
-                            <option value="Catering">Catering & Royal Feasts</option>
-                            <option value="Decorators">Decorators & Stage Designers</option>
-                            <option value="DJ & Sound">DJ, Sound & Lights</option>
-                            <option value="Makeup & Beauty">Bridal Makeup & Hair</option>
-                          </>
-                        )}
-                      </select>
-                    </div>
-
-                    {/* Subcategory */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
-                        Subcategory / Specialization <span style={{ fontSize: '11px', fontWeight: 500, color: '#64748B' }}>(Optional)</span>
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Leave blank if not applicable (Optional)"
-                        value={subcategory}
-                        onChange={(e) => setSubcategory(e.target.value)}
-                        list="registration-subcategories"
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '10px 14px',
-                          color: '#252C35',
-                          fontSize: '14px',
-                          outline: 'none',
-                        }}
-                      />
-                      <datalist id="registration-subcategories">
-                        {dbCategories
-                          .find((c) => c.name.toLowerCase() === category.toLowerCase() || c.id === category)
-                          ?.subcategories?.map((sub, idx) => (
-                            <option key={idx} value={sub} />
-                          ))}
-                      </datalist>
-                    </div>
-                  </div>
-
-                  {/* Location & Base Pricing */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '16px' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
-                        City <span style={{ color: '#EF4444' }}>*</span>
-                      </label>
-
-                      <SearchableCitySelect
-                        value={city}
-                        onChange={(newCity) => setCity(newCity)}
-                        dbCities={dbCities}
-                        required
-                      />
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
-                        Locality / Area
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="e.g., Bandra West, Connaught Place"
-                        value={area}
-                        onChange={(e) => setArea(e.target.value)}
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '10px 14px',
-                          color: '#252C35',
-                          fontSize: '14px',
-                          outline: 'none',
-                        }}
-                      />
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
-                        Starting Price (₹) *
-                      </label>
-                      <input
-                        type="number"
-                        min="1000"
-                        value={startingPrice}
-                        onChange={(e) => setStartingPrice(Number(e.target.value))}
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '10px 14px',
-                          color: '#252C35',
-                          fontSize: '14px',
-                          outline: 'none',
-                        }}
-                      />
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
-                        Price Unit
-                      </label>
-                      <select
-                        value={priceUnit}
-                        onChange={(e) => setPriceUnit(e.target.value)}
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '10px 14px',
-                          color: '#252C35',
-                          fontSize: '14px',
-                          outline: 'none',
-                        }}
-                      >
-                        <option value="per event">per event</option>
-                        <option value="per day">per day</option>
-                        <option value="per plate">per plate</option>
-                        <option value="per hour">per hour</option>
-                        <option value="per session">per session</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Google Map Location & Physical Verification Pinpoint */}
-                  <VendorLocationMapPicker
-                    city={city}
-                    area={area}
-                    pincode={pincode}
-                    latitude={latitude}
-                    longitude={longitude}
-                    googleMapsUrl={googleMapsUrl}
-                    mapAddress={mapAddress}
-                    onCityChange={(newCity) => setCity(newCity)}
-                    onChange={(loc) => {
-                      setLatitude(loc.latitude);
-                      setLongitude(loc.longitude);
-                      setGoogleMapsUrl(loc.googleMapsUrl);
-                      setMapAddress(loc.mapAddress);
+              <form onSubmit={handleRegisterServiceDirectly}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '24px' }}>
+                  {/* ------------------------------------------------------ */}
+                  {/* SECTION 1: BASIC SERVICE DETAILS                      */}
+                  {/* ------------------------------------------------------ */}
+                  <div
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #F8F4EE',
+                      borderRadius: '16px',
+                      padding: '24px',
+                      boxShadow: '0 4px 20px -2px rgba(114, 47, 55, 0.06)',
                     }}
-                  />
-
-                  {/* Description / About */}
-                  <div>
-                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
-                      About Your Service & Craftsmanship
-                    </label>
-                    <textarea
-                      rows={3}
-                      placeholder="Describe what makes your service stand out: venue features, photography equipment, catering menu highlights, experience..."
-                      value={about}
-                      onChange={(e) => setAbout(e.target.value)}
-                      style={{
-                        width: '100%',
-                        backgroundColor: '#FAF9FF',
-                        border: '1.5px solid #E8E0D5',
-                        borderRadius: '8px',
-                        padding: '10px 14px',
-                        color: '#252C35',
-                        fontSize: '14px',
-                        outline: 'none',
-                        resize: 'vertical',
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* ------------------------------------------------------ */}
-                {/* SECTION 2: MULTIPLE IMAGES & GALLERY MANAGER          */}
-                {/* ------------------------------------------------------ */}
-                <div
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid #F8F4EE',
-                    borderRadius: '16px',
-                    padding: '24px',
-                    boxShadow: '0 4px 20px -2px rgba(114, 47, 55, 0.06)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <div style={{ padding: '8px', borderRadius: '8px', backgroundColor: 'rgba(6, 182, 212, 0.15)', color: '#22D3EE' }}>
-                        <ImageIcon size={18} />
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
+                      <div style={{ padding: '8px', borderRadius: '8px', backgroundColor: '#F8F4EE', color: '#722F37' }}>
+                        <Briefcase size={18} />
                       </div>
                       <div>
                         <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#252C35', margin: 0 }}>
-                          2. Multiple Images &amp; Media Gallery ({images.length} / {activePlanLimits.maxPhotos} photos for {activePlanLimits.label}{videos.length > 0 ? `, ${videos.length} video${videos.length !== 1 ? 's' : ''}` : ''})
+                          1. Primary Service Information
                         </h2>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Add Image & Video Inputs from Device */}
-                  <div
-                    style={{
-                      marginBottom: '20px',
-                      padding: '16px',
-                      backgroundColor: '#FAF9FF',
-                      borderRadius: '12px',
-                      border: '1.5px dashed #E8E0D5',
-                    }}
-                  >
-                    {/* Hidden Device File Inputs */}
-                    <input
-                      type="file"
-                      multiple
-                      accept="image/*"
-                      ref={fileInputRef}
-                      style={{ display: 'none' }}
-                      onChange={handleFileUpload}
-                    />
-                    <input
-                      type="file"
-                      multiple
-                      accept="video/*"
-                      ref={videoFileInputRef}
-                      style={{ display: 'none' }}
-                      onChange={handleVideoUpload}
-                    />
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginBottom: '16px' }}>
+                      {/* Service Name */}
+                      <div>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
+                          Service / Business Name *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g., Grand Imperial Ballroom & Lawns"
+                          value={serviceName}
+                          onChange={(e) => setServiceName(e.target.value)}
+                          style={{
+                            width: '100%',
+                            backgroundColor: '#FAF9FF',
+                            border: '1.5px solid #E8E0D5',
+                            borderRadius: '8px',
+                            padding: '10px 14px',
+                            color: '#252C35',
+                            fontSize: '14px',
+                            outline: 'none',
+                          }}
+                        />
+                      </div>
 
-                    {/* Device Upload Buttons */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        style={{
-                          width: '100%',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '8px',
-                          padding: '11px 16px',
-                          borderRadius: '8px',
-                          backgroundColor: '#F8F4EE',
-                          border: '1.5px solid #E8E0D5',
-                          color: '#5A232A',
-                          fontSize: '13.5px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease',
-                        }}
-                        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#E0D7FE')}
-                        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#F8F4EE')}
-                      >
-                        <Upload size={16} />
-                        <span>Upload Images from Device</span>
-                      </button>
+                      {/* Primary Category */}
+                      <div>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
+                          Category *
+                        </label>
+                        <select
+                          value={category}
+                          onChange={(e) => handleCategoryChange(e.target.value)}
+                          style={{
+                            width: '100%',
+                            backgroundColor: '#FAF9FF',
+                            border: '1.5px solid #E8E0D5',
+                            borderRadius: '8px',
+                            padding: '10px 14px',
+                            color: '#252C35',
+                            fontSize: '14px',
+                            outline: 'none',
+                          }}
+                        >
+                          {dbCategories && dbCategories.length > 0 ? (
+                            dbCategories.map((c) => (
+                              <option key={c.id} value={c.name}>
+                                {c.name}
+                              </option>
+                            ))
+                          ) : (
+                            <>
+                              <option value="Venues">Venues & Banquets</option>
+                              <option value="Photographers">Wedding & Event Photographers</option>
+                              <option value="Catering">Catering & Royal Feasts</option>
+                              <option value="Decorators">Decorators & Stage Designers</option>
+                              <option value="DJ & Sound">DJ, Sound & Lights</option>
+                              <option value="Makeup & Beauty">Bridal Makeup & Hair</option>
+                            </>
+                          )}
+                        </select>
+                      </div>
 
-                      <button
-                        type="button"
-                        onClick={() => videoFileInputRef.current?.click()}
-                        style={{
-                          width: '100%',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '8px',
-                          padding: '11px 16px',
-                          borderRadius: '8px',
-                          backgroundColor: '#EFF6FF',
-                          border: '1.5px solid #BFDBFE',
-                          color: '#2563EB',
-                          fontSize: '13.5px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease',
-                        }}
-                        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#DBEAFE')}
-                        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#EFF6FF')}
-                      >
-                        <Video size={16} />
-                        <span>Upload Video from Device</span>
-                      </button>
+                      {/* Subcategory */}
+                      <div>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
+                          Subcategory / Specialization <span style={{ fontSize: '11px', fontWeight: 500, color: '#64748B' }}>(Optional)</span>
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Leave blank if not applicable (Optional)"
+                          value={subcategory}
+                          onChange={(e) => setSubcategory(e.target.value)}
+                          list="registration-subcategories"
+                          style={{
+                            width: '100%',
+                            backgroundColor: '#FAF9FF',
+                            border: '1.5px solid #E8E0D5',
+                            borderRadius: '8px',
+                            padding: '10px 14px',
+                            color: '#252C35',
+                            fontSize: '14px',
+                            outline: 'none',
+                          }}
+                        />
+                        <datalist id="registration-subcategories">
+                          {dbCategories
+                            .find((c) => c.name.toLowerCase() === category.toLowerCase() || c.id === category)
+                            ?.subcategories?.map((sub, idx) => (
+                              <option key={idx} value={sub} />
+                            ))}
+                        </datalist>
+                      </div>
                     </div>
 
-                    {images.length >= activePlanLimits.maxPhotos && (
-                      <div style={{ marginTop: '12px', padding: '8px 12px', backgroundColor: '#FEF2F2', borderRadius: '8px', border: '1px solid #FECACA', fontSize: '12px', color: '#B91C1C', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <AlertCircle size={14} />
-                        <span>Maximum photo limit reached ({activePlanLimits.maxPhotos} photos for {activePlanLimits.label}). Upgrade your plan to upload up to 15 (Growth) or 30 (Premium) photos.</span>
+                    {/* Location & Base Pricing */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '16px' }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
+                          City <span style={{ color: '#EF4444' }}>*</span>
+                        </label>
+
+                        <SearchableCitySelect
+                          value={city}
+                          onChange={(newCity) => setCity(newCity)}
+                          dbCities={dbCities}
+                          required
+                        />
                       </div>
-                    )}
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
+                          Locality / Area
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g., Bandra West, Connaught Place"
+                          value={area}
+                          onChange={(e) => setArea(e.target.value)}
+                          style={{
+                            width: '100%',
+                            backgroundColor: '#FAF9FF',
+                            border: '1.5px solid #E8E0D5',
+                            borderRadius: '8px',
+                            padding: '10px 14px',
+                            color: '#252C35',
+                            fontSize: '14px',
+                            outline: 'none',
+                          }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
+                          Starting Price (₹) *
+                        </label>
+                        <input
+                          type="number"
+                          min="1000"
+                          value={startingPrice}
+                          onChange={(e) => setStartingPrice(Number(e.target.value))}
+                          style={{
+                            width: '100%',
+                            backgroundColor: '#FAF9FF',
+                            border: '1.5px solid #E8E0D5',
+                            borderRadius: '8px',
+                            padding: '10px 14px',
+                            color: '#252C35',
+                            fontSize: '14px',
+                            outline: 'none',
+                          }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
+                          Price Unit
+                        </label>
+                        <select
+                          value={priceUnit}
+                          onChange={(e) => setPriceUnit(e.target.value)}
+                          style={{
+                            width: '100%',
+                            backgroundColor: '#FAF9FF',
+                            border: '1.5px solid #E8E0D5',
+                            borderRadius: '8px',
+                            padding: '10px 14px',
+                            color: '#252C35',
+                            fontSize: '14px',
+                            outline: 'none',
+                          }}
+                        >
+                          <option value="per event">per event</option>
+                          <option value="per day">per day</option>
+                          <option value="per plate">per plate</option>
+                          <option value="per hour">per hour</option>
+                          <option value="per session">per session</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Google Map Location & Physical Verification Pinpoint */}
+                    <VendorLocationMapPicker
+                      city={city}
+                      area={area}
+                      pincode={pincode}
+                      latitude={latitude}
+                      longitude={longitude}
+                      googleMapsUrl={googleMapsUrl}
+                      mapAddress={mapAddress}
+                      onCityChange={(newCity) => setCity(newCity)}
+                      onChange={(loc) => {
+                        setLatitude(loc.latitude);
+                        setLongitude(loc.longitude);
+                        setGoogleMapsUrl(loc.googleMapsUrl);
+                        setMapAddress(loc.mapAddress);
+                      }}
+                    />
+
+                    {/* Description / About */}
+                    <div>
+                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
+                        About Your Service & Craftsmanship
+                      </label>
+                      <textarea
+                        rows={3}
+                        placeholder="Describe what makes your service stand out: venue features, photography equipment, catering menu highlights, experience..."
+                        value={about}
+                        onChange={(e) => setAbout(e.target.value)}
+                        style={{
+                          width: '100%',
+                          backgroundColor: '#FAF9FF',
+                          border: '1.5px solid #E8E0D5',
+                          borderRadius: '8px',
+                          padding: '10px 14px',
+                          color: '#252C35',
+                          fontSize: '14px',
+                          outline: 'none',
+                          resize: 'vertical',
+                        }}
+                      />
+                    </div>
                   </div>
 
-                  {/* Media Grid Preview */}
-                  {(images.length > 0 || videos.length > 0) ? (
+                  {/* ------------------------------------------------------ */}
+                  {/* SECTION 2: MULTIPLE IMAGES & GALLERY MANAGER          */}
+                  {/* ------------------------------------------------------ */}
+                  <div
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #F8F4EE',
+                      borderRadius: '16px',
+                      padding: '24px',
+                      boxShadow: '0 4px 20px -2px rgba(114, 47, 55, 0.06)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div style={{ padding: '8px', borderRadius: '8px', backgroundColor: 'rgba(6, 182, 212, 0.15)', color: '#22D3EE' }}>
+                          <ImageIcon size={18} />
+                        </div>
+                        <div>
+                          <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#252C35', margin: 0 }}>
+                            2. Multiple Images &amp; Media Gallery ({images.length} / {activePlanLimits.maxPhotos} photos for {activePlanLimits.label}{videos.length > 0 ? `, ${videos.length} video${videos.length !== 1 ? 's' : ''}` : ''})
+                          </h2>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Add Image & Video Inputs from Device */}
                     <div
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-                        gap: '14px',
+                        marginBottom: '20px',
+                        padding: '16px',
+                        backgroundColor: '#FAF9FF',
+                        borderRadius: '12px',
+                        border: '1.5px dashed #E8E0D5',
                       }}
                     >
-                      {/* Uploaded Images */}
-                      {images.map((imgUrl, idx) => {
-                        const isCover = coverIndex === idx;
-                        return (
+                      {/* Hidden Device File Inputs */}
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*"
+                        ref={fileInputRef}
+                        style={{ display: 'none' }}
+                        onChange={handleFileUpload}
+                      />
+                      <input
+                        type="file"
+                        multiple
+                        accept="video/*"
+                        ref={videoFileInputRef}
+                        style={{ display: 'none' }}
+                        onChange={handleVideoUpload}
+                      />
+
+                      {/* Device Upload Buttons */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          style={{
+                            width: '100%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '8px',
+                            padding: '11px 16px',
+                            borderRadius: '8px',
+                            backgroundColor: '#F8F4EE',
+                            border: '1.5px solid #E8E0D5',
+                            color: '#5A232A',
+                            fontSize: '13.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            transition: 'all 0.15s ease',
+                          }}
+                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#E0D7FE')}
+                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#F8F4EE')}
+                        >
+                          <Upload size={16} />
+                          <span>Upload Images from Device</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => videoFileInputRef.current?.click()}
+                          style={{
+                            width: '100%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '8px',
+                            padding: '11px 16px',
+                            borderRadius: '8px',
+                            backgroundColor: '#EFF6FF',
+                            border: '1.5px solid #BFDBFE',
+                            color: '#2563EB',
+                            fontSize: '13.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            transition: 'all 0.15s ease',
+                          }}
+                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#DBEAFE')}
+                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#EFF6FF')}
+                        >
+                          <Video size={16} />
+                          <span>Upload Video from Device</span>
+                        </button>
+                      </div>
+
+                      {images.length >= activePlanLimits.maxPhotos && (
+                        <div style={{ marginTop: '12px', padding: '8px 12px', backgroundColor: '#FEF2F2', borderRadius: '8px', border: '1px solid #FECACA', fontSize: '12px', color: '#B91C1C', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <AlertCircle size={14} />
+                          <span>Maximum photo limit reached ({activePlanLimits.maxPhotos} photos for {activePlanLimits.label}). Upgrade your plan to upload up to 15 (Growth) or 30 (Premium) photos.</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Media Grid Preview */}
+                    {(images.length > 0 || videos.length > 0) ? (
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+                          gap: '14px',
+                        }}
+                      >
+                        {/* Uploaded Images */}
+                        {images.map((imgUrl, idx) => {
+                          const isCover = coverIndex === idx;
+                          return (
+                            <div
+                              key={`img-${idx}`}
+                              style={{
+                                position: 'relative',
+                                borderRadius: '10px',
+                                overflow: 'hidden',
+                                border: isCover ? '2px solid #F59E0B' : '1px solid #F8F4EE',
+                                backgroundColor: '#FAF9FF',
+                                boxShadow: isCover ? '0 0 16px rgba(245, 158, 11, 0.25)' : 'none',
+                                height: '120px',
+                              }}
+                            >
+                              <img
+                                src={imgUrl}
+                                alt={`Service upload ${idx + 1}`}
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'cover',
+                                  display: 'block',
+                                }}
+                              />
+
+                              {/* Cover Badge */}
+                              {isCover ? (
+                                <div
+                                  style={{
+                                    position: 'absolute',
+                                    top: '6px',
+                                    left: '6px',
+                                    backgroundColor: '#F59E0B',
+                                    color: '#000000',
+                                    fontSize: '10px',
+                                    fontWeight: 600,
+                                    padding: '2px 6px',
+                                    borderRadius: '4px',
+                                    letterSpacing: '0.04em',
+                                    zIndex: 1,
+                                  }}
+                                >
+                                  COVER PHOTO
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setCoverIndex(idx)}
+                                  style={{
+                                    position: 'absolute',
+                                    top: '6px',
+                                    left: '6px',
+                                    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+                                    color: '#FFFFFF',
+                                    border: 'none',
+                                    fontSize: '10px',
+                                    fontWeight: 600,
+                                    padding: '3px 6px',
+                                    borderRadius: '4px',
+                                    cursor: 'pointer',
+                                    zIndex: 1,
+                                  }}
+                                >
+                                  Set as Cover
+                                </button>
+                              )}
+
+                              {/* Remove Button */}
+                              <button
+                                type="button"
+                                onClick={() => removeImage(idx)}
+                                style={{
+                                  position: 'absolute',
+                                  top: '6px',
+                                  right: '6px',
+                                  backgroundColor: 'rgba(239, 68, 68, 0.85)',
+                                  color: '#FFFFFF',
+                                  border: 'none',
+                                  padding: '4px',
+                                  borderRadius: '50%',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  zIndex: 1,
+                                }}
+                                title="Remove this photo"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          );
+                        })}
+
+                        {/* Uploaded Videos */}
+                        {videos.map((vidUrl, vIdx) => (
                           <div
-                            key={`img-${idx}`}
+                            key={`vid-${vIdx}`}
                             style={{
                               position: 'relative',
                               borderRadius: '10px',
                               overflow: 'hidden',
-                              border: isCover ? '2px solid #F59E0B' : '1px solid #F8F4EE',
-                              backgroundColor: '#FAF9FF',
-                              boxShadow: isCover ? '0 0 16px rgba(245, 158, 11, 0.25)' : 'none',
+                              border: '1.5px solid #BFDBFE',
+                              backgroundColor: '#0F172A',
+                              boxShadow: '0 2px 8px rgba(37, 99, 235, 0.15)',
                               height: '120px',
                             }}
                           >
-                            <img
-                              src={imgUrl}
-                              alt={`Service upload ${idx + 1}`}
+                            <video
+                              src={vidUrl}
+                              controls
+                              playsInline
+                              preload="metadata"
                               style={{
                                 width: '100%',
                                 height: '100%',
@@ -3731,57 +3835,39 @@ export default function VendorDashboardPage() {
                               }}
                             />
 
-                            {/* Cover Badge */}
-                            {isCover ? (
-                              <div
-                                style={{
-                                  position: 'absolute',
-                                  top: '6px',
-                                  left: '6px',
-                                  backgroundColor: '#F59E0B',
-                                  color: '#000000',
-                                  fontSize: '10px',
-                                  fontWeight: 600,
-                                  padding: '2px 6px',
-                                  borderRadius: '4px',
-                                  letterSpacing: '0.04em',
-                                  zIndex: 1,
-                                }}
-                              >
-                                COVER PHOTO
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setCoverIndex(idx)}
-                                style={{
-                                  position: 'absolute',
-                                  top: '6px',
-                                  left: '6px',
-                                  backgroundColor: 'rgba(0, 0, 0, 0.65)',
-                                  color: '#FFFFFF',
-                                  border: 'none',
-                                  fontSize: '10px',
-                                  fontWeight: 600,
-                                  padding: '3px 6px',
-                                  borderRadius: '4px',
-                                  cursor: 'pointer',
-                                  zIndex: 1,
-                                }}
-                              >
-                                Set as Cover
-                              </button>
-                            )}
+                            {/* Video Badge */}
+                            <div
+                              style={{
+                                position: 'absolute',
+                                top: '6px',
+                                left: '6px',
+                                backgroundColor: 'rgba(37, 99, 235, 0.92)',
+                                color: '#FFFFFF',
+                                fontSize: '10px',
+                                fontWeight: 600,
+                                padding: '2px 7px',
+                                borderRadius: '4px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                pointerEvents: 'none',
+                                letterSpacing: '0.04em',
+                                zIndex: 1,
+                              }}
+                            >
+                              <Video size={10} />
+                              <span>VIDEO</span>
+                            </div>
 
                             {/* Remove Button */}
                             <button
                               type="button"
-                              onClick={() => removeImage(idx)}
+                              onClick={() => removeVideo(vIdx)}
                               style={{
                                 position: 'absolute',
                                 top: '6px',
                                 right: '6px',
-                                backgroundColor: 'rgba(239, 68, 68, 0.85)',
+                                backgroundColor: 'rgba(239, 68, 68, 0.9)',
                                 color: '#FFFFFF',
                                 border: 'none',
                                 padding: '4px',
@@ -3790,407 +3876,329 @@ export default function VendorDashboardPage() {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                zIndex: 1,
+                                zIndex: 2,
                               }}
-                              title="Remove this photo"
+                              title="Remove this video"
                             >
                               <Trash2 size={13} />
                             </button>
                           </div>
-                        );
-                      })}
-
-                      {/* Uploaded Videos */}
-                      {videos.map((vidUrl, vIdx) => (
-                        <div
-                          key={`vid-${vIdx}`}
-                          style={{
-                            position: 'relative',
-                            borderRadius: '10px',
-                            overflow: 'hidden',
-                            border: '1.5px solid #BFDBFE',
-                            backgroundColor: '#0F172A',
-                            boxShadow: '0 2px 8px rgba(37, 99, 235, 0.15)',
-                            height: '120px',
-                          }}
-                        >
-                          <video
-                            src={vidUrl}
-                            controls
-                            playsInline
-                            preload="metadata"
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover',
-                              display: 'block',
-                            }}
-                          />
-
-                          {/* Video Badge */}
-                          <div
-                            style={{
-                              position: 'absolute',
-                              top: '6px',
-                              left: '6px',
-                              backgroundColor: 'rgba(37, 99, 235, 0.92)',
-                              color: '#FFFFFF',
-                              fontSize: '10px',
-                              fontWeight: 600,
-                              padding: '2px 7px',
-                              borderRadius: '4px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              pointerEvents: 'none',
-                              letterSpacing: '0.04em',
-                              zIndex: 1,
-                            }}
-                          >
-                            <Video size={10} />
-                            <span>VIDEO</span>
-                          </div>
-
-                          {/* Remove Button */}
-                          <button
-                            type="button"
-                            onClick={() => removeVideo(vIdx)}
-                            style={{
-                              position: 'absolute',
-                              top: '6px',
-                              right: '6px',
-                              backgroundColor: 'rgba(239, 68, 68, 0.9)',
-                              color: '#FFFFFF',
-                              border: 'none',
-                              padding: '4px',
-                              borderRadius: '50%',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              zIndex: 2,
-                            }}
-                            title="Remove this video"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div style={{ textAlign: 'center', padding: '24px', color: '#64748B', fontSize: '13px' }}>
-                      No photos or videos added yet. Click &quot;Upload Images from Device&quot; or &quot;Upload Video from Device&quot; to showcase your service and attract bookings.
-                    </div>
-                  )}
-                </div>
-
-                {/* ------------------------------------------------------ */}
-                {/* SECTION 3: FACILITIES & AMENITIES                     */}
-                {/* ------------------------------------------------------ */}
-                <div
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid #F8F4EE',
-                    borderRadius: '16px',
-                    padding: '24px',
-                    boxShadow: '0 4px 20px -2px rgba(114, 47, 55, 0.06)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <div style={{ padding: '8px', borderRadius: '8px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#10B981' }}>
-                        <CheckCircle2 size={18} />
+                        ))}
                       </div>
-                      <div>
-                        <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#252C35', margin: 0 }}>
-                          3. Facilities & Amenities
-                        </h2>
-                      </div>
-                    </div>
-                    {selectedAmenities.length > 0 && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span
-                          style={{
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            color: '#722F37',
-                            backgroundColor: '#FAF6F0',
-                            padding: '3px 10px',
-                            borderRadius: '12px',
-                            border: '1px solid #E8E0D5',
-                          }}
-                        >
-                          {selectedAmenities.length} added
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedAmenities([])}
-                          style={{
-                            border: 'none',
-                            background: 'transparent',
-                            color: '#EF4444',
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            padding: 0,
-                          }}
-                        >
-                          Clear all
-                        </button>
+                    ) : (
+                      <div style={{ textAlign: 'center', padding: '24px', color: '#64748B', fontSize: '13px' }}>
+                        No photos or videos added yet. Click &quot;Upload Images from Device&quot; or &quot;Upload Video from Device&quot; to showcase your service and attract bookings.
                       </div>
                     )}
                   </div>
-                  <p style={{ fontSize: '13px', color: '#64748B', margin: '0 0 16px 0', lineHeight: 1.5 }}>
-                    Write and add the facilities, inclusions, or highlights provided by your service (e.g. Air Conditioned, Valet Parking, Pure Veg Kitchen, Wi-Fi, etc.).
-                  </p>
 
-                  {/* Input & Add Button */}
-                  <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
-                    <input
-                      type="text"
-                      value={customAmenityInput}
-                      onChange={(e) => setCustomAmenityInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleAddAmenity();
-                        }
-                      }}
-                      placeholder="Type a facility or amenity and press Enter (or click Add)..."
-                      style={{
-                        flex: 1,
-                        backgroundColor: '#FAF9FF',
-                        border: '1.5px solid #E8E0D5',
-                        borderRadius: '10px',
-                        padding: '10px 14px',
-                        fontSize: '14px',
-                        color: '#252C35',
-                        outline: 'none',
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddAmenity}
-                      disabled={!customAmenityInput.trim()}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '10px 18px',
-                        borderRadius: '10px',
-                        border: 'none',
-                        background: customAmenityInput.trim()
-                          ? 'linear-gradient(135deg, #8D3A44 0%, #722F37 100%)'
-                          : '#E2E8F0',
-                        color: customAmenityInput.trim() ? '#FFFFFF' : '#94A3B8',
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        cursor: customAmenityInput.trim() ? 'pointer' : 'not-allowed',
-                        boxShadow: customAmenityInput.trim() ? '0 2px 8px rgba(114, 47, 55, 0.25)' : 'none',
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      <Plus size={16} />
-                      <span>Add Facility</span>
-                    </button>
-                  </div>
-
-                  {/* Added Amenities Pills */}
-                  {selectedAmenities.length > 0 ? (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      {selectedAmenities.map((amenity, idx) => (
-                        <div
-                          key={`${amenity}-${idx}`}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            padding: '6px 12px 6px 14px',
-                            borderRadius: '20px',
-                            backgroundColor: '#FAF6F0',
-                            border: '1.5px solid #D8C6A2',
-                            color: '#45181C',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                          }}
-                        >
-                          <span>{amenity}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveAmenity(idx)}
-                            aria-label={`Remove ${amenity}`}
+                  {/* ------------------------------------------------------ */}
+                  {/* SECTION 3: FACILITIES & AMENITIES                     */}
+                  {/* ------------------------------------------------------ */}
+                  <div
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #F8F4EE',
+                      borderRadius: '16px',
+                      padding: '24px',
+                      boxShadow: '0 4px 20px -2px rgba(114, 47, 55, 0.06)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div style={{ padding: '8px', borderRadius: '8px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#10B981' }}>
+                          <CheckCircle2 size={18} />
+                        </div>
+                        <div>
+                          <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#252C35', margin: 0 }}>
+                            3. Facilities & Amenities
+                          </h2>
+                        </div>
+                      </div>
+                      {selectedAmenities.length > 0 && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <span
                             style={{
-                              border: 'none',
-                              background: '#F8F4EE',
-                              color: '#5A232A',
-                              width: '18px',
-                              height: '18px',
-                              borderRadius: '50%',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              cursor: 'pointer',
-                              padding: 0,
-                              transition: 'all 0.15s ease',
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.backgroundColor = '#FEE2E2';
-                              e.currentTarget.style.color = '#DC2626';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.backgroundColor = '#F8F4EE';
-                              e.currentTarget.style.color = '#5A232A';
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              color: '#722F37',
+                              backgroundColor: '#FAF6F0',
+                              padding: '3px 10px',
+                              borderRadius: '12px',
+                              border: '1px solid #E8E0D5',
                             }}
                           >
-                            <X size={11} strokeWidth={2.5} />
+                            {selectedAmenities.length} added
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedAmenities([])}
+                            style={{
+                              border: 'none',
+                              background: 'transparent',
+                              color: '#EF4444',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              padding: 0,
+                            }}
+                          >
+                            Clear all
                           </button>
                         </div>
-                      ))}
+                      )}
                     </div>
-                  ) : (
-                    <div
-                      style={{
-                        padding: '16px',
-                        borderRadius: '10px',
-                        backgroundColor: '#FAF9FF',
-                        border: '1.5px dashed #E8E0D5',
-                        textAlign: 'center',
-                        color: '#64748B',
-                        fontSize: '13px',
-                      }}
-                    >
-                      No facilities added yet. Type your facilities above and click <strong>&quot;Add Facility&quot;</strong> to include them.
-                    </div>
-                  )}
-                </div>
+                    <p style={{ fontSize: '13px', color: '#64748B', margin: '0 0 16px 0', lineHeight: 1.5 }}>
+                      Write and add the facilities, inclusions, or highlights provided by your service (e.g. Air Conditioned, Valet Parking, Pure Veg Kitchen, Wi-Fi, etc.).
+                    </p>
 
-                {/* ------------------------------------------------------ */}
-                {/* SECTION 4: CONTACT & BUSINESS POLICIES                */}
-                {/* ------------------------------------------------------ */}
-                <div
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid #F8F4EE',
-                    borderRadius: '16px',
-                    padding: '24px',
-                    boxShadow: '0 4px 20px -2px rgba(114, 47, 55, 0.06)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-                    <div style={{ padding: '8px', borderRadius: '8px', backgroundColor: '#F8F4EE', color: '#722F37' }}>
-                      <Phone size={18} />
-                    </div>
-                    <div>
-                      <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#252C35', margin: 0 }}>
-                        4. Vendor Contact & Direct Inquiry Routing
-                      </h2>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
-                        Business Email
-                      </label>
-                      <input
-                        type="email"
-                        value={contactEmail}
-                        onChange={(e) => setContactEmail(e.target.value)}
-                        style={{
-                          width: '100%',
-                          backgroundColor: '#FAF9FF',
-                          border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
-                          padding: '10px 14px',
-                          color: '#252C35',
-                          fontSize: '14px',
-                        }}
-                      />
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
-                        Phone / WhatsApp Contact
-                      </label>
+                    {/* Input & Add Button */}
+                    <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
                       <input
                         type="text"
-                        value={contactPhone}
-                        onChange={(e) => setContactPhone(e.target.value)}
+                        value={customAmenityInput}
+                        onChange={(e) => setCustomAmenityInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddAmenity();
+                          }
+                        }}
+                        placeholder="Type a facility or amenity and press Enter (or click Add)..."
                         style={{
-                          width: '100%',
+                          flex: 1,
                           backgroundColor: '#FAF9FF',
                           border: '1.5px solid #E8E0D5',
-                          borderRadius: '8px',
+                          borderRadius: '10px',
                           padding: '10px 14px',
-                          color: '#252C35',
                           fontSize: '14px',
+                          color: '#252C35',
+                          outline: 'none',
                         }}
                       />
+                      <button
+                        type="button"
+                        onClick={handleAddAmenity}
+                        disabled={!customAmenityInput.trim()}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '10px 18px',
+                          borderRadius: '10px',
+                          border: 'none',
+                          background: customAmenityInput.trim()
+                            ? 'linear-gradient(135deg, #8D3A44 0%, #722F37 100%)'
+                            : '#E2E8F0',
+                          color: customAmenityInput.trim() ? '#FFFFFF' : '#94A3B8',
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          cursor: customAmenityInput.trim() ? 'pointer' : 'not-allowed',
+                          boxShadow: customAmenityInput.trim() ? '0 2px 8px rgba(114, 47, 55, 0.25)' : 'none',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        <Plus size={16} />
+                        <span>Add Facility</span>
+                      </button>
+                    </div>
+
+                    {/* Added Amenities Pills */}
+                    {selectedAmenities.length > 0 ? (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {selectedAmenities.map((amenity, idx) => (
+                          <div
+                            key={`${amenity}-${idx}`}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              padding: '6px 12px 6px 14px',
+                              borderRadius: '20px',
+                              backgroundColor: '#FAF6F0',
+                              border: '1.5px solid #D8C6A2',
+                              color: '#45181C',
+                              fontSize: '13px',
+                              fontWeight: 600,
+                            }}
+                          >
+                            <span>{amenity}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveAmenity(idx)}
+                              aria-label={`Remove ${amenity}`}
+                              style={{
+                                border: 'none',
+                                background: '#F8F4EE',
+                                color: '#5A232A',
+                                width: '18px',
+                                height: '18px',
+                                borderRadius: '50%',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                padding: 0,
+                                transition: 'all 0.15s ease',
+                              }}
+                              onMouseEnter={(e) => {
+                                e.currentTarget.style.backgroundColor = '#FEE2E2';
+                                e.currentTarget.style.color = '#DC2626';
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.style.backgroundColor = '#F8F4EE';
+                                e.currentTarget.style.color = '#5A232A';
+                              }}
+                            >
+                              <X size={11} strokeWidth={2.5} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div
+                        style={{
+                          padding: '16px',
+                          borderRadius: '10px',
+                          backgroundColor: '#FAF9FF',
+                          border: '1.5px dashed #E8E0D5',
+                          textAlign: 'center',
+                          color: '#64748B',
+                          fontSize: '13px',
+                        }}
+                      >
+                        No facilities added yet. Type your facilities above and click <strong>&quot;Add Facility&quot;</strong> to include them.
+                      </div>
+                    )}
+                  </div>
+
+                  {/* ------------------------------------------------------ */}
+                  {/* SECTION 4: CONTACT & BUSINESS POLICIES                */}
+                  {/* ------------------------------------------------------ */}
+                  <div
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #F8F4EE',
+                      borderRadius: '16px',
+                      padding: '24px',
+                      boxShadow: '0 4px 20px -2px rgba(114, 47, 55, 0.06)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+                      <div style={{ padding: '8px', borderRadius: '8px', backgroundColor: '#F8F4EE', color: '#722F37' }}>
+                        <Phone size={18} />
+                      </div>
+                      <div>
+                        <h2 style={{ fontSize: '16px', fontWeight: 700, color: '#252C35', margin: 0 }}>
+                          4. Vendor Contact & Direct Inquiry Routing
+                        </h2>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
+                          Business Email
+                        </label>
+                        <input
+                          type="email"
+                          value={contactEmail}
+                          onChange={(e) => setContactEmail(e.target.value)}
+                          style={{
+                            width: '100%',
+                            backgroundColor: '#FAF9FF',
+                            border: '1.5px solid #E8E0D5',
+                            borderRadius: '8px',
+                            padding: '10px 14px',
+                            color: '#252C35',
+                            fontSize: '14px',
+                          }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#252C35', marginBottom: '6px' }}>
+                          Phone / WhatsApp Contact
+                        </label>
+                        <input
+                          type="text"
+                          value={contactPhone}
+                          onChange={(e) => setContactPhone(e.target.value)}
+                          style={{
+                            width: '100%',
+                            backgroundColor: '#FAF9FF',
+                            border: '1.5px solid #E8E0D5',
+                            borderRadius: '8px',
+                            padding: '10px 14px',
+                            color: '#252C35',
+                            fontSize: '14px',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+
+
+                  {/* ------------------------------------------------------ */}
+                  {/* SUBMIT BUTTON BAR                                     */}
+                  {/* ------------------------------------------------------ */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '20px 24px',
+                      borderRadius: '16px',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #F8F4EE',
+                      boxShadow: '0 8px 30px rgba(114, 47, 55, 0.08)',
+                      flexWrap: 'wrap',
+                      gap: '14px',
+                    }}
+                  >
+                    <div>
+                      <span style={{ fontSize: '15px', fontWeight: 700, color: '#252C35', display: 'block' }}>
+                        Ready to Publish on PlanZoo?
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          background: 'linear-gradient(135deg, #8D3A44 0%, #722F37 50%, #5A232A 100%)',
+                          color: '#FFFFFF',
+                          border: 'none',
+                          padding: '12px 28px',
+                          borderRadius: '10px',
+                          fontSize: '15px',
+                          fontWeight: 600,
+                          cursor: isSubmitting ? 'not-allowed' : 'pointer',
+                          boxShadow: '0 4px 20px rgba(99, 102, 241, 0.4)',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <RefreshCw size={18} className="animate-spin" />
+                            <span>Publishing and submitting for verification...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles size={18} />
+                            <span>publish and verify by admin</span>
+                          </>
+                        )}
+                      </button>
                     </div>
                   </div>
                 </div>
-
-
-
-                {/* ------------------------------------------------------ */}
-                {/* SUBMIT BUTTON BAR                                     */}
-                {/* ------------------------------------------------------ */}
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '20px 24px',
-                    borderRadius: '16px',
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid #F8F4EE',
-                    boxShadow: '0 8px 30px rgba(114, 47, 55, 0.08)',
-                    flexWrap: 'wrap',
-                    gap: '14px',
-                  }}
-                >
-                  <div>
-                    <span style={{ fontSize: '15px', fontWeight: 700, color: '#252C35', display: 'block' }}>
-                      Ready to Publish on PlanZoo?
-                    </span>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '12px' }}>
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        background: 'linear-gradient(135deg, #8D3A44 0%, #722F37 50%, #5A232A 100%)',
-                        color: '#FFFFFF',
-                        border: 'none',
-                        padding: '12px 28px',
-                        borderRadius: '10px',
-                        fontSize: '15px',
-                        fontWeight: 600,
-                        cursor: isSubmitting ? 'not-allowed' : 'pointer',
-                        boxShadow: '0 4px 20px rgba(99, 102, 241, 0.4)',
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <RefreshCw size={18} className="animate-spin" />
-                          <span>Publishing and submitting for verification...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles size={18} />
-                          <span>publish and verify by admin</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </form>
+              </form>
             )}
           </div>
         )}
@@ -5272,13 +5280,13 @@ export default function VendorDashboardPage() {
                 {/* 2. Registered Service Categories & Subcategories Full-Length Screen Cards */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '22px', width: '100%' }}>
                   {dashboardOverviewTab === 'LIVE AT USER PORTAL' &&
-                  !filteredVendors.some(
-                    (v) =>
-                      v.isLive !== false ||
-                      (v.isLive !== false &&
-                        Array.isArray(v.packages) &&
-                        v.packages.some((p) => p.isLive === true))
-                  ) ? (
+                    !filteredVendors.some(
+                      (v) =>
+                        v.isLive !== false ||
+                        (v.isLive !== false &&
+                          Array.isArray(v.packages) &&
+                          v.packages.some((p) => p.isLive === true))
+                    ) ? (
                     /* EMPTY STATE FOR LIVE AT USER PORTAL TAB */
                     <div
                       style={{
@@ -5449,8 +5457,8 @@ export default function VendorDashboardPage() {
                         dashboardOverviewTab === 'LIVE AT USER PORTAL'
                           ? packagesList.filter((pkg) => pkg.isLive === true && vendor.isLive !== false)
                           : dashboardOverviewTab === 'OFF LIVE'
-                          ? packagesList.filter((pkg) => pkg.isLive === false || vendor.isLive === false)
-                          : packagesList;
+                            ? packagesList.filter((pkg) => pkg.isLive === false || vendor.isLive === false)
+                            : packagesList;
 
                       return (
                         <React.Fragment key={vendor.id}>
@@ -6024,8 +6032,8 @@ export default function VendorDashboardPage() {
                                           </>
                                         )}
                                       </button>
+                                    </div>
                                   </div>
-                                </div>
 
                                   {/* Image Banner with Generous Breadth / Height */}
                                   <div
@@ -7661,14 +7669,13 @@ export default function VendorDashboardPage() {
                 )
               );
               setLiveSuccessToast(
-                `🎉 "${updatedVendor.name}" is now LIVE on PlanZoo customer portal till ${
-                  updatedVendor.subscriptionExpiresAt
-                    ? new Date(updatedVendor.subscriptionExpiresAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })
-                    : 'the end of your subscription'
+                `🎉 "${updatedVendor.name}" is now LIVE on PlanZoo customer portal till ${updatedVendor.subscriptionExpiresAt
+                  ? new Date(updatedVendor.subscriptionExpiresAt).toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })
+                  : 'the end of your subscription'
                 }!`
               );
               setTimeout(() => setLiveSuccessToast(null), 6000);

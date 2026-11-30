@@ -36,7 +36,7 @@ export class VendorsService {
   constructor(
     private readonly db: DatabaseService,
     private readonly authService: AuthService,
-  ) {}
+  ) { }
 
   private mapPackageRow(r: any): VendorPackage {
     const parseJson = (val: any, fallback: any) => {
@@ -84,7 +84,7 @@ export class VendorsService {
       if (packagesByVendorId[v.id] && packagesByVendorId[v.id].length > 0) {
         v.packages = packagesByVendorId[v.id];
       } else if (Array.isArray(v.packages) && v.packages.length > 0) {
-        this.syncVendorPackages(v.id, v.packages).catch(() => {});
+        this.syncVendorPackages(v.id, v.packages).catch(() => { });
       } else {
         v.packages = [];
       }
@@ -232,21 +232,22 @@ export class VendorsService {
       availability: Array.isArray(parseJson(r.availability, [])) ? parseJson(r.availability, []) : [],
       contactEmail: isPrivileged ? (r.contact_email || '') : '',
       contactPhone: isAuthenticated ? (r.contact_phone || '') : '',
+      contactPhone: isPrivileged ? (r.contact_phone || '') : '',
       verificationStatus: r.verification_status || (Boolean(r.verified) ? 'VERIFIED' : 'PENDING'),
       serviceStatus: (r.service_status || (r.is_suspended ? 'suspended' : 'active')) as 'active' | 'suspended',
       isSuspended: Boolean(r.is_suspended || r.service_status === 'suspended'),
       ...(isPrivileged
         ? {
-            suspensionReason: r.suspension_reason || '',
-            suspendedAt: r.suspended_at ? new Date(r.suspended_at).toISOString() : '',
-            subscriptionPlan: r.subscription_plan || undefined,
-            subscriptionStatus: (r.subscription_expires_at && new Date(r.subscription_expires_at).getTime() < Date.now()
-              ? 'expired'
-              : (r.subscription_status || 'inactive')) as 'active' | 'inactive' | 'expired',
-            subscriptionAmount: r.subscription_amount !== null && r.subscription_amount !== undefined ? Number(r.subscription_amount) : undefined,
-            subscriptionStartDate: r.subscription_start_date ? new Date(r.subscription_start_date).toISOString() : undefined,
-            subscriptionExpiresAt: r.subscription_expires_at ? new Date(r.subscription_expires_at).toISOString() : undefined,
-          }
+          suspensionReason: r.suspension_reason || '',
+          suspendedAt: r.suspended_at ? new Date(r.suspended_at).toISOString() : '',
+          subscriptionPlan: r.subscription_plan || undefined,
+          subscriptionStatus: (r.subscription_expires_at && new Date(r.subscription_expires_at).getTime() < Date.now()
+            ? 'expired'
+            : (r.subscription_status || 'inactive')) as 'active' | 'inactive' | 'expired',
+          subscriptionAmount: r.subscription_amount !== null && r.subscription_amount !== undefined ? Number(r.subscription_amount) : undefined,
+          subscriptionStartDate: r.subscription_start_date ? new Date(r.subscription_start_date).toISOString() : undefined,
+          subscriptionExpiresAt: r.subscription_expires_at ? new Date(r.subscription_expires_at).toISOString() : undefined,
+        }
         : {}),
     };
   }
@@ -272,7 +273,7 @@ export class VendorsService {
         if (catRows && catRows.length > 0) {
           matchedName = catRows[0].name;
         }
-      } catch {}
+      } catch { }
 
       const cleanCat = rawCat.replace(/^cat-/, '');
       sql += ' AND (`category` LIKE ? OR `category` = ? OR `category` LIKE ? OR `category` = ? OR `category` LIKE ?)';
@@ -340,264 +341,282 @@ export class VendorsService {
     if (filters.liveOnly === true) {
       sql += ` AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE})`;
     } else if (actor?.role === 'vendor') {
-      sql += ` AND ((${PUBLIC_VISIBLE_VENDOR_CLAUSE}) OR `owner_user_id` = ?)`;
-      params.push(actor.id);
+      const legacyContactClauses: string[] = [];
+      const legacyContactParams: unknown[] = [];
+      const actorEmail = actor.email?.trim().toLowerCase();
+      if (actorEmail) {
+        legacyContactClauses.push('LOWER(TRIM(`contact_email`)) = ?');
+        legacyContactParams.push(actorEmail);
+      }
+      const actorPhoneDigits = (actor.phone || '').replace(/\D/g, '').slice(-10);
+      if (actorPhoneDigits.length === 10) {
+        legacyContactClauses.push(
+          "RIGHT(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(`contact_phone`, ''), ' ', ''), '-', ''), '+', ''), '(', ''), 10) = ?",
+        );
+        legacyContactParams.push(actorPhoneDigits);
+      }
+      const ownerMatchClause =
+        legacyContactClauses.length > 0
+          ? `(\`owner_user_id\` = ? OR (\`owner_user_id\` IS NULL AND (${legacyContactClauses.join(' OR ')})))`
+          : '`owner_user_id` = ?';
+      sql += ` AND ((${PUBLIC_VISIBLE_VENDOR_CLAUSE}) OR ${ownerMatchClause})`;
+      params.push(actor.id, ...legacyContactParams);
     } else if (actor?.role !== 'admin') {
       sql += ` AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE})`;
     }
-    }
+  }
 
-    // Sort order
-    switch (filters.sort) {
+  // Sort order
+  switch(filters.sort) {
       case 'rating':
       case 'highest_rated':
-        sql += ' ORDER BY `rating` DESC';
-        break;
+    sql += ' ORDER BY `rating` DESC';
+    break;
       case 'price_asc':
       case 'price_low_to_high':
-        sql += ' ORDER BY `starting_price` ASC';
-        break;
+    sql += ' ORDER BY `starting_price` ASC';
+    break;
       case 'price_desc':
       case 'price_high_to_low':
-        sql += ' ORDER BY `starting_price` DESC';
-        break;
+    sql += ' ORDER BY `starting_price` DESC';
+    break;
       case 'popular':
       case 'most_booked':
-        sql += ' ORDER BY `review_count` DESC';
-        break;
+    sql += ' ORDER BY `review_count` DESC';
+    break;
       case 'recommended':
       default:
-        sql += ' ORDER BY CASE WHEN `subscription_plan` LIKE "%premium%" THEN 1 WHEN `subscription_plan` LIKE "%growth%" THEN 2 WHEN `subscription_plan` LIKE "%starter%" THEN 3 ELSE 4 END ASC, `featured` DESC, `rating` DESC';
-        break;
-    }
+    sql += ' ORDER BY CASE WHEN `subscription_plan` LIKE "%premium%" THEN 1 WHEN `subscription_plan` LIKE "%growth%" THEN 2 WHEN `subscription_plan` LIKE "%starter%" THEN 3 ELSE 4 END ASC, `featured` DESC, `rating` DESC';
+  break;
+}
 
-    sql += ' LIMIT 500';
-    const rows = await this.db.query(sql, params);
-    let results = rows.map((r) => this.mapRow(r, actor));
+sql += ' LIMIT 500';
+const rows = await this.db.query(sql, params);
+let results = rows.map((r) => this.mapRow(r, actor));
 
-    return await this.attachPackagesToVendors(results);
+return await this.attachPackagesToVendors(results);
   }
 
-  async findById(id: string, actor?: AuthenticatedUser | null): Promise<Vendor | undefined> {
-    const rows = await this.db.query('SELECT * FROM `vendors` WHERE `id` = ? LIMIT 1', [id]);
-    if (rows.length === 0) return undefined;
+  async findById(id: string, actor ?: AuthenticatedUser | null): Promise < Vendor | undefined > {
+  const rows = await this.db.query('SELECT * FROM `vendors` WHERE `id` = ? LIMIT 1', [id]);
+  if(rows.length === 0) return undefined;
 
-    const raw = rows[0];
-    const isPrivileged = Boolean(actor && (actor.role === 'admin' || this.authService.matchesVendorRow(raw, actor)));
-    const isExpired = Boolean(raw.subscription_expires_at && new Date(raw.subscription_expires_at).getTime() < Date.now());
-    const isPubliclyVisible =
-      Boolean(raw.is_live) &&
-      !Boolean(raw.is_suspended || raw.service_status === 'suspended') &&
-      !isExpired;
+  const raw = rows[0];
+  const isPrivileged = Boolean(actor && (actor.role === 'admin' || this.authService.matchesVendorRow(raw, actor)));
+  const isExpired = Boolean(raw.subscription_expires_at && new Date(raw.subscription_expires_at).getTime() < Date.now());
+  const isPubliclyVisible =
+    Boolean(raw.is_live) &&
+    !Boolean(raw.is_suspended || raw.service_status === 'suspended') &&
+    !isExpired;
 
-    if (!isPrivileged && !isPubliclyVisible) {
-      return undefined;
-    }
+  if(!isPrivileged && !isPubliclyVisible) {
+  return undefined;
+}
 
-    const vendor = this.mapRow(raw, actor);
-    const packageRows = await this.db.query(
-      'SELECT * FROM `vendor_packages` WHERE `vendor_id` = ? ORDER BY `display_order` ASC, `created_at` ASC',
-      [id]
-    );
-    const dbPackages = packageRows.map((pr: any) => this.mapPackageRow(pr));
-    if (dbPackages.length > 0) {
-      vendor.packages = dbPackages;
-    } else if (Array.isArray(vendor.packages) && vendor.packages.length > 0) {
-      this.syncVendorPackages(id, vendor.packages).catch(() => {});
-    } else {
-      vendor.packages = [];
-    }
-    return vendor;
+const vendor = this.mapRow(raw, actor);
+const packageRows = await this.db.query(
+  'SELECT * FROM `vendor_packages` WHERE `vendor_id` = ? ORDER BY `display_order` ASC, `created_at` ASC',
+  [id]
+);
+const dbPackages = packageRows.map((pr: any) => this.mapPackageRow(pr));
+if (dbPackages.length > 0) {
+  vendor.packages = dbPackages;
+} else if (Array.isArray(vendor.packages) && vendor.packages.length > 0) {
+  this.syncVendorPackages(id, vendor.packages).catch(() => { });
+} else {
+  vendor.packages = [];
+}
+return vendor;
   }
 
-  async getSimilar(vendorId: string, actor?: AuthenticatedUser | null): Promise<Vendor[]> {
-    const current = await this.findById(vendorId, actor);
-    if (!current) {
-      return [];
-    }
+  async getSimilar(vendorId: string, actor ?: AuthenticatedUser | null): Promise < Vendor[] > {
+  const current = await this.findById(vendorId, actor);
+  if(!current) {
+    return [];
+  }
 
     const rows = await this.db.query(
-      `SELECT * FROM `vendors` WHERE `id` != ? AND (`category` = ? OR `city` = ?) AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE}) LIMIT 3`,
-      [vendorId, current.category, current.location.city]
-    );
-    return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r, actor)));
-  }
+    `SELECT * FROM `vendors` WHERE `id` != ? AND (`category` = ? OR `city` = ?) AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE}) LIMIT 3`,
+    [vendorId, current.category, current.location.city]
+  );
+  return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r, actor)));
+}
 
-  async getFeatured(actor?: AuthenticatedUser | null): Promise<Vendor[]> {
-    const rows = await this.db.query(
-      `SELECT * FROM `vendors` WHERE (`featured` = 1 OR `rating` >= 4.9) AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE}) LIMIT 6`
-    );
-    return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r, actor)));
-  }
+  async getFeatured(actor ?: AuthenticatedUser | null): Promise < Vendor[] > {
+  const rows = await this.db.query(
+    `SELECT * FROM `vendors` WHERE (`featured` = 1 OR `rating` >= 4.9) AND (${PUBLIC_VISIBLE_VENDOR_CLAUSE}) LIMIT 6`
+  );
+  return await this.attachPackagesToVendors(rows.map((r) => this.mapRow(r, actor)));
+}
 
-  async getCities(): Promise<string[]> {
+  async getCities(): Promise < string[] > {
+  try {
+    const [vendorCityRows, cityTableRows] = await Promise.all([
+      this.db.query(
+        'SELECT DISTINCT `city` FROM `vendors` WHERE `city` IS NOT NULL AND `city` != ""'
+      ),
+      this.db.query(
+        'SELECT DISTINCT `name` FROM `cities` WHERE `is_active` = 1 ORDER BY `is_popular` DESC, `name` ASC'
+      ),
+    ]);
+    const vCities = vendorCityRows.map((r: any) => r.city?.trim()).filter(Boolean);
+    const cCities = cityTableRows.map((r: any) => r.name?.trim()).filter(Boolean);
+    return Array.from(new Set([...vCities, ...cCities]));
+  } catch {
+    return ['Mumbai', 'Delhi NCR', 'Bangalore', 'Goa', 'Udaipur', 'Jaipur'];
+  }
+}
+
+  async create(data: any, actor ?: AuthenticatedUser): Promise < Vendor > {
+  const isAdminActor = actor?.role === 'admin';
+  const id = data.id || `ven-${Date.now()}`;
+  const imagesArray = Array.isArray(data.images) ? data.images : (data.images ? [data.images] : []);
+  const coverImage = data.coverImage || imagesArray[0] || 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80';
+  const logo = data.logo || coverImage;
+  const rating = isAdminActor && data.rating !== undefined && data.rating !== '' && !isNaN(parseFloat(data.rating)) ? parseFloat(data.rating) : 0;
+  const reviewCount = isAdminActor ? (Number(data.reviewCount) || 0) : 0;
+  const startingPrice = Number(data.startingPrice) || 0;
+  const priceUnit = data.priceUnit || 'per event';
+  const city = (data.city || data.location?.city || '').trim();
+  const area = data.area || data.location?.area || '';
+  const distance = data.distance || data.location?.distance || '';
+
+  // Auto-save city to cities table if not already present
+  if(city) {
     try {
-      const [vendorCityRows, cityTableRows] = await Promise.all([
-        this.db.query(
-          'SELECT DISTINCT `city` FROM `vendors` WHERE `city` IS NOT NULL AND `city` != ""'
-        ),
-        this.db.query(
-          'SELECT DISTINCT `name` FROM `cities` WHERE `is_active` = 1 ORDER BY `is_popular` DESC, `name` ASC'
-        ),
-      ]);
-      const vCities = vendorCityRows.map((r: any) => r.city?.trim()).filter(Boolean);
-      const cCities = cityTableRows.map((r: any) => r.name?.trim()).filter(Boolean);
-      return Array.from(new Set([...vCities, ...cCities]));
-    } catch {
-      return ['Mumbai', 'Delhi NCR', 'Bangalore', 'Goa', 'Udaipur', 'Jaipur'];
+      const existingCity = await this.db.query(
+        'SELECT id FROM `cities` WHERE LOWER(`name`) = LOWER(?) LIMIT 1',
+        [city]
+      );
+      if (!existingCity || existingCity.length === 0) {
+        const slug = city.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        const cityId = `city-${slug}-${Date.now().toString(36)}`;
+        await this.db.query(
+          'INSERT IGNORE INTO `cities` (`id`, `state_id`, `name`, `state_name`, `slug`, `tier`, `is_popular`, `display_order`, `is_active`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [cityId, 'state-other', city, 'Other Regions', slug, 'Tier 3', 0, 999, 1]
+        );
+      }
+    } catch (err) {
+      this.logger.warn('Could not auto-save vendor city to database:', err);
     }
   }
-
-  async create(data: any, actor?: AuthenticatedUser): Promise<Vendor> {
-    const isAdminActor = actor?.role === 'admin';
-    const id = data.id || `ven-${Date.now()}`;
-    const imagesArray = Array.isArray(data.images) ? data.images : (data.images ? [data.images] : []);
-    const coverImage = data.coverImage || imagesArray[0] || 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80';
-    const logo = data.logo || coverImage;
-    const rating = isAdminActor && data.rating !== undefined && data.rating !== '' && !isNaN(parseFloat(data.rating)) ? parseFloat(data.rating) : 0;
-    const reviewCount = isAdminActor ? (Number(data.reviewCount) || 0) : 0;
-    const startingPrice = Number(data.startingPrice) || 0;
-    const priceUnit = data.priceUnit || 'per event';
-    const city = (data.city || data.location?.city || '').trim();
-    const area = data.area || data.location?.area || '';
-    const distance = data.distance || data.location?.distance || '';
-
-    // Auto-save city to cities table if not already present
-    if (city) {
-      try {
-        const existingCity = await this.db.query(
-          'SELECT id FROM `cities` WHERE LOWER(`name`) = LOWER(?) LIMIT 1',
-          [city]
-        );
-        if (!existingCity || existingCity.length === 0) {
-          const slug = city.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-          const cityId = `city-${slug}-${Date.now().toString(36)}`;
-          await this.db.query(
-            'INSERT IGNORE INTO `cities` (`id`, `state_id`, `name`, `state_name`, `slug`, `tier`, `is_popular`, `display_order`, `is_active`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [cityId, 'state-other', city, 'Other Regions', slug, 'Tier 3', 0, 999, 1]
-          );
-        }
-      } catch (err) {
-        this.logger.warn('Could not auto-save vendor city to database:', err);
-      }
-    }
     const verified = isAdminActor ? (data.verified !== undefined ? (data.verified ? 1 : 0) : 1) : 0;
-    const isLive = isAdminActor ? (data.isLive !== undefined ? (data.isLive ? 1 : 0) : 0) : 0;
-    const featured = isAdminActor && data.featured ? 1 : 0;
-    const badge = isAdminActor ? (data.badge || 'Verified Partner') : '';
-    const about = data.about || '';
-    const services = Array.isArray(data.services) ? data.services : [];
-    const packages = Array.isArray(data.packages) ? data.packages : [];
-    const amenities = Array.isArray(data.amenities) ? data.amenities : [];
-    const policies = Array.isArray(data.policies) ? data.policies : ['Transparent quotation & direct chat consultation', 'Free schedule alignment with vendor'];
-    const faqs = Array.isArray(data.faqs) ? data.faqs : [];
-    const rawVideos = Array.isArray(data.videos) ? data.videos : (data.video ? [data.video] : []);
-    const portfolio = data.portfolio || {
-      images: imagesArray,
-      videoUrl: data.video || (rawVideos && rawVideos[0]) || undefined,
-      videos: rawVideos,
-    };
-    const availability = Array.isArray(data.availability) ? data.availability : [];
-    const contactEmail = data.contactEmail || (!isAdminActor && actor?.email) || '';
-    const contactPhone = data.contactPhone || (!isAdminActor && actor?.phone) || '';
+  const isLive = isAdminActor ? (data.isLive !== undefined ? (data.isLive ? 1 : 0) : 0) : 0;
+  const featured = isAdminActor && data.featured ? 1 : 0;
+  const badge = isAdminActor ? (data.badge || 'Verified Partner') : '';
+  const about = data.about || '';
+  const services = Array.isArray(data.services) ? data.services : [];
+  const packages = Array.isArray(data.packages) ? data.packages : [];
+  const amenities = Array.isArray(data.amenities) ? data.amenities : [];
+  const policies = Array.isArray(data.policies) ? data.policies : ['Transparent quotation & direct chat consultation', 'Free schedule alignment with vendor'];
+  const faqs = Array.isArray(data.faqs) ? data.faqs : [];
+  const rawVideos = Array.isArray(data.videos) ? data.videos : (data.video ? [data.video] : []);
+  const portfolio = data.portfolio || {
+    images: imagesArray,
+    videoUrl: data.video || (rawVideos && rawVideos[0]) || undefined,
+    videos: rawVideos,
+  };
+  const availability = Array.isArray(data.availability) ? data.availability : [];
+  const contactEmail = data.contactEmail || (!isAdminActor && actor?.email) || '';
+  const contactPhone = data.contactPhone || (!isAdminActor && actor?.phone) || '';
 
-    const businessOwner = data.businessOwner || data.business_owner || data.ownerName || data.owner || (!isAdminActor ? actor?.name : null) || null;
-    let ownerUserId = !isAdminActor && actor ? actor.id : (data.ownerUserId || null);
-    // An admin entering a vendor's email links the listing to that vendor account.
-    if (isAdminActor && !ownerUserId && contactEmail) {
-      const owners: any[] = await this.db.query(
-        'SELECT `id` FROM `users` WHERE LOWER(`email`) = LOWER(?) AND `role` = "vendor" LIMIT 1',
-        [contactEmail.trim()],
-      );
-      ownerUserId = owners[0]?.id || null;
-    }
+  const businessOwner = data.businessOwner || data.business_owner || data.ownerName || data.owner || (!isAdminActor ? actor?.name : null) || null;
+  let ownerUserId = !isAdminActor && actor ? actor.id : (data.ownerUserId || null);
+  // An admin entering a vendor's email links the listing to that vendor account.
+  if(isAdminActor && !ownerUserId && contactEmail) {
+  const owners: any[] = await this.db.query(
+    'SELECT `id` FROM `users` WHERE LOWER(`email`) = LOWER(?) AND `role` = "vendor" LIMIT 1',
+    [contactEmail.trim()],
+  );
+  ownerUserId = owners[0]?.id || null;
+}
 
-    // Enforce Subscription Plan Rules:
-    // 1. Service Listing count limit: Starter (1), Growth (3), Premium (10)
-    // 2. Photo limit: Starter (5), Growth (15), Premium (30)
-    let existingVendors: any[] = [];
-    if (!isAdminActor) {
-      // A vendor's own limit counts only listings their account owns.
-      existingVendors = await this.db.query('SELECT * FROM `vendors` WHERE `owner_user_id` = ?', [ownerUserId]);
-    } else if (businessOwner || contactEmail || contactPhone) {
-      existingVendors = await this.db.query(
-        `SELECT * FROM \`vendors\` WHERE
+// Enforce Subscription Plan Rules:
+// 1. Service Listing count limit: Starter (1), Growth (3), Premium (10)
+// 2. Photo limit: Starter (5), Growth (15), Premium (30)
+let existingVendors: any[] = [];
+if (!isAdminActor) {
+  // A vendor's own limit counts only listings their account owns.
+  existingVendors = await this.db.query('SELECT * FROM `vendors` WHERE `owner_user_id` = ?', [ownerUserId]);
+} else if (businessOwner || contactEmail || contactPhone) {
+  existingVendors = await this.db.query(
+    `SELECT * FROM \`vendors\` WHERE
           (? != '' AND \`business_owner\` IS NOT NULL AND LOWER(\`business_owner\`) = LOWER(?)) OR
           (? != '' AND \`contact_email\` IS NOT NULL AND LOWER(\`contact_email\`) = LOWER(?)) OR
           (? != '' AND \`contact_phone\` IS NOT NULL AND \`contact_phone\` = ?)`,
-        [
-          businessOwner || '', businessOwner || '',
-          contactEmail || '', contactEmail || '',
-          contactPhone || '', contactPhone || '',
-        ]
-      );
-    }
+    [
+      businessOwner || '', businessOwner || '',
+      contactEmail || '', contactEmail || '',
+      contactPhone || '', contactPhone || '',
+    ]
+  );
+}
 
-    const activeSubVendor = existingVendors.find(
-      (v: any) =>
-        v.subscription_status === 'active' &&
-        v.subscription_expires_at &&
-        new Date(v.subscription_expires_at).getTime() > Date.now()
-    );
+const activeSubVendor = existingVendors.find(
+  (v: any) =>
+    v.subscription_status === 'active' &&
+    v.subscription_expires_at &&
+    new Date(v.subscription_expires_at).getTime() > Date.now()
+);
 
-    const limits = await this.resolveSubscriptionLimits(
-      activeSubVendor?.subscription_plan,
-      activeSubVendor?.subscription_status,
-      activeSubVendor?.subscription_expires_at
-    );
+const limits = await this.resolveSubscriptionLimits(
+  activeSubVendor?.subscription_plan,
+  activeSubVendor?.subscription_status,
+  activeSubVendor?.subscription_expires_at
+);
 
-    // If vendor already reached their plan's service listings limit
-    if (existingVendors.length >= limits.maxServices) {
-      throw new BadRequestException(
-        `Subscription plan limit reached! Your ${limits.tierName} allows a maximum of ${limits.maxServices} service listing(s). You already have ${existingVendors.length} registered service(s). Please upgrade your subscription plan to add more services.`
-      );
-    }
+// If vendor already reached their plan's service listings limit
+if (existingVendors.length >= limits.maxServices) {
+  throw new BadRequestException(
+    `Subscription plan limit reached! Your ${limits.tierName} allows a maximum of ${limits.maxServices} service listing(s). You already have ${existingVendors.length} registered service(s). Please upgrade your subscription plan to add more services.`
+  );
+}
 
-    // Limit photos and packages to tier limits
-    const finalImagesArray = imagesArray.slice(0, limits.maxPhotos);
-    const finalPackages = packages.slice(0, limits.maxSubServices);
+// Limit photos and packages to tier limits
+const finalImagesArray = imagesArray.slice(0, limits.maxPhotos);
+const finalPackages = packages.slice(0, limits.maxSubServices);
 
-    const subcategoryValue = data.subcategory && data.subcategory.trim() ? data.subcategory.trim() : null;
-    const pincode = data.pincode || data.location?.pincode || (city && city.toLowerCase().includes('bhilai') ? '490023' : null);
+const subcategoryValue = data.subcategory && data.subcategory.trim() ? data.subcategory.trim() : null;
+const pincode = data.pincode || data.location?.pincode || (city && city.toLowerCase().includes('bhilai') ? '490023' : null);
 
-    const verificationStatus = isAdminActor ? (data.verificationStatus || (verified ? 'VERIFIED' : 'PENDING')) : 'PENDING';
+const verificationStatus = isAdminActor ? (data.verificationStatus || (verified ? 'VERIFIED' : 'PENDING')) : 'PENDING';
 
-    const CITY_DEFAULT_COORDS: Record<string, { lat: number; lng: number }> = {
-      bhilai: { lat: 21.2298182, lng: 81.3455204 },
-      durg: { lat: 21.190449, lng: 81.284920 },
-      raipur: { lat: 21.2513844, lng: 81.6296413 },
-      bilaspur: { lat: 22.0797, lng: 82.1409 },
-      korba: { lat: 22.3595, lng: 82.7501 },
-      rajnandgaon: { lat: 21.0974, lng: 81.0336 },
-      rajanandgaon: { lat: 21.0974, lng: 81.0336 },
-    };
+const CITY_DEFAULT_COORDS: Record<string, { lat: number; lng: number }> = {
+  bhilai: { lat: 21.2298182, lng: 81.3455204 },
+  durg: { lat: 21.190449, lng: 81.284920 },
+  raipur: { lat: 21.2513844, lng: 81.6296413 },
+  bilaspur: { lat: 22.0797, lng: 82.1409 },
+  korba: { lat: 22.3595, lng: 82.7501 },
+  rajnandgaon: { lat: 21.0974, lng: 81.0336 },
+  rajanandgaon: { lat: 21.0974, lng: 81.0336 },
+};
 
-    let latitude = data.latitude !== undefined && data.latitude !== null && data.latitude !== '' ? Number(data.latitude) : (data.location?.latitude ? Number(data.location.latitude) : null);
-    let longitude = data.longitude !== undefined && data.longitude !== null && data.longitude !== '' ? Number(data.longitude) : (data.location?.longitude ? Number(data.location.longitude) : null);
-    let googleMapsUrl = data.googleMapsUrl || data.google_maps_url || data.location?.googleMapsUrl || null;
-    let mapAddress = data.mapAddress || data.map_address || data.location?.mapAddress || null;
+let latitude = data.latitude !== undefined && data.latitude !== null && data.latitude !== '' ? Number(data.latitude) : (data.location?.latitude ? Number(data.location.latitude) : null);
+let longitude = data.longitude !== undefined && data.longitude !== null && data.longitude !== '' ? Number(data.longitude) : (data.location?.longitude ? Number(data.location.longitude) : null);
+let googleMapsUrl = data.googleMapsUrl || data.google_maps_url || data.location?.googleMapsUrl || null;
+let mapAddress = data.mapAddress || data.map_address || data.location?.mapAddress || null;
 
-    // Auto-resolve coordinates if missing
-    if ((latitude === null || longitude === null) && city) {
-      const cityKey = city.toLowerCase().trim();
-      const matched = Object.entries(CITY_DEFAULT_COORDS).find(([k]) => cityKey.includes(k));
-      if (matched) {
-        latitude = matched[1].lat;
-        longitude = matched[1].lng;
-      } else {
-        latitude = 21.2298182;
-        longitude = 81.3455204;
-      }
-    }
-    if (!googleMapsUrl && latitude !== null && longitude !== null) {
-      googleMapsUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
-    }
-    if (!mapAddress) {
-      mapAddress = [area, city, pincode].filter(Boolean).join(', ') || city || 'Bhilai';
-    }
+// Auto-resolve coordinates if missing
+if ((latitude === null || longitude === null) && city) {
+  const cityKey = city.toLowerCase().trim();
+  const matched = Object.entries(CITY_DEFAULT_COORDS).find(([k]) => cityKey.includes(k));
+  if (matched) {
+    latitude = matched[1].lat;
+    longitude = matched[1].lng;
+  } else {
+    latitude = 21.2298182;
+    longitude = 81.3455204;
+  }
+}
+if (!googleMapsUrl && latitude !== null && longitude !== null) {
+  googleMapsUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
+}
+if (!mapAddress) {
+  mapAddress = [area, city, pincode].filter(Boolean).join(', ') || city || 'Bhilai';
+}
 
-    await this.db.query(
-      `INSERT INTO \`vendors\` (
+await this.db.query(
+  `INSERT INTO \`vendors\` (
         \`id\`, \`name\`, \`business_owner\`, \`owner_user_id\`, \`category\`, \`subcategory\`, \`cover_image\`, \`images\`, \`logo\`,
         \`rating\`, \`review_count\`, \`starting_price\`, \`price_unit\`, \`city\`, \`area\`, \`pincode\`,
         \`latitude\`, \`longitude\`, \`google_maps_url\`, \`map_address\`,
@@ -605,195 +624,200 @@ export class VendorsService {
         \`amenities\`, \`policies\`, \`faqs\`, \`portfolio\`, \`availability\`, \`contact_email\`, \`contact_phone\`,
         \`verification_status\`
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        data.name || 'New Service',
-        businessOwner,
-        ownerUserId,
-        data.category || 'Venues',
-        subcategoryValue,
-        coverImage,
-        JSON.stringify(finalImagesArray),
-        logo,
-        rating,
-        reviewCount,
-        startingPrice,
-        priceUnit,
-        city,
-        area,
-        pincode,
-        latitude,
-        longitude,
-        googleMapsUrl,
-        mapAddress,
-        distance,
-        verified,
-        isLive,
-        featured,
-        badge,
-        about,
-        JSON.stringify(services),
-        null,
-        JSON.stringify(amenities),
-        JSON.stringify(policies),
-        JSON.stringify(faqs),
-        JSON.stringify(portfolio),
-        JSON.stringify(availability),
-        contactEmail,
-        contactPhone,
-        verificationStatus,
-      ]
-    );
+  [
+    id,
+    data.name || 'New Service',
+    businessOwner,
+    ownerUserId,
+    data.category || 'Venues',
+    subcategoryValue,
+    coverImage,
+    JSON.stringify(finalImagesArray),
+    logo,
+    rating,
+    reviewCount,
+    startingPrice,
+    priceUnit,
+    city,
+    area,
+    pincode,
+    latitude,
+    longitude,
+    googleMapsUrl,
+    mapAddress,
+    distance,
+    verified,
+    isLive,
+    featured,
+    badge,
+    about,
+    JSON.stringify(services),
+    null,
+    JSON.stringify(amenities),
+    JSON.stringify(policies),
+    JSON.stringify(faqs),
+    JSON.stringify(portfolio),
+    JSON.stringify(availability),
+    contactEmail,
+    contactPhone,
+    verificationStatus,
+  ]
+);
 
-    if (Array.isArray(finalPackages) && finalPackages.length > 0) {
-      await this.syncVendorPackages(id, finalPackages);
-    }
+if (Array.isArray(finalPackages) && finalPackages.length > 0) {
+  await this.syncVendorPackages(id, finalPackages);
+}
 
-    // Generate vendor & admin approval notifications server-side when pending verification
-    if (!verified) {
-      const nowMs = Date.now();
-      const vendorRecipient = actor?.email || actor?.id || contactEmail || id;
-      await this.db.query(
-        `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
+// Generate vendor & admin approval notifications server-side when pending verification
+if (!verified) {
+  const nowMs = Date.now();
+  const vendorRecipient = actor?.email || actor?.id || contactEmail || id;
+  await this.db.query(
+    `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
          VALUES (?, ?, 'vendor', ?, ?, 'info', 'Just now', 0, '/vendor-dashboard?tab=services')`,
-        [
-          `notif-${nowMs}-ven-sub`,
-          vendorRecipient,
-          'Verification Submitted',
-          'after verify by admin your service will visible at your dashboard',
-        ]
-      ).catch(() => {});
+    [
+      `notif-${nowMs}-ven-sub`,
+      vendorRecipient,
+      'Verification Submitted',
+      'after verify by admin your service will visible at your dashboard',
+    ]
+  ).catch(() => { });
 
-      await this.db.query(
-        `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
+  await this.db.query(
+    `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
          VALUES (?, 'admin', 'admin', ?, ?, 'alert', 'Just now', 0, '/admin?tab=vendor-verification')`,
-        [
-          `notif-${nowMs}-adm-sub`,
-          'pending vendor approval',
-          `Pending vendor approval: ${data.name || 'New Service'} in ${city || 'India'} has been submitted for admin approval.`,
-        ]
-      ).catch(() => {});
-    }
+    [
+      `notif-${nowMs}-adm-sub`,
+      'pending vendor approval',
+      `Pending vendor approval: ${data.name || 'New Service'} in ${city || 'India'} has been submitted for admin approval.`,
+    ]
+  ).catch(() => { });
+}
 
-    return (await this.findById(id, actor))!;
+return (await this.findById(id, actor))!;
   }
 
-  async update(id: string, data: any, actor?: AuthenticatedUser): Promise<Vendor> {
-    const isAdminActor = actor?.role === 'admin';
-    const current = await this.findById(id, actor);
-    if (!current) {
-      throw new NotFoundException(`Vendor with ID ${id} not found`);
-    }
+  async update(id: string, data: any, actor ?: AuthenticatedUser): Promise < Vendor > {
+  const isAdminActor = actor?.role === 'admin';
+  const current = await this.findById(id, actor);
+  if(!current) {
+    throw new NotFoundException(`Vendor with ID ${id} not found`);
+  }
 
     const limits = await this.resolveSubscriptionLimits(current.subscriptionPlan, current.subscriptionStatus, current.subscriptionExpiresAt);
-    const imagesArray = data.images !== undefined ? (Array.isArray(data.images) ? data.images : [data.images]) : (current.images || []);
-    const finalImagesArray = imagesArray.slice(0, limits.maxPhotos);
-    const coverImage = data.coverImage !== undefined ? data.coverImage : (current.coverImage || finalImagesArray[0] || '');
-    const logo = data.logo !== undefined ? data.logo : (current.logo || coverImage);
-    const name = data.name !== undefined ? data.name : current.name;
-    const businessOwner = data.businessOwner !== undefined ? data.businessOwner : (data.business_owner !== undefined ? data.business_owner : ((current as any).businessOwner || null));
-    const category = data.category !== undefined ? data.category : current.category;
-    const subcategory = data.subcategory !== undefined ? (data.subcategory && data.subcategory.trim() ? data.subcategory.trim() : null) : current.subcategory;
-    const startingPrice = Number.isFinite(Number(data.startingPrice))
-      ? Math.round(Number(data.startingPrice))
-      : (Number.isFinite(Number(current.startingPrice)) ? Math.round(Number(current.startingPrice)) : 0);
-    const priceUnit = data.priceUnit !== undefined ? data.priceUnit : (current.priceUnit || 'per event');
-    const city = (data.city ?? data.location?.city ?? current.location?.city ?? '').trim();
-    const area = data.area ?? data.location?.area ?? current.location?.area ?? '';
-    const about = data.about !== undefined ? data.about : (current.about || '');
-    const rawPackages = data.packages !== undefined ? (Array.isArray(data.packages) ? data.packages : []) : (current.packages || []);
-    const packages = rawPackages.slice(0, limits.maxSubServices);
-    const services = data.services !== undefined
-      ? (Array.isArray(data.services) ? data.services : [])
-      : (Array.isArray(packages) && packages.length > 0 ? packages.map((p: any) => p?.name).filter(Boolean) : (current.services || []));
-    const amenities = data.amenities !== undefined ? (Array.isArray(data.amenities) ? data.amenities : []) : current.amenities;
-    const contactEmail = data.contactEmail !== undefined ? data.contactEmail : current.contactEmail;
-    const contactPhone = data.contactPhone !== undefined ? data.contactPhone : current.contactPhone;
-    const requestedIsLive = data.isLive !== undefined
-      ? (data.isLive ? 1 : 0)
-      : (data.is_live !== undefined
-        ? (data.is_live ? 1 : 0)
-        : ((current as any).isLive !== undefined
-          ? ((current as any).isLive ? 1 : 0)
-          : 0));
+  const imagesArray = data.images !== undefined ? (Array.isArray(data.images) ? data.images : [data.images]) : (current.images || []);
+  const finalImagesArray = imagesArray.slice(0, limits.maxPhotos);
+  const coverImage = data.coverImage !== undefined ? data.coverImage : (current.coverImage || finalImagesArray[0] || '');
+  const logo = data.logo !== undefined ? data.logo : (current.logo || coverImage);
+  const name = data.name !== undefined ? data.name : current.name;
+  const businessOwner = data.businessOwner !== undefined ? data.businessOwner : (data.business_owner !== undefined ? data.business_owner : ((current as any).businessOwner || null));
+  const category = data.category !== undefined ? data.category : current.category;
+  const subcategory = data.subcategory !== undefined ? (data.subcategory && data.subcategory.trim() ? data.subcategory.trim() : null) : current.subcategory;
+  const startingPrice = Number.isFinite(Number(data.startingPrice))
+    ? Math.round(Number(data.startingPrice))
+    : (Number.isFinite(Number(current.startingPrice)) ? Math.round(Number(current.startingPrice)) : 0);
+  const priceUnit = data.priceUnit !== undefined ? data.priceUnit : (current.priceUnit || 'per event');
+  const city = (data.city ?? data.location?.city ?? current.location?.city ?? '').trim();
+  const area = data.area ?? data.location?.area ?? current.location?.area ?? '';
+  const about = data.about !== undefined ? data.about : (current.about || '');
+  const rawPackages = data.packages !== undefined ? (Array.isArray(data.packages) ? data.packages : []) : (current.packages || []);
+  const packages = rawPackages.slice(0, limits.maxSubServices);
+  const services = data.services !== undefined
+    ? (Array.isArray(data.services) ? data.services : [])
+    : (Array.isArray(packages) && packages.length > 0 ? packages.map((p: any) => p?.name).filter(Boolean) : (current.services || []));
+  const amenities = data.amenities !== undefined ? (Array.isArray(data.amenities) ? data.amenities : []) : current.amenities;
+  const contactEmail = data.contactEmail !== undefined ? data.contactEmail : current.contactEmail;
+  const contactPhone = data.contactPhone !== undefined ? data.contactPhone : current.contactPhone;
+  const requestedIsLive = data.isLive !== undefined
+    ? (data.isLive ? 1 : 0)
+    : (data.is_live !== undefined
+      ? (data.is_live ? 1 : 0)
+      : ((current as any).isLive !== undefined
+        ? ((current as any).isLive ? 1 : 0)
+        : 0));
 
-    // Vendors can only switch a listing on when it is approved and has an active plan.
-    const canGoLive = isAdminActor || (Boolean(current.verified) && current.subscriptionStatus === 'active' && Boolean(current.subscriptionExpiresAt));
-    if (!canGoLive && requestedLive === 1 && !current.isLive) {
-      throw new BadRequestException('Admin approval and an active plan are required before this service can go live.');
-    }
-    const isLive = canGoLive ? requestedLive : 0;
+  // Vendors can only switch a listing on when it is approved and has an active plan.
+  const canGoLive = isAdminActor || (Boolean(current.verified) && current.subscriptionStatus === 'active' && Boolean(current.subscriptionExpiresAt));
+  if(!canGoLive && requestedLive === 1 && !current.isLive) {
+  throw new BadRequestException('Admin approval and an active plan are required before this service can go live.');
+}
+const isLive = canGoLive ? requestedLive : 0;
+// Vendors can only switch a listing on when it is approved and has an active plan.
+const canGoLive = isAdminActor || (Boolean(current.verified) && current.subscriptionStatus === 'active' && Boolean(current.subscriptionExpiresAt));
+if (!canGoLive && requestedIsLive === 1 && !current.isLive) {
+  throw new BadRequestException('Admin approval and an active plan are required before this service can go live.');
+}
 
-    const currentPortfolio = current.portfolio || { images: current.images };
-    const rawVideos = data.videos !== undefined ? (Array.isArray(data.videos) ? data.videos : [data.videos]) : (current.videos || []);
-    const portfolio = data.portfolio || {
-      images: finalImagesArray,
-      videoUrl: data.video || (rawVideos && rawVideos[0]) || currentPortfolio.videoUrl || undefined,
-      videos: rawVideos,
-    };
+const currentPortfolio = current.portfolio || { images: current.images };
+const rawVideos = data.videos !== undefined ? (Array.isArray(data.videos) ? data.videos : [data.videos]) : (current.videos || []);
+const portfolio = data.portfolio || {
+  images: finalImagesArray,
+  videoUrl: data.video || (rawVideos && rawVideos[0]) || currentPortfolio.videoUrl || undefined,
+  videos: rawVideos,
+};
 
-    const pincode = data.pincode !== undefined ? (data.pincode ? String(data.pincode).trim() : null) : (data.location?.pincode !== undefined ? (data.location.pincode ? String(data.location.pincode).trim() : null) : ((current as any).pincode || null));
+const pincode = data.pincode !== undefined ? (data.pincode ? String(data.pincode).trim() : null) : (data.location?.pincode !== undefined ? (data.location.pincode ? String(data.location.pincode).trim() : null) : ((current as any).pincode || null));
 
-    const verified = isAdminActor && data.verified !== undefined
-      ? (data.verified ? 1 : 0)
-      : (current.verified ? 1 : 0);
+const verified = isAdminActor && data.verified !== undefined
+  ? (data.verified ? 1 : 0)
+  : (current.verified ? 1 : 0);
 
-    const badge = isAdminActor && data.badge !== undefined
-      ? data.badge
-      : (verified ? (current.badge || 'Verified Partner') : (current.badge === 'Verified Partner' ? '' : (current.badge || '')));
+const badge = isAdminActor && data.badge !== undefined
+  ? data.badge
+  : (verified ? (current.badge || 'Verified Partner') : (current.badge === 'Verified Partner' ? '' : (current.badge || '')));
 
-    const verificationStatus = isAdminActor && data.verificationStatus !== undefined
-      ? data.verificationStatus
-      : (current.verificationStatus || (verified ? 'VERIFIED' : 'PENDING'));
+const verificationStatus = isAdminActor && data.verificationStatus !== undefined
+  ? data.verificationStatus
+  : (current.verificationStatus || (verified ? 'VERIFIED' : 'PENDING'));
 
-    const isSuspended = isAdminActor
-      ? (data.isSuspended !== undefined
-        ? (data.isSuspended ? 1 : 0)
-        : (data.is_suspended !== undefined
-          ? (data.is_suspended ? 1 : 0)
-          : (current.isSuspended ? 1 : 0)))
-      : (current.isSuspended ? 1 : 0);
+const isSuspended = isAdminActor
+  ? (data.isSuspended !== undefined
+    ? (data.isSuspended ? 1 : 0)
+    : (data.is_suspended !== undefined
+      ? (data.is_suspended ? 1 : 0)
+      : (current.isSuspended ? 1 : 0)))
+  : (current.isSuspended ? 1 : 0);
 
-    // Non-admin vendors can only keep/set isLive=1 when not suspended AND holding an active unexpired subscription
-    const isLive = this.resolveEffectiveIsLive(current, requestedIsLive, isSuspended, isAdminActor);
+// Non-admin vendors can only keep/set isLive=1 when not suspended AND holding an active unexpired subscription
+const isLive = this.resolveEffectiveIsLive(current, requestedIsLive, isSuspended, isAdminActor);
 
-    const serviceStatus = isAdminActor
-      ? (data.serviceStatus !== undefined
-        ? data.serviceStatus
-        : (data.service_status !== undefined
-          ? data.service_status
-          : (isSuspended ? 'suspended' : (current.serviceStatus || 'active'))))
-      : (isSuspended ? 'suspended' : (current.serviceStatus || 'active'));
-    const suspensionReason = isAdminActor
-      ? (data.suspensionReason !== undefined
-        ? (data.suspensionReason || null)
-        : (data.suspension_reason !== undefined
-          ? (data.suspension_reason || null)
-          : (current.suspensionReason || null)))
-      : (current.suspensionReason || null);
-    const suspendedAt = isSuspended
-      ? (current.suspendedAt ? new Date(current.suspendedAt) : new Date())
-      : null;
+const serviceStatus = isAdminActor
+  ? (data.serviceStatus !== undefined
+    ? data.serviceStatus
+    : (data.service_status !== undefined
+      ? data.service_status
+      : (isSuspended ? 'suspended' : (current.serviceStatus || 'active'))))
+  : (isSuspended ? 'suspended' : (current.serviceStatus || 'active'));
+const suspensionReason = isAdminActor
+  ? (data.suspensionReason !== undefined
+    ? (data.suspensionReason || null)
+    : (data.suspension_reason !== undefined
+      ? (data.suspension_reason || null)
+      : (current.suspensionReason || null)))
+  : (current.suspensionReason || null);
+const suspendedAt = isSuspended
+  ? (current.suspendedAt ? new Date(current.suspendedAt) : new Date())
+  : null;
 
-    const latitude = data.latitude !== undefined && data.latitude !== null && data.latitude !== ''
-      ? Number(data.latitude)
-      : (data.location?.latitude ? Number(data.location.latitude) : (current.latitude ?? null));
-    const longitude = data.longitude !== undefined && data.longitude !== null && data.longitude !== ''
-      ? Number(data.longitude)
-      : (data.location?.longitude ? Number(data.location.longitude) : (current.longitude ?? null));
-    const googleMapsUrl = data.googleMapsUrl !== undefined
-      ? (data.googleMapsUrl || null)
-      : (data.google_maps_url !== undefined
-        ? (data.google_maps_url || null)
-        : (data.location?.googleMapsUrl !== undefined ? (data.location.googleMapsUrl || null) : (current.googleMapsUrl ?? null)));
-    const mapAddress = data.mapAddress !== undefined
-      ? (data.mapAddress || null)
-      : (data.map_address !== undefined
-        ? (data.map_address || null)
-        : (data.location?.mapAddress !== undefined ? (data.location.mapAddress || null) : (current.mapAddress ?? null)));
+const latitude = data.latitude !== undefined && data.latitude !== null && data.latitude !== ''
+  ? Number(data.latitude)
+  : (data.location?.latitude ? Number(data.location.latitude) : (current.latitude ?? null));
+const longitude = data.longitude !== undefined && data.longitude !== null && data.longitude !== ''
+  ? Number(data.longitude)
+  : (data.location?.longitude ? Number(data.location.longitude) : (current.longitude ?? null));
+const googleMapsUrl = data.googleMapsUrl !== undefined
+  ? (data.googleMapsUrl || null)
+  : (data.google_maps_url !== undefined
+    ? (data.google_maps_url || null)
+    : (data.location?.googleMapsUrl !== undefined ? (data.location.googleMapsUrl || null) : (current.googleMapsUrl ?? null)));
+const mapAddress = data.mapAddress !== undefined
+  ? (data.mapAddress || null)
+  : (data.map_address !== undefined
+    ? (data.map_address || null)
+    : (data.location?.mapAddress !== undefined ? (data.location.mapAddress || null) : (current.mapAddress ?? null)));
 
-    await this.db.query(
-      `UPDATE \`vendors\` SET
+await this.db.query(
+  `UPDATE \`vendors\` SET
         \`name\` = ?,
         \`business_owner\` = ?,
         \`category\` = ?,
@@ -826,279 +850,287 @@ export class VendorsService {
         \`suspension_reason\` = ?,
         \`suspended_at\` = ?
       WHERE \`id\` = ?`,
-      [
-        name,
-        businessOwner,
-        category,
-        subcategory,
-        coverImage,
-        JSON.stringify(finalImagesArray),
-        logo,
-        startingPrice,
-        priceUnit,
-        city,
-        area,
-        pincode,
-        latitude,
-        longitude,
-        googleMapsUrl,
-        mapAddress,
-        about,
-        JSON.stringify(services),
-        null,
-        JSON.stringify(amenities),
-        JSON.stringify(portfolio),
-        contactEmail,
-        contactPhone,
-        isLive,
-        verified,
-        badge,
-        verificationStatus,
-        serviceStatus,
-        isSuspended,
-        suspensionReason,
-        suspendedAt,
-        id,
-      ]
-    );
+  [
+    name,
+    businessOwner,
+    category,
+    subcategory,
+    coverImage,
+    JSON.stringify(finalImagesArray),
+    logo,
+    startingPrice,
+    priceUnit,
+    city,
+    area,
+    pincode,
+    latitude,
+    longitude,
+    googleMapsUrl,
+    mapAddress,
+    about,
+    JSON.stringify(services),
+    null,
+    JSON.stringify(amenities),
+    JSON.stringify(portfolio),
+    contactEmail,
+    contactPhone,
+    isLive,
+    verified,
+    badge,
+    verificationStatus,
+    serviceStatus,
+    isSuspended,
+    suspensionReason,
+    suspendedAt,
+    id,
+  ]
+);
 
-    // Support updating subscription fields if passed by administrator
-    if (
-      isAdminActor &&
-      (
-        data.subscriptionPlan !== undefined ||
-        data.subscriptionStatus !== undefined ||
-        data.subscriptionExpiresAt !== undefined ||
-        data.subscriptionAmount !== undefined ||
-        data.subscriptionStartDate !== undefined
-      )
-    ) {
-      const subPlan = data.subscriptionPlan !== undefined ? data.subscriptionPlan : (current.subscriptionPlan || null);
-      const subStatus = data.subscriptionStatus !== undefined ? data.subscriptionStatus : (current.subscriptionStatus || 'inactive');
-      const subAmount = data.subscriptionAmount !== undefined ? (Number(data.subscriptionAmount) || 0) : (current.subscriptionAmount || null);
-      const subStart = data.subscriptionStartDate !== undefined
-        ? (data.subscriptionStartDate ? new Date(data.subscriptionStartDate).toISOString().slice(0, 19).replace('T', ' ') : null)
-        : (current.subscriptionStartDate ? new Date(current.subscriptionStartDate).toISOString().slice(0, 19).replace('T', ' ') : null);
-      const subExpires = data.subscriptionExpiresAt !== undefined
-        ? (data.subscriptionExpiresAt ? new Date(data.subscriptionExpiresAt).toISOString().slice(0, 19).replace('T', ' ') : null)
-        : (current.subscriptionExpiresAt ? new Date(current.subscriptionExpiresAt).toISOString().slice(0, 19).replace('T', ' ') : null);
+// Support updating subscription fields if passed by administrator
+if (
+  isAdminActor &&
+  (
+    data.subscriptionPlan !== undefined ||
+    data.subscriptionStatus !== undefined ||
+    data.subscriptionExpiresAt !== undefined ||
+    data.subscriptionAmount !== undefined ||
+    data.subscriptionStartDate !== undefined
+  )
+) {
+  const subPlan = data.subscriptionPlan !== undefined ? data.subscriptionPlan : (current.subscriptionPlan || null);
+  const subStatus = data.subscriptionStatus !== undefined ? data.subscriptionStatus : (current.subscriptionStatus || 'inactive');
+  const subAmount = data.subscriptionAmount !== undefined ? (Number(data.subscriptionAmount) || 0) : (current.subscriptionAmount || null);
+  const subStart = data.subscriptionStartDate !== undefined
+    ? (data.subscriptionStartDate ? new Date(data.subscriptionStartDate).toISOString().slice(0, 19).replace('T', ' ') : null)
+    : (current.subscriptionStartDate ? new Date(current.subscriptionStartDate).toISOString().slice(0, 19).replace('T', ' ') : null);
+  const subExpires = data.subscriptionExpiresAt !== undefined
+    ? (data.subscriptionExpiresAt ? new Date(data.subscriptionExpiresAt).toISOString().slice(0, 19).replace('T', ' ') : null)
+    : (current.subscriptionExpiresAt ? new Date(current.subscriptionExpiresAt).toISOString().slice(0, 19).replace('T', ' ') : null);
 
-      await this.db.query(
-        `UPDATE \`vendors\` SET
+  await this.db.query(
+    `UPDATE \`vendors\` SET
           \`subscription_plan\` = ?,
           \`subscription_status\` = ?,
           \`subscription_amount\` = ?,
           \`subscription_start_date\` = ?,
           \`subscription_expires_at\` = ?
         WHERE \`id\` = ?`,
-        [subPlan, subStatus, subAmount, subStart, subExpires, id]
-      );
-    }
+    [subPlan, subStatus, subAmount, subStart, subExpires, id]
+  );
+}
 
-    if (data.packages !== undefined && Array.isArray(data.packages)) {
-      await this.syncVendorPackages(id, data.packages);
-    }
+if (data.packages !== undefined && Array.isArray(data.packages)) {
+  await this.syncVendorPackages(id, data.packages);
+}
 
-    return (await this.findById(id, actor))!;
+return (await this.findById(id, actor))!;
   }
 
-  async suspendService(id: string, suspend: boolean, reason?: string): Promise<Vendor> {
-    const current = await this.findById(id);
-    if (!current) {
-      throw new NotFoundException(`Vendor with ID ${id} not found`);
-    }
+  async suspendService(id: string, suspend: boolean, reason ?: string): Promise < Vendor > {
+  const current = await this.findById(id);
+  if(!current) {
+    throw new NotFoundException(`Vendor with ID ${id} not found`);
+  }
 
     const isSuspended = suspend ? 1 : 0;
-    const serviceStatus = suspend ? 'suspended' : 'active';
-    const isLive = suspend ? 0 : 1;
-    const suspensionReason = suspend ? (reason || 'Service suspended by Administrator') : null;
-    const suspendedAt = suspend ? new Date() : null;
+  const serviceStatus = suspend ? 'suspended' : 'active';
+  const isLive = suspend ? 0 : 1;
+  const suspensionReason = suspend ? (reason || 'Service suspended by Administrator') : null;
+  const suspendedAt = suspend ? new Date() : null;
+  const serviceStatus = suspend ? 'suspended' : 'active';
+  const hasActiveSub =
+    current.subscriptionStatus === 'active' &&
+    Boolean(current.subscriptionExpiresAt) &&
+    new Date(current.subscriptionExpiresAt!) > new Date();
+  const isLive = suspend ? 0 : (Boolean(current.verified) && hasActiveSub ? 1 : 0);
+  const suspensionReason = suspend ? (reason || 'Service suspended by Administrator') : null;
+  const suspendedAt = suspend ? new Date() : null;
 
-    await this.db.query(
-      `UPDATE \`vendors\` SET
+  await this.db.query(
+    `UPDATE \`vendors\` SET
         \`is_suspended\` = ?,
         \`service_status\` = ?,
         \`is_live\` = ?,
         \`suspension_reason\` = ?,
         \`suspended_at\` = ?
       WHERE \`id\` = ?`,
-      [isSuspended, serviceStatus, isLive, suspensionReason, suspendedAt, id]
-    );
+    [isSuspended, serviceStatus, isLive, suspensionReason, suspendedAt, id]
+  );
 
-    // Save notification in database for both the vendor and admin
-    const vendorTarget = current.contactEmail || (current as any).businessOwner || id;
-    if (suspend) {
-      // Vendor notification
-      await this.db.query(
-        `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
+  // Save notification in database for both the vendor and admin
+  const vendorTarget = current.contactEmail || (current as any).businessOwner || id;
+  if(suspend) {
+    // Vendor notification
+    await this.db.query(
+      `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
          VALUES (?, ?, 'vendor', ?, ?, 'alert', 'Just now', 0, '/vendor-dashboard?tab=services')`,
-        [
-          `notif-${Date.now()}-ven-susp`,
-          vendorTarget,
-          `Service "${current.name}" Suspended`,
-          `Your service listing "${current.name}" has been suspended by admin. Reason: ${suspensionReason}. It is temporarily hidden from customer portal searches.`,
-        ]
-      ).catch(() => {});
+      [
+        `notif-${Date.now()}-ven-susp`,
+        vendorTarget,
+        `Service "${current.name}" Suspended`,
+        `Your service listing "${current.name}" has been suspended by admin. Reason: ${suspensionReason}. It is temporarily hidden from customer portal searches.`,
+      ]
+    ).catch(() => { });
 
-      // Admin notification log
-      await this.db.query(
-        `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
+    // Admin notification log
+    await this.db.query(
+      `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
          VALUES (?, 'admin', 'admin', ?, ?, 'alert', 'Just now', 0, '/admin?tab=vendors')`,
-        [
-          `notif-${Date.now()}-adm-susp`,
-          `Service "${current.name}" Suspended`,
-          `Admin suspended service listing "${current.name}". Reason: ${suspensionReason}.`,
-        ]
-      ).catch(() => {});
-    } else {
-      // Vendor notification
-      await this.db.query(
-        `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
+      [
+        `notif-${Date.now()}-adm-susp`,
+        `Service "${current.name}" Suspended`,
+        `Admin suspended service listing "${current.name}". Reason: ${suspensionReason}.`,
+      ]
+    ).catch(() => { });
+  } else {
+    // Vendor notification
+    await this.db.query(
+      `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
          VALUES (?, ?, 'vendor', ?, ?, 'success', 'Just now', 0, '/vendor-dashboard?tab=services')`,
-        [
-          `notif-${Date.now()}-ven-react`,
-          vendorTarget,
-          `Service "${current.name}" Reactivated & Live`,
-          `Great news! Your service listing "${current.name}" has been reactivated by admin and is now live on PlanZoo.`,
-        ]
-      ).catch(() => {});
+      [
+        `notif-${Date.now()}-ven-react`,
+        vendorTarget,
+        `Service "${current.name}" Reactivated & Live`,
+        `Great news! Your service listing "${current.name}" has been reactivated by admin and is now live on PlanZoo.`,
+      ]
+    ).catch(() => { });
 
-      // Admin notification log
-      await this.db.query(
-        `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
+    // Admin notification log
+    await this.db.query(
+      `INSERT INTO \`notifications\` (\`id\`, \`user_id\`, \`target_role\`, \`title\`, \`message\`, \`type\`, \`timestamp\`, \`is_read\`, \`link\`)
          VALUES (?, 'admin', 'admin', ?, ?, 'success', 'Just now', 0, '/admin?tab=vendors')`,
-        [
-          `notif-${Date.now()}-adm-react`,
-          `Service "${current.name}" Reactivated`,
-          `Service listing "${current.name}" was reactivated and restored to live status.`,
-        ]
-      ).catch(() => {});
-    }
-
-    return (await this.findById(id))!;
+      [
+        `notif-${Date.now()}-adm-react`,
+        `Service "${current.name}" Reactivated`,
+        `Service listing "${current.name}" was reactivated and restored to live status.`,
+      ]
+    ).catch(() => { });
   }
 
-  async updateOwner(id: string, businessOwner: string): Promise<Vendor> {
-    const current = await this.findById(id);
-    if (!current) {
-      throw new NotFoundException(`Vendor with ID ${id} not found`);
-    }
+    return(await this.findById(id))!;
+  }
+
+  async updateOwner(id: string, businessOwner: string): Promise < Vendor > {
+  const current = await this.findById(id);
+  if(!current) {
+    throw new NotFoundException(`Vendor with ID ${id} not found`);
+  }
 
     await this.db.query(
-      `UPDATE \`vendors\` SET \`business_owner\` = ? WHERE \`id\` = ?`,
-      [businessOwner ? businessOwner.trim() : null, id]
-    );
+    `UPDATE \`vendors\` SET \`business_owner\` = ? WHERE \`id\` = ?`,
+    [businessOwner ? businessOwner.trim() : null, id]
+  );
 
-    return (await this.findById(id))!;
+  return(await this.findById(id))!;
   }
 
-  async delete(id: string): Promise<boolean> {
-    await this.db.query('DELETE FROM `vendor_packages` WHERE `vendor_id` = ?', [id]);
-    await this.db.query('DELETE FROM `reviews` WHERE `vendor_id` = ?', [id]);
-    await this.db.query('DELETE FROM `vendors` WHERE `id` = ?', [id]);
-    return true;
-  }
+  async delete (id: string): Promise < boolean > {
+  await this.db.query('DELETE FROM `vendor_packages` WHERE `vendor_id` = ?', [id]);
+  await this.db.query('DELETE FROM `reviews` WHERE `vendor_id` = ?', [id]);
+  await this.db.query('DELETE FROM `vendors` WHERE `id` = ?', [id]);
+  return true;
+}
 
   // Direct Package / Subservice CRUD methods for vendor_packages table
-  async getPackages(vendorId: string): Promise<VendorPackage[]> {
-    const rows = await this.db.query(
-      'SELECT * FROM `vendor_packages` WHERE `vendor_id` = ? ORDER BY `display_order` ASC, `created_at` ASC',
-      [vendorId]
-    );
-    return rows.map((r: any) => this.mapPackageRow(r));
-  }
+  async getPackages(vendorId: string): Promise < VendorPackage[] > {
+  const rows = await this.db.query(
+    'SELECT * FROM `vendor_packages` WHERE `vendor_id` = ? ORDER BY `display_order` ASC, `created_at` ASC',
+    [vendorId]
+  );
+  return rows.map((r: any) => this.mapPackageRow(r));
+}
 
-  async getPackage(vendorId: string, pkgId: string): Promise<VendorPackage | null> {
-    const rows = await this.db.query(
-      'SELECT * FROM `vendor_packages` WHERE `vendor_id` = ? AND `id` = ? LIMIT 1',
-      [vendorId, pkgId]
-    );
-    if (!rows || rows.length === 0) return null;
-    return this.mapPackageRow(rows[0]);
+  async getPackage(vendorId: string, pkgId: string): Promise < VendorPackage | null > {
+  const rows = await this.db.query(
+    'SELECT * FROM `vendor_packages` WHERE `vendor_id` = ? AND `id` = ? LIMIT 1',
+    [vendorId, pkgId]
+  );
+  if(!rows || rows.length === 0) return null;
+return this.mapPackageRow(rows[0]);
   }
 
   private resolveEffectiveIsLive(
-    vendor: Partial<Vendor> | null | undefined,
-    requestedIsLive: number,
-    isSuspended: number | boolean,
-    isAdminActor: boolean,
-  ): number {
-    if (isAdminActor) return requestedIsLive ? 1 : 0;
-    const hasActiveUnexpiredSub =
-      vendor?.subscriptionStatus === 'active' &&
-      Boolean(vendor?.subscriptionExpiresAt) &&
-      new Date(vendor.subscriptionExpiresAt!).getTime() > Date.now();
-    return Boolean(isSuspended) || !hasActiveUnexpiredSub ? 0 : (requestedIsLive ? 1 : 0);
+  vendor: Partial<Vendor> | null | undefined,
+  requestedIsLive: number,
+  isSuspended: number | boolean,
+  isAdminActor: boolean,
+): number {
+  if (isAdminActor) return requestedIsLive ? 1 : 0;
+  const hasActiveUnexpiredSub =
+    vendor?.subscriptionStatus === 'active' &&
+    Boolean(vendor?.subscriptionExpiresAt) &&
+    new Date(vendor.subscriptionExpiresAt!).getTime() > Date.now();
+  return Boolean(isSuspended) || !hasActiveUnexpiredSub ? 0 : (requestedIsLive ? 1 : 0);
+}
+
+  async createPackage(vendorId: string, pkgData: any, actor ?: AuthenticatedUser): Promise < VendorPackage > {
+  const isAdminActor = actor?.role === 'admin';
+  const vendor = await this.findById(vendorId, actor);
+  if(vendor) {
+    const limits = await this.resolveSubscriptionLimits(vendor.subscriptionPlan, vendor.subscriptionStatus, vendor.subscriptionExpiresAt);
+    const existing = await this.getPackages(vendorId);
+    if (existing.length >= limits.maxSubServices) {
+      throw new BadRequestException(
+        `Subscription plan limit reached! Your ${limits.tierName} allows up to ${limits.maxSubServices} sub-service(s). You have reached this limit (${existing.length} sub-services registered). Please upgrade your subscription plan to add more sub-services.`
+      );
+    }
   }
 
-  async createPackage(vendorId: string, pkgData: any, actor?: AuthenticatedUser): Promise<VendorPackage> {
-    const isAdminActor = actor?.role === 'admin';
-    const vendor = await this.findById(vendorId, actor);
-    if (vendor) {
-      const limits = await this.resolveSubscriptionLimits(vendor.subscriptionPlan, vendor.subscriptionStatus, vendor.subscriptionExpiresAt);
-      const existing = await this.getPackages(vendorId);
-      if (existing.length >= limits.maxSubServices) {
-        throw new BadRequestException(
-          `Subscription plan limit reached! Your ${limits.tierName} allows up to ${limits.maxSubServices} sub-service(s). You have reached this limit (${existing.length} sub-services registered). Please upgrade your subscription plan to add more sub-services.`
-        );
-      }
-    }
-
     let id = pkgData.id || generateId('pkg');
-    const taken: any[] = await this.db.query('SELECT `id` FROM `vendor_packages` WHERE `id` = ? LIMIT 1', [id]);
-    if (taken.length > 0) {
-      id = `pkg-${randomUUID()}`;
-    }
-    const requestedIsLive = pkgData.isLive !== undefined ? (pkgData.isLive ? 1 : 0) : 0;
-    const isLive = this.resolveEffectiveIsLive(vendor, requestedIsLive, vendor?.isSuspended || false, isAdminActor);
-    const price = Number.isFinite(Number(pkgData.price)) ? Math.max(0, Math.round(Number(pkgData.price))) : 0;
-    await this.db.query(
-      `INSERT INTO \`vendor_packages\` (
+  const taken: any[] = await this.db.query('SELECT `id` FROM `vendor_packages` WHERE `id` = ? LIMIT 1', [id]);
+  if(taken.length > 0) {
+  id = `pkg-${randomUUID()}`;
+}
+const requestedIsLive = pkgData.isLive !== undefined ? (pkgData.isLive ? 1 : 0) : 0;
+const isLive = this.resolveEffectiveIsLive(vendor, requestedIsLive, vendor?.isSuspended || false, isAdminActor);
+const price = Number.isFinite(Number(pkgData.price)) ? Math.max(0, Math.round(Number(pkgData.price))) : 0;
+await this.db.query(
+  `INSERT INTO \`vendor_packages\` (
         \`id\`, \`vendor_id\`, \`name\`, \`price\`, \`description\`, \`popular\`,
         \`features\`, \`media\`, \`images\`, \`video\`, \`is_live\`, \`display_order\`
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        vendorId,
-        pkgData.name || 'Package',
-        price,
-        pkgData.description || '',
-        pkgData.popular ? 1 : 0,
-        JSON.stringify(Array.isArray(pkgData.features) ? pkgData.features : []),
-        JSON.stringify(Array.isArray(pkgData.media) ? pkgData.media : []),
-        JSON.stringify(Array.isArray(pkgData.images) ? pkgData.images : []),
-        pkgData.video || '',
-        isLive,
-        pkgData.displayOrder || 0,
-      ]
-    );
-    return (await this.getPackage(vendorId, id))!;
+  [
+    id,
+    vendorId,
+    pkgData.name || 'Package',
+    price,
+    pkgData.description || '',
+    pkgData.popular ? 1 : 0,
+    JSON.stringify(Array.isArray(pkgData.features) ? pkgData.features : []),
+    JSON.stringify(Array.isArray(pkgData.media) ? pkgData.media : []),
+    JSON.stringify(Array.isArray(pkgData.images) ? pkgData.images : []),
+    pkgData.video || '',
+    isLive,
+    pkgData.displayOrder || 0,
+  ]
+);
+return (await this.getPackage(vendorId, id))!;
   }
 
-  async updatePackage(vendorId: string, pkgId: string, pkgData: any, actor?: AuthenticatedUser): Promise<VendorPackage> {
-    const isAdminActor = actor?.role === 'admin';
-    const [current, vendor] = await Promise.all([
-      this.getPackage(vendorId, pkgId),
-      this.findById(vendorId, actor),
-    ]);
-    if (!current) {
-      throw new NotFoundException(`Package with ID ${pkgId} not found under vendor ${vendorId}`);
-    }
+  async updatePackage(vendorId: string, pkgId: string, pkgData: any, actor ?: AuthenticatedUser): Promise < VendorPackage > {
+  const isAdminActor = actor?.role === 'admin';
+  const [current, vendor] = await Promise.all([
+    this.getPackage(vendorId, pkgId),
+    this.findById(vendorId, actor),
+  ]);
+  if(!current) {
+    throw new NotFoundException(`Package with ID ${pkgId} not found under vendor ${vendorId}`);
+  }
     const name = pkgData.name !== undefined ? pkgData.name : current.name;
-    const rawPrice = pkgData.price !== undefined ? Number(pkgData.price) : current.price;
-    const price = Number.isFinite(rawPrice) ? Math.max(0, Math.round(rawPrice)) : 0;
-    const description = pkgData.description !== undefined ? pkgData.description : current.description;
-    const popular = pkgData.popular !== undefined ? (pkgData.popular ? 1 : 0) : (current.popular ? 1 : 0);
-    const features = pkgData.features !== undefined ? pkgData.features : current.features;
-    const media = pkgData.media !== undefined ? pkgData.media : (current as any).media;
-    const images = pkgData.images !== undefined ? pkgData.images : current.images;
-    const video = pkgData.video !== undefined ? pkgData.video : current.video;
-    const requestedIsLive = pkgData.isLive !== undefined ? (pkgData.isLive ? 1 : 0) : (current.isLive ? 1 : 0);
-    const isLive = this.resolveEffectiveIsLive(vendor, requestedIsLive, vendor?.isSuspended || false, isAdminActor);
-    const displayOrder = pkgData.displayOrder !== undefined ? Number(pkgData.displayOrder) : 0;
+  const rawPrice = pkgData.price !== undefined ? Number(pkgData.price) : current.price;
+  const price = Number.isFinite(rawPrice) ? Math.max(0, Math.round(rawPrice)) : 0;
+  const description = pkgData.description !== undefined ? pkgData.description : current.description;
+  const popular = pkgData.popular !== undefined ? (pkgData.popular ? 1 : 0) : (current.popular ? 1 : 0);
+  const features = pkgData.features !== undefined ? pkgData.features : current.features;
+  const media = pkgData.media !== undefined ? pkgData.media : (current as any).media;
+  const images = pkgData.images !== undefined ? pkgData.images : current.images;
+  const video = pkgData.video !== undefined ? pkgData.video : current.video;
+  const requestedIsLive = pkgData.isLive !== undefined ? (pkgData.isLive ? 1 : 0) : (current.isLive ? 1 : 0);
+  const isLive = this.resolveEffectiveIsLive(vendor, requestedIsLive, vendor?.isSuspended || false, isAdminActor);
+  const displayOrder = pkgData.displayOrder !== undefined ? Number(pkgData.displayOrder) : 0;
 
-    await this.db.query(
-      `UPDATE \`vendor_packages\` SET
+  await this.db.query(
+    `UPDATE \`vendor_packages\` SET
         \`name\` = ?,
         \`price\` = ?,
         \`description\` = ?,
@@ -1110,95 +1142,95 @@ export class VendorsService {
         \`is_live\` = ?,
         \`display_order\` = ?
       WHERE \`id\` = ? AND \`vendor_id\` = ?`,
-      [
-        name,
-        price,
-        description,
-        popular,
-        JSON.stringify(Array.isArray(features) ? features : []),
-        JSON.stringify(Array.isArray(media) ? media : []),
-        JSON.stringify(Array.isArray(images) ? images : []),
-        video || '',
-        isLive,
-        displayOrder,
-        pkgId,
-        vendorId,
-      ]
-    );
-    return (await this.getPackage(vendorId, pkgId))!;
-  }
-
-  async deletePackage(vendorId: string, pkgId: string): Promise<boolean> {
-    await this.db.query('DELETE FROM `vendor_packages` WHERE `id` = ? AND `vendor_id` = ?', [
+    [
+      name,
+      price,
+      description,
+      popular,
+      JSON.stringify(Array.isArray(features) ? features : []),
+      JSON.stringify(Array.isArray(media) ? media : []),
+      JSON.stringify(Array.isArray(images) ? images : []),
+      video || '',
+      isLive,
+      displayOrder,
       pkgId,
       vendorId,
-    ]);
-    return true;
+    ]
+  );
+  return(await this.getPackage(vendorId, pkgId))!;
   }
+
+  async deletePackage(vendorId: string, pkgId: string): Promise < boolean > {
+  await this.db.query('DELETE FROM `vendor_packages` WHERE `id` = ? AND `vendor_id` = ?', [
+    pkgId,
+    vendorId,
+  ]);
+  return true;
+}
 
   // ============================================================
   // VENDOR VISIT COUNT & VISITOR ANALYTICS
   // ============================================================
 
   async recordVisit(vendorId: string, data: any) {
-    // Strictly ignore visits from unauthenticated visitors (without login)
-    const rawVisitorId = data.visitorId;
-    if (
-      !rawVisitorId ||
-      typeof rawVisitorId !== 'string' ||
-      rawVisitorId.startsWith('guest-') ||
-      rawVisitorId.trim() === '' ||
-      rawVisitorId.toLowerCase() === 'anonymous'
-    ) {
-      return { ignored: true, message: 'Visit not recorded: only visits from logged-in users are counted.' };
-    }
-
-    const visitorId = rawVisitorId.trim();
-
-    // Verify that visitor exists as a registered user in MySQL database
-    const userRows: any[] = await this.db.query('SELECT id, name FROM `users` WHERE `id` = ? LIMIT 1', [visitorId]);
-    if (!userRows || userRows.length === 0) {
-      return { ignored: true, message: 'Visit not recorded: visitor is not a registered logged-in user.' };
-    }
-
-    const realUser = userRows[0];
-    const visitorName = realUser.name || data.visitorName || 'Registered Customer';
-    const id = 'vis-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
-    const pageUrl = data.pageUrl || `/vendors/${vendorId}`;
-    const subserviceId = data.subserviceId || null;
-    const subserviceName = data.subserviceName || null;
-    const city = data.city || '';
-    const referrer = data.referrer || 'Direct';
-    const device = data.device || 'Unknown';
-    const ipAddress = data.ipAddress || null;
-
-    await this.db.query(
-      `INSERT INTO \`vendor_visits\` (\`id\`, \`vendor_id\`, \`visitor_id\`, \`visitor_name\`, \`page_url\`, \`subservice_id\`, \`subservice_name\`, \`city\`, \`referrer\`, \`device\`, \`ip_address\`, \`visited_at\`)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [id, vendorId, visitorId, visitorName, pageUrl, subserviceId, subserviceName, city, referrer, device, ipAddress]
-    );
-
-    return { id, vendorId, visitorId, visitedAt: new Date().toISOString() };
+  // Strictly ignore visits from unauthenticated visitors (without login)
+  const rawVisitorId = data.visitorId;
+  if (
+    !rawVisitorId ||
+    typeof rawVisitorId !== 'string' ||
+    rawVisitorId.startsWith('guest-') ||
+    rawVisitorId.trim() === '' ||
+    rawVisitorId.toLowerCase() === 'anonymous'
+  ) {
+    return { ignored: true, message: 'Visit not recorded: only visits from logged-in users are counted.' };
   }
+
+  const visitorId = rawVisitorId.trim();
+
+  // Verify that visitor exists as a registered user in MySQL database
+  const userRows: any[] = await this.db.query('SELECT id, name FROM `users` WHERE `id` = ? LIMIT 1', [visitorId]);
+  if (!userRows || userRows.length === 0) {
+    return { ignored: true, message: 'Visit not recorded: visitor is not a registered logged-in user.' };
+  }
+
+  const realUser = userRows[0];
+  const visitorName = realUser.name || data.visitorName || 'Registered Customer';
+  const id = 'vis-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+  const pageUrl = data.pageUrl || `/vendors/${vendorId}`;
+  const subserviceId = data.subserviceId || null;
+  const subserviceName = data.subserviceName || null;
+  const city = data.city || '';
+  const referrer = data.referrer || 'Direct';
+  const device = data.device || 'Unknown';
+  const ipAddress = data.ipAddress || null;
+
+  await this.db.query(
+    `INSERT INTO \`vendor_visits\` (\`id\`, \`vendor_id\`, \`visitor_id\`, \`visitor_name\`, \`page_url\`, \`subservice_id\`, \`subservice_name\`, \`city\`, \`referrer\`, \`device\`, \`ip_address\`, \`visited_at\`)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+    [id, vendorId, visitorId, visitorName, pageUrl, subserviceId, subserviceName, city, referrer, device, ipAddress]
+  );
+
+  return { id, vendorId, visitorId, visitedAt: new Date().toISOString() };
+}
 
   // ============================================================
   // VENDOR LEADS TRACKING & ANALYTICS (Chat, WhatsApp, Call)
   // ============================================================
 
   async recordLead(vendorId: string, data: any) {
-    const customerId = data.customerId || null;
-    const customerName = data.customerName || 'Anonymous Customer';
-    const customerPhone = data.customerPhone || null;
-    const customerEmail = data.customerEmail || null;
-    const type = data.type || 'chat'; // 'chat' | 'whatsapp' | 'call'
-    const subserviceId = data.subserviceId || null;
-    const subserviceName = data.subserviceName || null;
-    const notes = data.notes || null;
+  const customerId = data.customerId || null;
+  const customerName = data.customerName || 'Anonymous Customer';
+  const customerPhone = data.customerPhone || null;
+  const customerEmail = data.customerEmail || null;
+  const type = data.type || 'chat'; // 'chat' | 'whatsapp' | 'call'
+  const subserviceId = data.subserviceId || null;
+  const subserviceName = data.subserviceName || null;
+  const notes = data.notes || null;
 
-    // Deduplication check: if a lead of the same type from this customer was already recorded for this vendor in the last 15 minutes, do not duplicate
-    try {
-      const recentCheck: any = await this.db.query(
-        `SELECT id, created_at FROM \`vendor_leads\` 
+  // Deduplication check: if a lead of the same type from this customer was already recorded for this vendor in the last 15 minutes, do not duplicate
+  try {
+    const recentCheck: any = await this.db.query(
+      `SELECT id, created_at FROM \`vendor_leads\` 
          WHERE vendor_id = ? 
            AND type = ? 
            AND (
@@ -1209,59 +1241,74 @@ export class VendorsService {
            )
            AND created_at >= SUBDATE(NOW(), INTERVAL 15 MINUTE)
          ORDER BY created_at DESC LIMIT 1`,
-        [vendorId, type, customerId || '', customerEmail || '', customerPhone || '', customerName]
-      );
-
-      if (recentCheck && recentCheck.length > 0) {
-        return {
-          id: recentCheck[0].id,
-          vendorId,
-          customerName,
-          type,
-          subserviceName,
-          createdAt: recentCheck[0].created_at,
-          isDuplicate: true,
-        };
-      }
-    } catch {}
-
-    const id = 'lead-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
-    const vendorName = data.vendorName || null;
-
-    await this.db.query(
-      `INSERT INTO \`vendor_leads\` (\`id\`, \`vendor_id\`, \`vendor_name\`, \`customer_id\`, \`customer_name\`, \`customer_phone\`, \`customer_email\`, \`type\`, \`subservice_id\`, \`subservice_name\`, \`notes\`, \`created_at\`)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [
-        id,
-        vendorId,
-        vendorName,
-        customerId,
-        customerName,
-        customerPhone,
-        customerEmail,
-        type,
-        subserviceId,
-        subserviceName,
-        notes,
-      ]
+      [vendorId, type, customerId || '', customerEmail || '', customerPhone || '', customerName]
     );
 
-    return {
+    if (recentCheck && recentCheck.length > 0) {
+      return {
+        id: recentCheck[0].id,
+        vendorId,
+        customerName,
+        type,
+        subserviceName,
+        createdAt: recentCheck[0].created_at,
+        isDuplicate: true,
+      };
+    }
+  } catch { }
+
+  const id = 'lead-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+  const vendorName = data.vendorName || null;
+
+  await this.db.query(
+    `INSERT INTO \`vendor_leads\` (\`id\`, \`vendor_id\`, \`vendor_name\`, \`customer_id\`, \`customer_name\`, \`customer_phone\`, \`customer_email\`, \`type\`, \`subservice_id\`, \`subservice_name\`, \`notes\`, \`created_at\`)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+    [
       id,
       vendorId,
+      vendorName,
+      customerId,
       customerName,
+      customerPhone,
+      customerEmail,
       type,
+      subserviceId,
       subserviceName,
-      createdAt: new Date().toISOString(),
+      notes,
+    ]
+  );
+
+  return {
+    id,
+    vendorId,
+    customerName,
+    type,
+    subserviceName,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+  async getLeadAnalytics(vendorIds: string[]) {
+  let targetIds = Array.isArray(vendorIds) ? vendorIds.filter(Boolean) : [];
+  if (targetIds.length === 0) {
+    const allVendors: any = await this.db.query('SELECT id FROM `vendors`');
+    targetIds = allVendors.map((v: any) => v.id);
+  }
+  if (targetIds.length === 0) {
+    return {
+      totalLeads: 0,
+      chatLeads: 0,
+      whatsappLeads: 0,
+      callLeads: 0,
+      todayLeads: 0,
+      monthLeads: 0,
+      leads: [],
     };
   }
 
+  const placeholders = targetIds.map(() => '?').join(',');
   async getLeadAnalytics(vendorIds: string[]) {
-    let targetIds = Array.isArray(vendorIds) ? vendorIds.filter(Boolean) : [];
-    if (targetIds.length === 0) {
-      const allVendors: any = await this.db.query('SELECT id FROM `vendors`');
-      targetIds = allVendors.map((v: any) => v.id);
-    }
+    const targetIds = Array.isArray(vendorIds) ? vendorIds.filter(Boolean) : [];
     if (targetIds.length === 0) {
       return {
         totalLeads: 0,
@@ -1273,8 +1320,6 @@ export class VendorsService {
         leads: [],
       };
     }
-
-    const placeholders = targetIds.map(() => '?').join(',');
 
     const totalRows: any = await this.db.query(
       `SELECT COUNT(*) as count FROM \`vendor_leads\` WHERE vendor_id IN (${placeholders})`,
@@ -1709,15 +1754,15 @@ export class VendorsService {
   async subscribeVendor(
     vendorId: string,
     dto: {
-      planDuration: 'monthly' | '6months' | 'yearly';
-      amount: number;
-      paymentMethod?: string;
-      tier?: string;
-    },
-    actor?: AuthenticatedUser,
-  ): Promise<{ vendor: Vendor; subscription: VendorSubscription }> {
+    planDuration: 'monthly' | '6months' | 'yearly';
+    amount: number;
+    paymentMethod?: string;
+    tier?: string;
+  },
+    actor ?: AuthenticatedUser,
+  ): Promise < { vendor: Vendor; subscription: VendorSubscription } > {
     const current = await this.findById(vendorId, actor);
-    if (!current) {
+    if(!current) {
       throw new NotFoundException(`Vendor with ID ${vendorId} not found`);
     }
 
@@ -1731,87 +1776,87 @@ export class VendorsService {
       const planRows: any[] = await this.db.query(
         'SELECT `id`, `name`, `monthly_price`, `six_month_price`, `yearly_price` FROM `subscription_plans` WHERE `is_active` = 1'
       );
-      if (Array.isArray(planRows) && planRows.length > 0) {
-        const lowerTier = tier.toLowerCase();
-        const matchedPlan = lowerTier
-          ? planRows.find((p) => {
-              const pName = String(p.name || '').toLowerCase();
-              const pId = String(p.id || '').toLowerCase();
-              return pId === lowerTier || pName === lowerTier || pName.includes(lowerTier) || lowerTier.includes(pName);
-            })
-          : planRows[0];
-        if (matchedPlan) {
-          const serverPrice =
-            duration === 'yearly'
-              ? Number(matchedPlan.yearly_price)
-              : duration === '6months'
-              ? Number(matchedPlan.six_month_price)
-              : Number(matchedPlan.monthly_price);
-          if (Number.isFinite(serverPrice) && serverPrice > 0) {
-            amount = serverPrice;
-          }
-        }
+      if(Array.isArray(planRows) && planRows.length > 0) {
+    const lowerTier = tier.toLowerCase();
+    const matchedPlan = lowerTier
+      ? planRows.find((p) => {
+        const pName = String(p.name || '').toLowerCase();
+        const pId = String(p.id || '').toLowerCase();
+        return pId === lowerTier || pName === lowerTier || pName.includes(lowerTier) || lowerTier.includes(pName);
+      })
+      : planRows[0];
+    if (matchedPlan) {
+      const serverPrice =
+        duration === 'yearly'
+          ? Number(matchedPlan.yearly_price)
+          : duration === '6months'
+            ? Number(matchedPlan.six_month_price)
+            : Number(matchedPlan.monthly_price);
+      if (Number.isFinite(serverPrice) && serverPrice > 0) {
+        amount = serverPrice;
       }
-    } catch {}
-
-    const planName = tier ? `${duration}_${tier}` : duration;
-    const subId = `sub-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-    const txnId = `PLZ-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
-
-    const now = new Date();
-
-    // Enforce business rule: A vendor with an active unexpired plan CANNOT take another plan until the current one expires!
-    if (
-      current.subscriptionExpiresAt &&
-      new Date(current.subscriptionExpiresAt).getTime() > now.getTime() &&
-      current.subscriptionStatus === 'active'
-    ) {
-      const activeExpiry = new Date(current.subscriptionExpiresAt);
-      const formattedDate = this.formatDisplayDate(activeExpiry);
-      const planInfo = this.parsePlanDetails(current.subscriptionPlan, current.subscriptionAmount);
-      throw new BadRequestException(
-        `Active subscription in effect! You already have an active subscription (${planInfo.planLabel}) valid until ${formattedDate}. You cannot take or switch to another plan until your current subscription expires.`
-      );
     }
+  }
+} catch { }
 
-    const startDate = now;
-    const expiresAt = new Date(now);
-    if (duration === 'monthly') {
-      expiresAt.setMonth(expiresAt.getMonth() + 1);
-    } else if (duration === '6months') {
-      expiresAt.setMonth(expiresAt.getMonth() + 6);
-    } else if (duration === 'yearly') {
-      expiresAt.setFullYear(expiresAt.getFullYear() + 1);
-    } else {
-      expiresAt.setMonth(expiresAt.getMonth() + 1);
-    }
+const planName = tier ? `${duration}_${tier}` : duration;
+const subId = `sub-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+const txnId = `PLZ-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-    const formatSqlDate = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
-    const sqlStartDate = formatSqlDate(startDate);
-    const sqlExpiresAt = formatSqlDate(expiresAt);
+const now = new Date();
 
-    const isPremium = planName.toLowerCase().includes('premium');
-    const isGrowth = planName.toLowerCase().includes('growth');
-    const badge = isPremium ? 'Premium Partner' : isGrowth ? 'Growth Partner' : 'Verified Partner';
-    const featured = isPremium ? 1 : 0;
+// Enforce business rule: A vendor with an active unexpired plan CANNOT take another plan until the current one expires!
+if (
+  current.subscriptionExpiresAt &&
+  new Date(current.subscriptionExpiresAt).getTime() > now.getTime() &&
+  current.subscriptionStatus === 'active'
+) {
+  const activeExpiry = new Date(current.subscriptionExpiresAt);
+  const formattedDate = this.formatDisplayDate(activeExpiry);
+  const planInfo = this.parsePlanDetails(current.subscriptionPlan, current.subscriptionAmount);
+  throw new BadRequestException(
+    `Active subscription in effect! You already have an active subscription (${planInfo.planLabel}) valid until ${formattedDate}. You cannot take or switch to another plan until your current subscription expires.`
+  );
+}
 
-    // Atomically expire prior subscriptions, insert the new subscription, and activate vendor listing
-    await this.db.withTransaction(async (conn) => {
-      await conn.query(
-        'UPDATE `vendor_subscriptions` SET `status` = "expired" WHERE `vendor_id` = ?',
-        [vendorId]
-      );
+const startDate = now;
+const expiresAt = new Date(now);
+if (duration === 'monthly') {
+  expiresAt.setMonth(expiresAt.getMonth() + 1);
+} else if (duration === '6months') {
+  expiresAt.setMonth(expiresAt.getMonth() + 6);
+} else if (duration === 'yearly') {
+  expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+} else {
+  expiresAt.setMonth(expiresAt.getMonth() + 1);
+}
 
-      await conn.query(
-        `INSERT INTO \`vendor_subscriptions\` (
+const formatSqlDate = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
+const sqlStartDate = formatSqlDate(startDate);
+const sqlExpiresAt = formatSqlDate(expiresAt);
+
+const isPremium = planName.toLowerCase().includes('premium');
+const isGrowth = planName.toLowerCase().includes('growth');
+const badge = isPremium ? 'Premium Partner' : isGrowth ? 'Growth Partner' : 'Verified Partner';
+const featured = isPremium ? 1 : 0;
+
+// Atomically expire prior subscriptions, insert the new subscription, and activate vendor listing
+await this.db.withTransaction(async (conn) => {
+  await conn.query(
+    'UPDATE `vendor_subscriptions` SET `status` = "expired" WHERE `vendor_id` = ?',
+    [vendorId]
+  );
+
+  await conn.query(
+    `INSERT INTO \`vendor_subscriptions\` (
           \`id\`, \`vendor_id\`, \`plan_duration\`, \`amount\`, \`payment_method\`,
           \`transaction_id\`, \`status\`, \`start_date\`, \`expires_at\`
         ) VALUES (?, ?, ?, ?, ?, ?, 'completed', ?, ?)`,
-        [subId, vendorId, planName, amount, paymentMethod, txnId, sqlStartDate, sqlExpiresAt]
-      );
+    [subId, vendorId, planName, amount, paymentMethod, txnId, sqlStartDate, sqlExpiresAt]
+  );
 
-      await conn.query(
-        `UPDATE \`vendors\` SET
+  await conn.query(
+    `UPDATE \`vendors\` SET
           \`is_live\` = 1,
           \`subscription_plan\` = ?,
           \`subscription_status\` = 'active',
@@ -1821,243 +1866,243 @@ export class VendorsService {
           \`featured\` = ?,
           \`badge\` = ?
         WHERE \`id\` = ?`,
-        [planName, amount, sqlStartDate, sqlExpiresAt, featured, badge, vendorId]
-      );
-    });
+    [planName, amount, sqlStartDate, sqlExpiresAt, featured, badge, vendorId]
+  );
+});
 
-    const updatedVendor = await this.findById(vendorId, actor);
-    const subscription: VendorSubscription = {
-      id: subId,
-      vendorId,
-      planDuration: duration,
-      amount,
-      paymentMethod,
-      transactionId: txnId,
-      status: 'completed',
-      startDate: startDate.toISOString(),
-      expiresAt: expiresAt.toISOString(),
-      createdAt: now.toISOString(),
-    };
+const updatedVendor = await this.findById(vendorId, actor);
+const subscription: VendorSubscription = {
+  id: subId,
+  vendorId,
+  planDuration: duration,
+  amount,
+  paymentMethod,
+  transactionId: txnId,
+  status: 'completed',
+  startDate: startDate.toISOString(),
+  expiresAt: expiresAt.toISOString(),
+  createdAt: now.toISOString(),
+};
 
-    return { vendor: updatedVendor!, subscription };
+return { vendor: updatedVendor!, subscription };
   }
 
-  async getSubscriptions(vendorId: string): Promise<VendorSubscription[]> {
-    const rows = await this.db.query(
-      'SELECT * FROM `vendor_subscriptions` WHERE `vendor_id` = ? ORDER BY `created_at` DESC',
-      [vendorId]
-    );
-    return rows.map((r: any) => ({
-      id: r.id,
-      vendorId: r.vendor_id,
-      planDuration: r.plan_duration,
-      amount: Number(r.amount) || 0,
-      paymentMethod: r.payment_method || 'UPI',
-      transactionId: r.transaction_id,
-      status: r.status,
-      startDate: r.start_date ? new Date(r.start_date).toISOString() : '',
-      expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : '',
-      createdAt: r.created_at ? new Date(r.created_at).toISOString() : '',
-    }));
-  }
+  async getSubscriptions(vendorId: string): Promise < VendorSubscription[] > {
+  const rows = await this.db.query(
+    'SELECT * FROM `vendor_subscriptions` WHERE `vendor_id` = ? ORDER BY `created_at` DESC',
+    [vendorId]
+  );
+  return rows.map((r: any) => ({
+    id: r.id,
+    vendorId: r.vendor_id,
+    planDuration: r.plan_duration,
+    amount: Number(r.amount) || 0,
+    paymentMethod: r.payment_method || 'UPI',
+    transactionId: r.transaction_id,
+    status: r.status,
+    startDate: r.start_date ? new Date(r.start_date).toISOString() : '',
+    expiresAt: r.expires_at ? new Date(r.expires_at).toISOString() : '',
+    createdAt: r.created_at ? new Date(r.created_at).toISOString() : '',
+  }));
+}
 
-  private parseCountToken(token?: string | null): number | null {
-    if (!token) return null;
-    const t = token.toLowerCase().trim();
-    const num = parseInt(t, 10);
-    if (!isNaN(num) && num > 0) return num;
-    const words: Record<string, number> = {
-      one: 1, two: 2, three: 3, four: 4, five: 5,
-      six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-      fifteen: 15, twenty: 20, thirty: 30, fifty: 50,
-    };
-    return words[t] ?? null;
-  }
+  private parseCountToken(token ?: string | null): number | null {
+  if (!token) return null;
+  const t = token.toLowerCase().trim();
+  const num = parseInt(t, 10);
+  if (!isNaN(num) && num > 0) return num;
+  const words: Record<string, number> = {
+    one: 1, two: 2, three: 3, four: 4, five: 5,
+    six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+    fifteen: 15, twenty: 20, thirty: 30, fifty: 50,
+  };
+  return words[t] ?? null;
+}
 
   private extractLimitsFromPlanRow(planRow: any, fallbackTier: 'starter' | 'growth' | 'premium') {
-    const baseDefaults =
-      fallbackTier === 'premium'
-        ? { maxServices: 10, maxSubServices: 10, maxPhotos: 30 }
-        : fallbackTier === 'growth'
+  const baseDefaults =
+    fallbackTier === 'premium'
+      ? { maxServices: 10, maxSubServices: 10, maxPhotos: 30 }
+      : fallbackTier === 'growth'
         ? { maxServices: 3, maxSubServices: 3, maxPhotos: 15 }
         : { maxServices: 1, maxSubServices: 1, maxPhotos: 5 };
 
-    let features: string[] = [];
-    try {
-      const raw = typeof planRow?.features === 'string' ? JSON.parse(planRow.features) : planRow?.features;
-      if (Array.isArray(raw)) features = raw.map((f: any) => String(f || ''));
-    } catch {
-      features = [];
-    }
-
-    let maxServices = baseDefaults.maxServices;
-    let maxSubServices = baseDefaults.maxSubServices;
-    let maxPhotos = baseDefaults.maxPhotos;
-
-    for (const line of features) {
-      const svcMatch = line.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+service\s+listing/i);
-      if (svcMatch) {
-        const parsed = this.parseCountToken(svcMatch[1]);
-        if (parsed !== null) maxServices = parsed;
-      }
-      const subMatch = line.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+sub-?service/i);
-      if (subMatch) {
-        const parsed = this.parseCountToken(subMatch[1]);
-        if (parsed !== null) maxSubServices = parsed;
-      }
-      const photoMatch = line.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|fifty|\d+)\s+(?:service\s+)?photo/i);
-      if (photoMatch) {
-        const parsed = this.parseCountToken(photoMatch[1]);
-        if (parsed !== null) maxPhotos = parsed;
-      }
-    }
-
-    return { maxServices, maxSubServices, maxPhotos };
+  let features: string[] = [];
+  try {
+    const raw = typeof planRow?.features === 'string' ? JSON.parse(planRow.features) : planRow?.features;
+    if (Array.isArray(raw)) features = raw.map((f: any) => String(f || ''));
+  } catch {
+    features = [];
   }
 
-  // Enforce Subscription Plan Rules & Limits dynamically from database `subscription_plans`
-  public async resolveSubscriptionLimits(rawPlan?: string | null, status?: string | null, expiresAt?: Date | string | null): Promise<{
-    tier: 'starter' | 'growth' | 'premium';
-    tierName: string;
-    maxServices: number;
-    maxSubServices: number;
-    maxPhotos: number;
-    isActive: boolean;
-  }> {
-    const base = this.getSubscriptionLimits(rawPlan, status, expiresAt);
-    try {
-      const planRows: any[] = await this.db.query(
-        'SELECT `id`, `name`, `monthly_price`, `six_month_price`, `yearly_price`, `features` FROM `subscription_plans` WHERE `is_active` = 1 ORDER BY `display_order` ASC'
-      );
-      if (Array.isArray(planRows) && planRows.length > 0) {
-        const str = (rawPlan || '').toLowerCase();
-        const matched =
-          planRows.find((p: any) => str && (str.includes(String(p.id).toLowerCase()) || str.includes(String(p.name).toLowerCase()))) ||
-          planRows.find((p: any) => String(p.id).toLowerCase() === base.tier || String(p.name).toLowerCase().includes(base.tier));
-        if (matched) {
-          const parsedLimits = this.extractLimitsFromPlanRow(matched, base.tier);
-          return {
-            ...base,
-            tierName: `${matched.name} Plan`,
-            ...parsedLimits,
-          };
-        }
-      }
-    } catch {
-      // Fallback safely to base tier limits if table unavailable
+  let maxServices = baseDefaults.maxServices;
+  let maxSubServices = baseDefaults.maxSubServices;
+  let maxPhotos = baseDefaults.maxPhotos;
+
+  for (const line of features) {
+    const svcMatch = line.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+service\s+listing/i);
+    if (svcMatch) {
+      const parsed = this.parseCountToken(svcMatch[1]);
+      if (parsed !== null) maxServices = parsed;
     }
-    return base;
+    const subMatch = line.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+sub-?service/i);
+    if (subMatch) {
+      const parsed = this.parseCountToken(subMatch[1]);
+      if (parsed !== null) maxSubServices = parsed;
+    }
+    const photoMatch = line.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|fifty|\d+)\s+(?:service\s+)?photo/i);
+    if (photoMatch) {
+      const parsed = this.parseCountToken(photoMatch[1]);
+      if (parsed !== null) maxPhotos = parsed;
+    }
+  }
+
+  return { maxServices, maxSubServices, maxPhotos };
+}
+
+  // Enforce Subscription Plan Rules & Limits dynamically from database `subscription_plans`
+  public async resolveSubscriptionLimits(rawPlan ?: string | null, status ?: string | null, expiresAt ?: Date | string | null): Promise < {
+  tier: 'starter' | 'growth' | 'premium';
+  tierName: string;
+  maxServices: number;
+  maxSubServices: number;
+  maxPhotos: number;
+  isActive: boolean;
+} > {
+  const base = this.getSubscriptionLimits(rawPlan, status, expiresAt);
+  try {
+    const planRows: any[] = await this.db.query(
+      'SELECT `id`, `name`, `monthly_price`, `six_month_price`, `yearly_price`, `features` FROM `subscription_plans` WHERE `is_active` = 1 ORDER BY `display_order` ASC'
+    );
+    if(Array.isArray(planRows) && planRows.length > 0) {
+  const str = (rawPlan || '').toLowerCase();
+  const matched =
+    planRows.find((p: any) => str && (str.includes(String(p.id).toLowerCase()) || str.includes(String(p.name).toLowerCase()))) ||
+    planRows.find((p: any) => String(p.id).toLowerCase() === base.tier || String(p.name).toLowerCase().includes(base.tier));
+  if (matched) {
+    const parsedLimits = this.extractLimitsFromPlanRow(matched, base.tier);
+    return {
+      ...base,
+      tierName: `${matched.name} Plan`,
+      ...parsedLimits,
+    };
+  }
+}
+    } catch {
+  // Fallback safely to base tier limits if table unavailable
+}
+return base;
   }
 
   // Synchronous baseline limits resolver
-  public getSubscriptionLimits(rawPlan?: string | null, status?: string | null, expiresAt?: Date | string | null): {
-    tier: 'starter' | 'growth' | 'premium';
-    tierName: string;
-    maxServices: number;
-    maxSubServices: number;
-    maxPhotos: number;
-    isActive: boolean;
-  } {
-    const isExpired = expiresAt ? new Date(expiresAt).getTime() < Date.now() : true;
-    const isActive = status === 'active' && !isExpired;
-    const { tierName } = this.parsePlanDetails(rawPlan);
+  public getSubscriptionLimits(rawPlan ?: string | null, status ?: string | null, expiresAt ?: Date | string | null): {
+  tier: 'starter' | 'growth' | 'premium';
+  tierName: string;
+  maxServices: number;
+  maxSubServices: number;
+  maxPhotos: number;
+  isActive: boolean;
+} {
+  const isExpired = expiresAt ? new Date(expiresAt).getTime() < Date.now() : true;
+  const isActive = status === 'active' && !isExpired;
+  const { tierName } = this.parsePlanDetails(rawPlan);
 
-    if (tierName.toLowerCase().includes('premium')) {
-      return { tier: 'premium', tierName: `${tierName} Plan`, maxServices: 10, maxSubServices: 10, maxPhotos: 30, isActive };
-    }
-    if (tierName.toLowerCase().includes('growth')) {
-      return { tier: 'growth', tierName: `${tierName} Plan`, maxServices: 3, maxSubServices: 3, maxPhotos: 15, isActive };
-    }
-    return { tier: 'starter', tierName: `${tierName} Plan`, maxServices: 1, maxSubServices: 1, maxPhotos: 5, isActive };
+  if (tierName.toLowerCase().includes('premium')) {
+    return { tier: 'premium', tierName: `${tierName} Plan`, maxServices: 10, maxSubServices: 10, maxPhotos: 30, isActive };
   }
+  if (tierName.toLowerCase().includes('growth')) {
+    return { tier: 'growth', tierName: `${tierName} Plan`, maxServices: 3, maxSubServices: 3, maxPhotos: 15, isActive };
+  }
+  return { tier: 'starter', tierName: `${tierName} Plan`, maxServices: 1, maxSubServices: 1, maxPhotos: 5, isActive };
+}
 
   // Parse raw plan string into display Tier and Duration using DB plan pricing when available
-  private parsePlanDetails(rawPlan?: string | null, amount?: number, dbPlanRows: any[] = []) {
-    if (!rawPlan) {
-      return { tierName: 'Starter', durationLabel: 'Standard Plan', planLabel: 'Starter (Standard Plan)' };
-    }
-    const str = rawPlan.toLowerCase();
-    let durationLabel = 'Monthly';
-    if (str.includes('year') || str.includes('annual')) {
-      durationLabel = 'Yearly';
-    } else if (str.includes('6month') || str.includes('six_month') || str.includes('half_year')) {
-      durationLabel = '6 Months';
-    } else if (str.includes('month')) {
-      durationLabel = 'Monthly';
-    }
-
-    let tierName = '';
-    if (Array.isArray(dbPlanRows) && dbPlanRows.length > 0) {
-      const matchedByName = dbPlanRows.find(
-        (p: any) => str.includes(String(p.id).toLowerCase()) || str.includes(String(p.name).toLowerCase())
-      );
-      if (matchedByName) {
-        tierName = matchedByName.name;
-      } else if (amount) {
-        const matchedByAmount = dbPlanRows.find(
-          (p: any) =>
-            Number(p.monthly_price) === Number(amount) ||
-            Number(p.six_month_price) === Number(amount) ||
-            Number(p.yearly_price) === Number(amount)
-        );
-        if (matchedByAmount) tierName = matchedByAmount.name;
-      }
-    }
-
-    if (!tierName) {
-      if (str.includes('starter')) {
-        tierName = 'Starter';
-      } else if (str.includes('premium')) {
-        tierName = 'Premium';
-      } else if (str.includes('growth')) {
-        tierName = 'Growth';
-      } else {
-        tierName = 'Starter';
-      }
-    }
-
-    return {
-      tierName,
-      durationLabel,
-      planLabel: `${tierName} (${durationLabel} Plan)`,
-    };
+  private parsePlanDetails(rawPlan ?: string | null, amount ?: number, dbPlanRows: any[] = []) {
+  if (!rawPlan) {
+    return { tierName: 'Starter', durationLabel: 'Standard Plan', planLabel: 'Starter (Standard Plan)' };
   }
+  const str = rawPlan.toLowerCase();
+  let durationLabel = 'Monthly';
+  if (str.includes('year') || str.includes('annual')) {
+    durationLabel = 'Yearly';
+  } else if (str.includes('6month') || str.includes('six_month') || str.includes('half_year')) {
+    durationLabel = '6 Months';
+  } else if (str.includes('month')) {
+    durationLabel = 'Monthly';
+  }
+
+  let tierName = '';
+  if (Array.isArray(dbPlanRows) && dbPlanRows.length > 0) {
+    const matchedByName = dbPlanRows.find(
+      (p: any) => str.includes(String(p.id).toLowerCase()) || str.includes(String(p.name).toLowerCase())
+    );
+    if (matchedByName) {
+      tierName = matchedByName.name;
+    } else if (amount) {
+      const matchedByAmount = dbPlanRows.find(
+        (p: any) =>
+          Number(p.monthly_price) === Number(amount) ||
+          Number(p.six_month_price) === Number(amount) ||
+          Number(p.yearly_price) === Number(amount)
+      );
+      if (matchedByAmount) tierName = matchedByAmount.name;
+    }
+  }
+
+  if (!tierName) {
+    if (str.includes('starter')) {
+      tierName = 'Starter';
+    } else if (str.includes('premium')) {
+      tierName = 'Premium';
+    } else if (str.includes('growth')) {
+      tierName = 'Growth';
+    } else {
+      tierName = 'Starter';
+    }
+  }
+
+  return {
+    tierName,
+    durationLabel,
+    planLabel: `${tierName} (${durationLabel} Plan)`,
+  };
+}
 
   // Format date helper: "12 Nov 2026"
-  private formatDisplayDate(dateObj?: Date | null): string {
-    if (!dateObj || isNaN(dateObj.getTime())) return 'N/A';
-    const day = dateObj.getDate();
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const month = months[dateObj.getMonth()];
-    const year = dateObj.getFullYear();
-    return `${day} ${month} ${year}`;
-  }
+  private formatDisplayDate(dateObj ?: Date | null): string {
+  if (!dateObj || isNaN(dateObj.getTime())) return 'N/A';
+  const day = dateObj.getDate();
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const month = months[dateObj.getMonth()];
+  const year = dateObj.getFullYear();
+  return `${day} ${month} ${year}`;
+}
 
   // Admin: Get all subscribed vendors & payment transactions
-  async getAllVendorSubscriptionsAdmin(): Promise<{
-    vendors: any[];
-    subscriptions: any[];
-    summary: {
-      totalSubscribedVendors: number;
-      activeSubscriptions: number;
-      expiringSoon: number;
-      expiredSubscriptions: number;
-      totalRevenue: number;
-      dailyRevenue?: number;
-      dailyTransactionsCount?: number;
-      monthlyRevenue?: number;
-      monthlyTransactionsCount?: number;
-      yearlyRevenue?: number;
-      yearlyTransactionsCount?: number;
-      totalTransactions?: number;
-      averageRevenuePerVendor?: number;
-      revenueByTier?: Record<string, { revenue: number; count: number }>;
-      revenueByDuration?: Record<string, { revenue: number; count: number }>;
-      revenueByPaymentMethod?: Record<string, { revenue: number; count: number }>;
-    };
-  }> {
-    // 1. Get all subscription transactions joined with vendor info
-    const subRows = await this.db.query(`
+  async getAllVendorSubscriptionsAdmin(): Promise < {
+  vendors: any[];
+  subscriptions: any[];
+  summary: {
+    totalSubscribedVendors: number;
+    activeSubscriptions: number;
+    expiringSoon: number;
+    expiredSubscriptions: number;
+    totalRevenue: number;
+    dailyRevenue?: number;
+    dailyTransactionsCount?: number;
+    monthlyRevenue?: number;
+    monthlyTransactionsCount?: number;
+    yearlyRevenue?: number;
+    yearlyTransactionsCount?: number;
+    totalTransactions?: number;
+    averageRevenuePerVendor?: number;
+    revenueByTier?: Record<string, { revenue: number; count: number }>;
+    revenueByDuration?: Record<string, { revenue: number; count: number }>;
+    revenueByPaymentMethod?: Record<string, { revenue: number; count: number }>;
+  };
+} > {
+  // 1. Get all subscription transactions joined with vendor info
+  const subRows = await this.db.query(`
       SELECT 
         s.id AS subscription_id,
         s.vendor_id,
@@ -2088,8 +2133,8 @@ export class VendorsService {
       ORDER BY s.created_at DESC
     `);
 
-    // 2. Get all vendors with active/current subscription or any history
-    const vendorRows = await this.db.query(`
+  // 2. Get all vendors with active/current subscription or any history
+  const vendorRows = await this.db.query(`
       SELECT 
         v.id,
         v.name,
@@ -2120,315 +2165,316 @@ export class VendorsService {
       ORDER BY v.subscription_expires_at DESC
     `);
 
-    const dbPlanRows: any[] = await this.db.query(
-      'SELECT `id`, `name`, `monthly_price`, `six_month_price`, `yearly_price` FROM `subscription_plans` WHERE `is_active` = 1 ORDER BY `display_order` ASC'
-    ).catch(() => []);
+  const dbPlanRows: any[] = await this.db.query(
+    'SELECT `id`, `name`, `monthly_price`, `six_month_price`, `yearly_price` FROM `subscription_plans` WHERE `is_active` = 1 ORDER BY `display_order` ASC'
+  ).catch(() => []);
 
-    const now = Date.now();
-    let totalRevenue = 0;
-    let activeSubscriptions = 0;
-    let expiringSoon = 0;
-    let expiredSubscriptions = 0;
+  const now = Date.now();
+  let totalRevenue = 0;
+  let activeSubscriptions = 0;
+  let expiringSoon = 0;
+  let expiredSubscriptions = 0;
 
-    const mappedVendors = vendorRows.map((v: any) => {
-      const expiresAtDate = v.subscription_expires_at ? new Date(v.subscription_expires_at) : null;
-      const startDateDate = v.subscription_start_date ? new Date(v.subscription_start_date) : null;
+  const mappedVendors = vendorRows.map((v: any) => {
+    const expiresAtDate = v.subscription_expires_at ? new Date(v.subscription_expires_at) : null;
+    const startDateDate = v.subscription_start_date ? new Date(v.subscription_start_date) : null;
 
-      let daysRemaining = 0;
-      let status: 'active' | 'expiring_soon' | 'expired' = 'expired';
+    let daysRemaining = 0;
+    let status: 'active' | 'expiring_soon' | 'expired' = 'expired';
 
-      if (expiresAtDate && !isNaN(expiresAtDate.getTime())) {
-        const diffMs = expiresAtDate.getTime() - now;
-        daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-        if (daysRemaining <= 0) {
-          status = 'expired';
-          expiredSubscriptions++;
-        } else {
-          // Unexpired subscription is actively valid & live
-          activeSubscriptions++;
-          if (daysRemaining <= 5) {
-            status = 'expiring_soon';
-            expiringSoon++;
-          } else {
-            status = 'active';
-          }
-        }
-      } else {
+    if (expiresAtDate && !isNaN(expiresAtDate.getTime())) {
+      const diffMs = expiresAtDate.getTime() - now;
+      daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+      if (daysRemaining <= 0) {
         status = 'expired';
         expiredSubscriptions++;
-      }
-
-      const planInfo = this.parsePlanDetails(v.subscription_plan, Number(v.subscription_amount), dbPlanRows);
-      const amountPaid = Number(v.subscription_amount) || Number(v.total_amount_paid) || 0;
-
-      const subcat = v.subcategory && v.subcategory.trim() ? v.subcategory.trim() : '';
-      const cat = v.category || '';
-      const categoryWithSubcategory = subcat ? `${cat} • ${subcat}` : cat;
-
-      return {
-        id: v.id,
-        vendorId: v.id,
-        serviceName: v.name || 'Unnamed Service',
-        ownerName: v.business_owner || v.name || 'Vendor Partner',
-        category: cat,
-        subcategory: subcat,
-        categoryWithSubcategory,
-        contactEmail: v.contact_email || 'N/A',
-        contactPhone: v.contact_phone || 'N/A',
-        city: v.city || '',
-        area: v.area || '',
-        logo: v.logo || '',
-        planRaw: v.subscription_plan || '',
-        planTier: planInfo.tierName,
-        planDuration: planInfo.durationLabel,
-        planLabel: planInfo.planLabel,
-        amount: amountPaid,
-        startDate: startDateDate ? startDateDate.toISOString() : '',
-        startDateFormatted: this.formatDisplayDate(startDateDate),
-        planValidTill: expiresAtDate ? expiresAtDate.toISOString() : '',
-        planValidTillFormatted: this.formatDisplayDate(expiresAtDate),
-        daysRemaining,
-        status,
-        isLive: Boolean(v.is_live),
-        verified: Boolean(v.verified),
-        lastPaymentMethod: v.last_payment_method || 'UPI',
-        lastTransactionId: v.last_transaction_id || 'N/A',
-        totalPlansTaken: Number(v.total_plans_count) || 1,
-      };
-    });
-
-    const revenueByTier: Record<string, { revenue: number; count: number }> = {};
-    for (const p of dbPlanRows) {
-      if (p?.name) revenueByTier[p.name] = { revenue: 0, count: 0 };
-    }
-    if (Object.keys(revenueByTier).length === 0) {
-      revenueByTier.Starter = { revenue: 0, count: 0 };
-      revenueByTier.Growth = { revenue: 0, count: 0 };
-      revenueByTier.Premium = { revenue: 0, count: 0 };
-    }
-
-    const revenueByDuration: Record<string, { revenue: number; count: number }> = {
-      Monthly: { revenue: 0, count: 0 },
-      '6 Months': { revenue: 0, count: 0 },
-      Yearly: { revenue: 0, count: 0 },
-    };
-
-    const revenueByPaymentMethod: Record<string, { revenue: number; count: number }> = {};
-    const seenActiveVendorIds = new Set<string>();
-
-    const nowObj = new Date();
-    // Start of today: 12:00:00 AM today (resets daily at 12:00 AM)
-    const startOfToday = new Date(nowObj.getFullYear(), nowObj.getMonth(), nowObj.getDate(), 0, 0, 0, 0);
-    // Start of this month: 12:00:00 AM on 1st day of month (resets on 1st of next month at 12:00 AM)
-    const startOfMonth = new Date(nowObj.getFullYear(), nowObj.getMonth(), 1, 0, 0, 0, 0);
-    // Start of this year: 12:00:00 AM on Jan 1st of year (resets on Jan 1st of next year at 12:00 AM)
-    const startOfYear = new Date(nowObj.getFullYear(), 0, 1, 0, 0, 0, 0);
-
-    let dailyRevenue = 0;
-    let dailyTransactionsCount = 0;
-    let monthlyRevenue = 0;
-    let monthlyTransactionsCount = 0;
-    let yearlyRevenue = 0;
-    let yearlyTransactionsCount = 0;
-
-    const mappedSubscriptions = subRows.map((s: any) => {
-      const subExpires = s.expires_at ? new Date(s.expires_at) : null;
-      const subStart = s.start_date ? new Date(s.start_date) : null;
-      const subCreated = s.created_at ? new Date(s.created_at) : null;
-      const amount = Number(s.amount) || 0;
-      totalRevenue += amount;
-
-      const txDate = subCreated || subStart;
-      if (txDate && !isNaN(txDate.getTime())) {
-        if (txDate.getTime() >= startOfToday.getTime()) {
-          dailyRevenue += amount;
-          dailyTransactionsCount += 1;
-        }
-        if (txDate.getTime() >= startOfMonth.getTime()) {
-          monthlyRevenue += amount;
-          monthlyTransactionsCount += 1;
-        }
-        if (txDate.getTime() >= startOfYear.getTime()) {
-          yearlyRevenue += amount;
-          yearlyTransactionsCount += 1;
-        }
-      }
-
-      const planInfo = this.parsePlanDetails(s.plan_duration, amount, dbPlanRows);
-      const subcat = s.subcategory && s.subcategory.trim() ? s.subcategory.trim() : '';
-      const cat = s.category || '';
-      const categoryWithSubcategory = subcat ? `${cat} • ${subcat}` : cat;
-
-      // Aggregate breakdown
-      if (!revenueByTier[planInfo.tierName]) {
-        revenueByTier[planInfo.tierName] = { revenue: 0, count: 0 };
-      }
-      revenueByTier[planInfo.tierName].revenue += amount;
-      revenueByTier[planInfo.tierName].count += 1;
-      if (revenueByDuration[planInfo.durationLabel]) {
-        revenueByDuration[planInfo.durationLabel].revenue += amount;
-        revenueByDuration[planInfo.durationLabel].count += 1;
-      }
-      const pMethod = s.payment_method || 'UPI';
-      if (!revenueByPaymentMethod[pMethod]) {
-        revenueByPaymentMethod[pMethod] = { revenue: 0, count: 0 };
-      }
-      revenueByPaymentMethod[pMethod].revenue += amount;
-      revenueByPaymentMethod[pMethod].count += 1;
-
-      let daysRemaining = 0;
-      let status: 'active' | 'expiring_soon' | 'expired' = 'expired';
-      if (subExpires && !isNaN(subExpires.getTime())) {
-        const diffMs = subExpires.getTime() - now;
-        const rawDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-        // Business Rule: A vendor owner can only have ONE currently active subscription.
-        // Any older or superseded subscription for this vendor is marked as expired!
-        if (rawDays > 0 && !seenActiveVendorIds.has(s.vendor_id)) {
-          seenActiveVendorIds.add(s.vendor_id);
-          daysRemaining = rawDays;
-          if (daysRemaining <= 5) status = 'expiring_soon';
-          else status = 'active';
+      } else {
+        // Unexpired subscription is actively valid & live
+        activeSubscriptions++;
+        if (daysRemaining <= 5) {
+          status = 'expiring_soon';
+          expiringSoon++;
         } else {
-          daysRemaining = 0;
-          status = 'expired';
+          status = 'active';
         }
       }
+    } else {
+      status = 'expired';
+      expiredSubscriptions++;
+    }
 
-      return {
-        id: s.subscription_id,
-        subscriptionId: s.subscription_id,
-        vendorId: s.vendor_id,
-        serviceName: s.vendor_name || 'Unnamed Service',
-        ownerName: s.business_owner || s.vendor_name || 'Vendor Partner',
-        category: cat,
-        subcategory: subcat,
-        categoryWithSubcategory,
-        contactEmail: s.contact_email || 'N/A',
-        contactPhone: s.contact_phone || 'N/A',
-        city: s.city || '',
-        area: s.area || '',
-        logo: s.logo || '',
-        planRaw: s.plan_duration,
-        planTier: planInfo.tierName,
-        planDuration: planInfo.durationLabel,
-        planLabel: planInfo.planLabel,
-        amount,
-        paymentMethod: s.payment_method || 'UPI',
-        transactionId: s.transaction_id,
-        status,
-        subscriptionStatus: s.subscription_status || 'completed',
-        startDate: subStart ? subStart.toISOString() : '',
-        startDateFormatted: this.formatDisplayDate(subStart),
-        expiresAt: subExpires ? subExpires.toISOString() : '',
-        planValidTillFormatted: this.formatDisplayDate(subExpires),
-        daysRemaining,
-        createdAt: subCreated ? subCreated.toISOString() : '',
-        createdAtFormatted: this.formatDisplayDate(subCreated),
-        isLive: Boolean(s.is_live),
-        verified: Boolean(s.verified),
-      };
-    });
+    const planInfo = this.parsePlanDetails(v.subscription_plan, Number(v.subscription_amount), dbPlanRows);
+    const amountPaid = Number(v.subscription_amount) || Number(v.total_amount_paid) || 0;
+
+    const subcat = v.subcategory && v.subcategory.trim() ? v.subcategory.trim() : '';
+    const cat = v.category || '';
+    const categoryWithSubcategory = subcat ? `${cat} • ${subcat}` : cat;
 
     return {
-      vendors: mappedVendors,
-      subscriptions: mappedSubscriptions,
-      summary: {
-        totalSubscribedVendors: mappedVendors.length,
-        activeSubscriptions,
-        expiringSoon,
-        expiredSubscriptions,
-        totalRevenue,
-        dailyRevenue,
-        dailyTransactionsCount,
-        monthlyRevenue,
-        monthlyTransactionsCount,
-        yearlyRevenue,
-        yearlyTransactionsCount,
-        totalTransactions: mappedSubscriptions.length,
-        averageRevenuePerVendor: mappedVendors.length > 0 ? Math.round(totalRevenue / mappedVendors.length) : 0,
-        revenueByTier,
-        revenueByDuration,
-        revenueByPaymentMethod,
-      },
+      id: v.id,
+      vendorId: v.id,
+      serviceName: v.name || 'Unnamed Service',
+      ownerName: v.business_owner || v.name || 'Vendor Partner',
+      category: cat,
+      subcategory: subcat,
+      categoryWithSubcategory,
+      contactEmail: v.contact_email || 'N/A',
+      contactPhone: v.contact_phone || 'N/A',
+      city: v.city || '',
+      area: v.area || '',
+      logo: v.logo || '',
+      planRaw: v.subscription_plan || '',
+      planTier: planInfo.tierName,
+      planDuration: planInfo.durationLabel,
+      planLabel: planInfo.planLabel,
+      amount: amountPaid,
+      startDate: startDateDate ? startDateDate.toISOString() : '',
+      startDateFormatted: this.formatDisplayDate(startDateDate),
+      planValidTill: expiresAtDate ? expiresAtDate.toISOString() : '',
+      planValidTillFormatted: this.formatDisplayDate(expiresAtDate),
+      daysRemaining,
+      status,
+      isLive: Boolean(v.is_live),
+      verified: Boolean(v.verified),
+      lastPaymentMethod: v.last_payment_method || 'UPI',
+      lastTransactionId: v.last_transaction_id || 'N/A',
+      totalPlansTaken: Number(v.total_plans_count) || 1,
     };
+  });
+
+  const revenueByTier: Record<string, { revenue: number; count: number }> = { };
+for (const p of dbPlanRows) {
+  if (p?.name) revenueByTier[p.name] = { revenue: 0, count: 0 };
+}
+if (Object.keys(revenueByTier).length === 0) {
+  revenueByTier.Starter = { revenue: 0, count: 0 };
+  revenueByTier.Growth = { revenue: 0, count: 0 };
+  revenueByTier.Premium = { revenue: 0, count: 0 };
+}
+
+const revenueByDuration: Record<string, { revenue: number; count: number }> = {
+  Monthly: { revenue: 0, count: 0 },
+  '6 Months': { revenue: 0, count: 0 },
+  Yearly: { revenue: 0, count: 0 },
+};
+
+const revenueByPaymentMethod: Record<string, { revenue: number; count: number }> = {};
+const seenActiveVendorIds = new Set<string>();
+
+const nowObj = new Date();
+// Start of today: 12:00:00 AM today (resets daily at 12:00 AM)
+const startOfToday = new Date(nowObj.getFullYear(), nowObj.getMonth(), nowObj.getDate(), 0, 0, 0, 0);
+// Start of this month: 12:00:00 AM on 1st day of month (resets on 1st of next month at 12:00 AM)
+const startOfMonth = new Date(nowObj.getFullYear(), nowObj.getMonth(), 1, 0, 0, 0, 0);
+// Start of this year: 12:00:00 AM on Jan 1st of year (resets on Jan 1st of next year at 12:00 AM)
+const startOfYear = new Date(nowObj.getFullYear(), 0, 1, 0, 0, 0, 0);
+
+let dailyRevenue = 0;
+let dailyTransactionsCount = 0;
+let monthlyRevenue = 0;
+let monthlyTransactionsCount = 0;
+let yearlyRevenue = 0;
+let yearlyTransactionsCount = 0;
+
+const mappedSubscriptions = subRows.map((s: any) => {
+  const subExpires = s.expires_at ? new Date(s.expires_at) : null;
+  const subStart = s.start_date ? new Date(s.start_date) : null;
+  const subCreated = s.created_at ? new Date(s.created_at) : null;
+  const amount = Number(s.amount) || 0;
+  totalRevenue += amount;
+
+  const txDate = subCreated || subStart;
+  if (txDate && !isNaN(txDate.getTime())) {
+    if (txDate.getTime() >= startOfToday.getTime()) {
+      dailyRevenue += amount;
+      dailyTransactionsCount += 1;
+    }
+    if (txDate.getTime() >= startOfMonth.getTime()) {
+      monthlyRevenue += amount;
+      monthlyTransactionsCount += 1;
+    }
+    if (txDate.getTime() >= startOfYear.getTime()) {
+      yearlyRevenue += amount;
+      yearlyTransactionsCount += 1;
+    }
+  }
+
+  const planInfo = this.parsePlanDetails(s.plan_duration, amount, dbPlanRows);
+  const subcat = s.subcategory && s.subcategory.trim() ? s.subcategory.trim() : '';
+  const cat = s.category || '';
+  const categoryWithSubcategory = subcat ? `${cat} • ${subcat}` : cat;
+
+  // Aggregate breakdown
+  if (!revenueByTier[planInfo.tierName]) {
+    revenueByTier[planInfo.tierName] = { revenue: 0, count: 0 };
+  }
+  revenueByTier[planInfo.tierName].revenue += amount;
+  revenueByTier[planInfo.tierName].count += 1;
+  if (revenueByDuration[planInfo.durationLabel]) {
+    revenueByDuration[planInfo.durationLabel].revenue += amount;
+    revenueByDuration[planInfo.durationLabel].count += 1;
+  }
+  const pMethod = s.payment_method || 'UPI';
+  if (!revenueByPaymentMethod[pMethod]) {
+    revenueByPaymentMethod[pMethod] = { revenue: 0, count: 0 };
+  }
+  revenueByPaymentMethod[pMethod].revenue += amount;
+  revenueByPaymentMethod[pMethod].count += 1;
+
+  let daysRemaining = 0;
+  let status: 'active' | 'expiring_soon' | 'expired' = 'expired';
+  if (subExpires && !isNaN(subExpires.getTime())) {
+    const diffMs = subExpires.getTime() - now;
+    const rawDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    // Business Rule: A vendor owner can only have ONE currently active subscription.
+    // Any older or superseded subscription for this vendor is marked as expired!
+    if (rawDays > 0 && !seenActiveVendorIds.has(s.vendor_id)) {
+      seenActiveVendorIds.add(s.vendor_id);
+      daysRemaining = rawDays;
+      if (daysRemaining <= 5) status = 'expiring_soon';
+      else status = 'active';
+    } else {
+      daysRemaining = 0;
+      status = 'expired';
+    }
+  }
+
+  return {
+    id: s.subscription_id,
+    subscriptionId: s.subscription_id,
+    vendorId: s.vendor_id,
+    serviceName: s.vendor_name || 'Unnamed Service',
+    ownerName: s.business_owner || s.vendor_name || 'Vendor Partner',
+    category: cat,
+    subcategory: subcat,
+    categoryWithSubcategory,
+    contactEmail: s.contact_email || 'N/A',
+    contactPhone: s.contact_phone || 'N/A',
+    city: s.city || '',
+    area: s.area || '',
+    logo: s.logo || '',
+    planRaw: s.plan_duration,
+    planTier: planInfo.tierName,
+    planDuration: planInfo.durationLabel,
+    planLabel: planInfo.planLabel,
+    amount,
+    paymentMethod: s.payment_method || 'UPI',
+    transactionId: s.transaction_id,
+    status,
+    subscriptionStatus: s.subscription_status || 'completed',
+    startDate: subStart ? subStart.toISOString() : '',
+    startDateFormatted: this.formatDisplayDate(subStart),
+    expiresAt: subExpires ? subExpires.toISOString() : '',
+    planValidTillFormatted: this.formatDisplayDate(subExpires),
+    daysRemaining,
+    createdAt: subCreated ? subCreated.toISOString() : '',
+    createdAtFormatted: this.formatDisplayDate(subCreated),
+    isLive: Boolean(s.is_live),
+    verified: Boolean(s.verified),
+  };
+});
+
+return {
+  vendors: mappedVendors,
+  subscriptions: mappedSubscriptions,
+  summary: {
+    totalSubscribedVendors: mappedVendors.length,
+    activeSubscriptions,
+    expiringSoon,
+    expiredSubscriptions,
+    totalRevenue,
+    dailyRevenue,
+    dailyTransactionsCount,
+    monthlyRevenue,
+    monthlyTransactionsCount,
+    yearlyRevenue,
+    yearlyTransactionsCount,
+    totalTransactions: mappedSubscriptions.length,
+    averageRevenuePerVendor: mappedVendors.length > 0 ? Math.round(totalRevenue / mappedVendors.length) : 0,
+    revenueByTier,
+    revenueByDuration,
+    revenueByPaymentMethod,
+  },
+};
   }
 
   // Admin: Extend or renew a vendor subscription validity
   async extendVendorSubscription(
-    vendorId: string,
-    options: {
-      days?: number;
-      months?: number;
-      years?: number;
-      newExpiresAt?: string;
-      planTier?: string;
-      note?: string;
-    }
-  ): Promise<{ vendor: Vendor; newExpiresAt: string; message: string }> {
-    const vendor = await this.findById(vendorId);
-    if (!vendor) {
-      throw new NotFoundException(`Vendor with ID ${vendorId} not found`);
-    }
+  vendorId: string,
+  options: {
+  days?: number;
+  months?: number;
+  years?: number;
+  newExpiresAt?: string;
+  planTier?: string;
+  note?: string;
+}
+): Promise < { vendor: Vendor; newExpiresAt: string; message: string } > {
+  const vendor = await this.findById(vendorId);
+  if(!vendor) {
+    throw new NotFoundException(`Vendor with ID ${vendorId} not found`);
+  }
 
     const now = new Date();
-    let currentExpiry = vendor.subscriptionExpiresAt ? new Date(vendor.subscriptionExpiresAt) : now;
-    if (isNaN(currentExpiry.getTime()) || currentExpiry.getTime() < now.getTime()) {
-      currentExpiry = new Date();
-    }
+  let currentExpiry = vendor.subscriptionExpiresAt ? new Date(vendor.subscriptionExpiresAt) : now;
+  if(isNaN(currentExpiry.getTime()) || currentExpiry.getTime() < now.getTime()) {
+  currentExpiry = new Date();
+}
 
-    let targetExpiry: Date;
-    if (options.newExpiresAt) {
-      targetExpiry = new Date(options.newExpiresAt);
-      if (isNaN(targetExpiry.getTime())) {
-        throw new BadRequestException('Invalid expiration date format');
-      }
-    } else {
-      targetExpiry = new Date(currentExpiry);
-      if (options.years) {
-        targetExpiry.setFullYear(targetExpiry.getFullYear() + options.years);
-      }
-      if (options.months) {
-        targetExpiry.setMonth(targetExpiry.getMonth() + options.months);
-      }
-      if (options.days) {
-        targetExpiry.setDate(targetExpiry.getDate() + options.days);
-      }
-    }
+let targetExpiry: Date;
+if (options.newExpiresAt) {
+  targetExpiry = new Date(options.newExpiresAt);
+  if (isNaN(targetExpiry.getTime())) {
+    throw new BadRequestException('Invalid expiration date format');
+  }
+} else {
+  targetExpiry = new Date(currentExpiry);
+  if (options.years) {
+    targetExpiry.setFullYear(targetExpiry.getFullYear() + options.years);
+  }
+  if (options.months) {
+    targetExpiry.setMonth(targetExpiry.getMonth() + options.months);
+  }
+  if (options.days) {
+    targetExpiry.setDate(targetExpiry.getDate() + options.days);
+  }
+}
 
-    const formatSqlDate = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
-    const sqlExpiresAt = formatSqlDate(targetExpiry);
-    const subTier = options.planTier || vendor.subscriptionPlan || 'yearly_growth';
+const formatSqlDate = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
+const sqlExpiresAt = formatSqlDate(targetExpiry);
+const subTier = options.planTier || vendor.subscriptionPlan || 'yearly_growth';
 
-    // Record renewal transaction in vendor_subscriptions and mark previous as expired
-    const subId = `sub-admin-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-    const txnId = `PLZ-ADMIN-${Date.now()}`;
-    await this.db.query(
-      'UPDATE `vendor_subscriptions` SET `status` = "expired" WHERE `vendor_id` = ?',
-      [vendorId]
-    );
-    await this.db.query(
-      `INSERT INTO \`vendor_subscriptions\` (
+// Record renewal transaction in vendor_subscriptions and mark previous as expired
+const subId = `sub-admin-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+const txnId = `PLZ-ADMIN-${Date.now()}`;
+await this.db.query(
+  'UPDATE `vendor_subscriptions` SET `status` = "expired" WHERE `vendor_id` = ?',
+  [vendorId]
+);
+await this.db.query(
+  `INSERT INTO \`vendor_subscriptions\` (
         \`id\`, \`vendor_id\`, \`plan_duration\`, \`amount\`, \`payment_method\`,
         \`transaction_id\`, \`status\`, \`start_date\`, \`expires_at\`
       ) VALUES (?, ?, ?, 0.00, 'ADMIN_GRANT', ?, 'completed', NOW(), ?)`,
-      [subId, vendorId, subTier, txnId, sqlExpiresAt]
-    );
+  [subId, vendorId, subTier, txnId, sqlExpiresAt]
+);
 
-    await this.db.query(
-      `UPDATE \`vendors\` SET
+await this.db.query(
+  `UPDATE \`vendors\` SET
         \`is_live\` = 1,
+        \`is_live\` = IF(\`verified\` = 1 AND \`is_suspended\` = 0, 1, \`is_live\`),
         \`subscription_status\` = 'active',
         \`subscription_plan\` = ?,
         \`subscription_expires_at\` = ?
       WHERE \`id\` = ?`,
-      [subTier, sqlExpiresAt, vendorId]
-    );
+  [subTier, sqlExpiresAt, vendorId]
+);
 
-    const updated = await this.findById(vendorId);
-    return {
-      vendor: updated!,
-      newExpiresAt: targetExpiry.toISOString(),
-      message: `Plan validity for ${vendor.name} successfully extended until ${this.formatDisplayDate(targetExpiry)}.`,
-    };
+const updated = await this.findById(vendorId);
+return {
+  vendor: updated!,
+  newExpiresAt: targetExpiry.toISOString(),
+  message: `Plan validity for ${vendor.name} successfully extended until ${this.formatDisplayDate(targetExpiry)}.`,
+};
   }
 }

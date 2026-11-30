@@ -6,7 +6,7 @@ import { AuthenticatedUser } from '../auth/auth.decorators';
 import { generateId } from '../common/id.util';
 
 const SAFE_USER_COLUMNS =
-  '`id`, `name`, `email`, `role`, `active_portal`, `active_portal_token`, `phone`, `avatar`, `address`, `city`, `saved_coupons`, `preferences`, `status`, `is_suspended`, `suspended_at`, `suspension_reason`, `token_version`, `updated_at`';
+  '`id`, `name`, `email`, `role`, `active_portal`, `phone`, `avatar`, `address`, `city`, `saved_coupons`, `preferences`, `status`, `is_suspended`, `suspended_at`, `suspension_reason`, `token_version`, `updated_at`';
 
 @Injectable()
 export class UsersService {
@@ -92,15 +92,8 @@ export class UsersService {
       );
     }
 
-    if (rows.length === 0 && trimmed.toLowerCase() === 'admin') {
-      const adminRows = await this.db.query('SELECT id FROM `users` WHERE `role` = "admin" LIMIT 1');
-      if (adminRows.length > 0) {
-        return {
-          exists: true,
-          identifier: trimmed,
-          isEmail: false,
-        };
-      }
+    if (rows.length === 0) {
+      // No admin existence leak
     }
 
     return {
@@ -204,19 +197,13 @@ export class UsersService {
     }
 
     if (rows.length === 0) {
-      if (isEmail) {
-        throw new UnauthorizedException(`No account found with email "${rawIdentifier}". Please check your email or create an account.`);
-      } else {
-        throw new UnauthorizedException(`No account found with mobile number "${rawIdentifier}". Please check your number or create an account.`);
-      }
+      throw new UnauthorizedException('Invalid credentials. Please check your login details.');
     }
 
     const userRow = rows[0];
     if (userRow.status === 'suspended' || userRow.is_suspended) {
       throw new UnauthorizedException(
-        userRow.suspension_reason
-          ? `Your account has been suspended: ${userRow.suspension_reason}. Please contact support.`
-          : 'Your account has been suspended by the administrator. Please contact support.'
+        'Your account has been suspended. Please contact support.'
       );
     }
 

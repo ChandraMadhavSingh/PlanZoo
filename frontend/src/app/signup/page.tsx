@@ -23,7 +23,8 @@ import PlanZooLogo from '@/components/PlanZooLogo';
 function SignupContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get('redirect') || '/';
+  const rawRedirect = searchParams.get('redirect') || '/';
+  const redirectUrl = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/';
   const { register } = useAuth();
 
   const paramIdentifier = searchParams.get('identifier') || '';
