@@ -775,24 +775,6 @@ export default function VendorDetailsPage() {
                     </div>
                   </div>
 
-                  {/* Escrow Guarantee Pill */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      padding: '8px 12px',
-                      borderRadius: 'var(--radius-md)',
-                      backgroundColor: '#ECFDF5',
-                      color: '#065F46',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                    }}
-                  >
-                    <ShieldCheck size={16} color="#059669" />
-                    <span>Protected by PlanZoo Buyer Escrow Guarantee</span>
-                  </div>
-
                   {/* Actions */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     <button

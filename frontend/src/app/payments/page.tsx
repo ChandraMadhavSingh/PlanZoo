@@ -76,7 +76,7 @@ export default function PaymentsPage() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--gold-500)' }}>
-                PlanZoo Escrow Wallet
+                PlanZoo Wallet
               </span>
               <Wallet size={20} color="var(--gold-500)" />
             </div>
@@ -84,7 +84,7 @@ export default function PaymentsPage() {
               ₹{(summary?.walletBalance ?? 0).toLocaleString('en-IN')}
             </h2>
             <p style={{ fontSize: '12px', color: '#94A3B8', marginTop: '4px' }}>
-              Instant refund & advance settlement credit
+              Wallet credit on your account
             </p>
           </div>
 
@@ -124,7 +124,7 @@ export default function PaymentsPage() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', color: '#059669' }}>
-                Total Paid In Escrow
+                Total Paid
               </span>
               <ShieldCheck size={20} color="#059669" />
             </div>
@@ -132,7 +132,7 @@ export default function PaymentsPage() {
               ₹{(summary?.completedTotal ?? 0).toLocaleString('en-IN')}
             </h2>
             <p style={{ fontSize: '12px', color: '#059669', marginTop: '4px', fontWeight: 600 }}>
-              100% covered under PlanZoo Buyer Escrow Guarantee
+              Completed transactions
             </p>
           </div>
         </div>

@@ -292,8 +292,8 @@ function AdminPortalContent() {
           .createNotification({
             userId: vendor.contactEmail || vendor.id,
             targetRole: 'vendor',
-            title: 'Service Approved & Live on Dashboard',
-            message: `Congratulations! Your service "${vendor.name}" has been verified and approved by admin. It is now visible on your dashboard and live for customers.`,
+            title: 'Service Approved',
+            message: `Congratulations! Your service "${vendor.name}" has been verified and approved by admin. Customers will see it once it has an active subscription plan and is switched live.`,
             type: 'success',
             link: '/vendor-dashboard?tab=services',
           })

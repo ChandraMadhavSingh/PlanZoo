@@ -303,16 +303,17 @@ export class VendorsController {
     };
   }
 
+  // Admin only: no payment gateway verifies money yet. The admin activates a plan
+  // after receiving the fee. Reopen to vendors only after server-side payment verification.
   @Post(':id/subscribe')
   @UseGuards(AuthGuard)
-  @Roles('vendor', 'admin')
+  @Roles('admin')
   async subscribe(
     @Req() req: any,
     @Param('id') id: string,
     @Body() body: { planDuration: 'monthly' | '6months' | 'yearly'; amount: number; paymentMethod?: string; tier?: string }
   ) {
     const actor = req.user as AuthenticatedUser;
-    await this.ensureVendorOwnership(id, actor);
     const data = await this.vendorsService.subscribeVendor(id, body, actor);
     return {
       success: true,

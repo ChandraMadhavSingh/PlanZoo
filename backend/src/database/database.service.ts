@@ -705,6 +705,43 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       await this.pool.query('ALTER TABLE `reviews` ADD COLUMN `user_id` VARCHAR(64) DEFAULT NULL AFTER `vendor_id`');
     } catch {}
 
+    // Columns and tables the services rely on (safe to run on new and existing databases)
+    await this.ensureColumn('vendors', 'is_live', 'BOOLEAN DEFAULT FALSE');
+    await this.ensureColumn('vendors', 'latitude', 'DOUBLE DEFAULT NULL');
+    await this.ensureColumn('vendors', 'longitude', 'DOUBLE DEFAULT NULL');
+    await this.ensureColumn('vendors', 'google_maps_url', 'TEXT');
+    await this.ensureColumn('vendors', 'map_address', 'TEXT');
+    await this.ensureColumn('vendors', 'verification_status', "VARCHAR(32) DEFAULT 'PENDING'");
+    await this.ensureColumn('vendors', 'service_status', "VARCHAR(32) DEFAULT 'active'");
+    await this.ensureColumn('vendors', 'is_suspended', 'BOOLEAN DEFAULT FALSE');
+    await this.ensureColumn('vendors', 'suspension_reason', 'TEXT');
+    await this.ensureColumn('vendors', 'suspended_at', 'DATETIME DEFAULT NULL');
+
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS \`chat_messages\` (
+        \`id\` VARCHAR(64) PRIMARY KEY,
+        \`thread_id\` VARCHAR(64) NOT NULL,
+        \`sender\` VARCHAR(32) NOT NULL,
+        \`sender_name\` VARCHAR(191),
+        \`text\` TEXT,
+        \`timestamp\` VARCHAR(64),
+        \`attachments\` LONGTEXT,
+        \`package_card\` LONGTEXT,
+        \`payment_card\` LONGTEXT,
+        \`created_at\` TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP(3),
+        INDEX \`idx_chat_messages_thread\` (\`thread_id\`, \`created_at\`)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    // Fallback state used when a vendor enters a city that is not in the list
+    await this.pool.query(
+      "INSERT IGNORE INTO `states` (`id`, `name`, `code`, `type`, `display_order`) VALUES ('state-other', 'Other Regions', 'OT', 'Other', 999)"
+    );
+
+    // Widen columns that are too small for login tokens and uploaded images
+    await this.pool.query('ALTER TABLE `users` MODIFY COLUMN `active_portal_token` TEXT, MODIFY COLUMN `avatar` LONGTEXT');
+    await this.pool.query('ALTER TABLE `chat_threads` MODIFY COLUMN `vendor_logo` LONGTEXT, MODIFY COLUMN `customer_avatar` LONGTEXT');
+
     // Seed subscription plans if empty
     try {
       await this.seedSubscriptionPlans();
@@ -724,6 +761,13 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       await this.seedSiteContent();
     } catch (e: any) {
       this.logger.error('Error seeding site content:' + (e?.message || e));
+    }
+  }
+
+  private async ensureColumn(table: string, column: string, definition: string): Promise<void> {
+    const [cols]: any = await this.pool.query(`SHOW COLUMNS FROM \`${table}\` LIKE ?`, [column]);
+    if (!cols || cols.length === 0) {
+      await this.pool.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition}`);
     }
   }
 

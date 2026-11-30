@@ -32,6 +32,7 @@ import {
   Info,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import ActivatePlanPanel from './ActivatePlanPanel';
 import {
   AdminSubscribedVendor,
   AdminSubscriptionTransaction,
@@ -421,6 +422,15 @@ export default function VendorSubscriptionsTab({
           </button>
         </div>
       </div>
+
+      <ActivatePlanPanel
+        plans={dbPlans}
+        showToast={showToast}
+        onActivated={() => {
+          loadData();
+          if (onDataChange) onDataChange();
+        }}
+      />
 
       {/* TOP REVENUE BUTTONS: DAY, MONTHLY, YEARLY, ALL-TIME REVENUE */}
       <div

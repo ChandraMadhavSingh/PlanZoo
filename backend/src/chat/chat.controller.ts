@@ -24,7 +24,8 @@ export class ChatController {
       return { roleInThread: 'vendor' };
     }
     const sameCustomerId = thread.customer_id && thread.customer_id === actor.id;
-    const sameCustomerEmail = actor.email && thread.customer_email && thread.customer_email.toLowerCase() === actor.email.toLowerCase();
+    // Email only identifies the customer on old threads that have no customer_id.
+    const sameCustomerEmail = !thread.customer_id && actor.email && thread.customer_email && thread.customer_email.toLowerCase() === actor.email.toLowerCase();
     if (sameCustomerId || sameCustomerEmail) {
       return { roleInThread: 'customer' };
     }
@@ -116,7 +117,7 @@ export class ChatController {
       body.text,
       sender,
       {
-        senderName: body.senderName,
+        senderName: roleInThread === 'admin' ? body.senderName : undefined,
         attachments: body.attachments,
         packageCard: body.packageCard,
         paymentCard: body.paymentCard,
@@ -154,8 +155,8 @@ export class ChatController {
     const actor = req.user as AuthenticatedUser;
     const thread = await this.chatService.getOrCreateThreadByVendor(vendorId, {
       customerId: actor.id,
-      customerName: body?.customerName || actor.name || 'Customer',
-      customerPhone: body?.customerPhone || actor.phone || '',
+      customerName: actor.name || 'Customer',
+      customerPhone: actor.phone || '',
       customerEmail: actor.email || '',
       customerAvatar: body?.customerAvatar,
     });

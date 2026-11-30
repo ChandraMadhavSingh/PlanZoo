@@ -1137,7 +1137,7 @@ export default function VendorDashboardPage() {
       await loadBackendData();
     } catch (err) {
       console.error('Failed to update live status:', err);
-      alert('Failed to update live status. Please check backend connection.');
+      alert(err instanceof Error && err.message ? err.message : 'Failed to update live status. Please check backend connection.');
     } finally {
       setTogglingLiveId(null);
     }
@@ -1618,63 +1618,10 @@ export default function VendorDashboardPage() {
 
   // All services registered by this vendor account (both approved and pending verification)
   const allMyRegisteredVendors = useMemo(() => {
-    if (!vendorUser && myVendorIds.length === 0) {
-      return [];
-    }
-
-    const matched = vendorsList.filter((v) => {
-      // 1. Matches tracked registered IDs for this vendor account
-      if (myVendorIds.includes(v.id)) return true;
-
-      // 2. Matches business owner name (strictly matches registered owner)
-      const vOwner = ((v.businessOwner || (v as any).business_owner || '') as string).trim().toLowerCase();
-      const uName = (vendorUser?.name || '').trim().toLowerCase();
-      if (vOwner && uName) {
-        if (vOwner === uName) return true;
-        const cleanVOwner = vOwner.replace(/[^a-z0-9]/g, '');
-        const cleanUName = uName.replace(/[^a-z0-9]/g, '');
-        if (cleanVOwner && cleanUName && cleanVOwner === cleanUName) return true;
-        // Transliteration equivalence: e.g. "singhaniya" <-> "singhania"
-        const normVOwner = cleanVOwner.replace(/iya/g, 'ia').replace(/ya/g, 'ia');
-        const normUName = cleanUName.replace(/iya/g, 'ia').replace(/ya/g, 'ia');
-        if (normVOwner && normUName && normVOwner === normUName) return true;
-      }
-
-      // 3. Matches vendor user email (strictly case-insensitive)
-      if (vendorUser?.email && v.contactEmail) {
-        const uEmail = vendorUser.email.toLowerCase().trim();
-        const vEmail = v.contactEmail.toLowerCase().trim();
-        if (uEmail === vEmail) return true;
-        const uEmailPrefix = uEmail.split('@')[0].split('.')[0];
-        const vEmailPrefix = vEmail.split('@')[0].split('.')[0];
-        if (uEmailPrefix && vEmailPrefix && uEmailPrefix.length >= 5 && uEmailPrefix === vEmailPrefix) return true;
-      }
-
-      // 4. Matches vendor registered businessName
-      if (
-        vendorUser?.preferences?.businessName &&
-        v.name &&
-        v.name.toLowerCase().trim() === vendorUser.preferences.businessName.toLowerCase().trim()
-      ) return true;
-
-      // 5. Matches vendor user phone (only if non-empty valid 10-digit number matches)
-      if (vendorUser?.phone && v.contactPhone) {
-        const uPhoneDigits = vendorUser.phone.replace(/\D/g, '');
-        const vPhoneDigits = v.contactPhone.replace(/\D/g, '');
-        if (
-          uPhoneDigits.length >= 10 &&
-          vPhoneDigits.length >= 10 &&
-          uPhoneDigits.slice(-10) === vPhoneDigits.slice(-10)
-        ) {
-          return true;
-        }
-      }
-
-      return false;
-    });
-
-    return matched;
-  }, [vendorsList, myVendorIds, vendorUser]);
+    // Only listings owned by this account. The server enforces the same rule.
+    if (!vendorUser?.id) return [];
+    return vendorsList.filter((v) => v.ownerUserId === vendorUser.id);
+  }, [vendorsList, vendorUser]);
 
   // Approved services visible at vendor dashboard (Only visible after approval by admin; otherwise hidden)
   const myVendors = useMemo(() => {
@@ -1940,7 +1887,7 @@ export default function VendorDashboardPage() {
       {
         id: 'page-subscription',
         title: 'Subscription Plans & Pricing',
-        subtitle: 'Starter, Growth & Premium plans, billing cycle, UPI/Card payment & validity',
+        subtitle: 'Starter, Growth & Premium plans, billing cycle & validity',
         badge: 'Page',
         keywords: ['subscription', 'plan', 'plans', 'pricing', 'starter', 'growth', 'premium', 'billing', 'payment', 'upi', 'card', 'renew', 'upgrade', 'validity'],
         Icon: CreditCard,

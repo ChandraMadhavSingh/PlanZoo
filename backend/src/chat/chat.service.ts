@@ -69,7 +69,7 @@ export class ChatService {
     let sql = `
       SELECT t.*, u.avatar AS live_customer_avatar
       FROM \`chat_threads\` t
-      LEFT JOIN \`users\` u ON (t.customer_id = u.id OR (t.customer_id IS NULL AND LENGTH(COALESCE(t.customer_email, '')) > 0 AND LOWER(t.customer_email) = LOWER(u.email)))
+      LEFT JOIN `users` u ON (t.customer_id = u.id OR ((t.customer_id IS NULL OR t.customer_id = '') AND LENGTH(COALESCE(t.customer_email, '')) > 0 AND LOWER(t.customer_email) = LOWER(u.email)))
     `;
     const params: any[] = [];
     const clauses: string[] = [];
@@ -83,11 +83,11 @@ export class ChatService {
     }
 
     if (filter?.customerId && filter?.customerEmail) {
-      clauses.push('(t.`customer_id` = ? OR t.`customer_email` = ? OR LOWER(t.`customer_email`) = LOWER(?))');
-      params.push(filter.customerId, filter.customerId, filter.customerEmail);
+      clauses.push('(t.`customer_id` = ? OR ((t.`customer_id` IS NULL OR t.`customer_id` = \'\') AND LOWER(t.`customer_email`) = LOWER(?)))');
+      params.push(filter.customerId, filter.customerEmail);
     } else if (filter?.customerId) {
-      clauses.push('(t.`customer_id` = ? OR t.`customer_email` = ?)');
-      params.push(filter.customerId, filter.customerId);
+      clauses.push('t.`customer_id` = ?');
+      params.push(filter.customerId);
     } else if (filter?.customerEmail) {
       clauses.push('LOWER(t.`customer_email`) = LOWER(?)');
       params.push(filter.customerEmail);
@@ -109,7 +109,7 @@ export class ChatService {
     const rows = await this.db.query(
       `SELECT t.*, u.avatar AS live_customer_avatar
        FROM \`chat_threads\` t
-       LEFT JOIN \`users\` u ON (t.customer_id = u.id OR (t.customer_id IS NULL AND LENGTH(COALESCE(t.customer_email, '')) > 0 AND LOWER(t.customer_email) = LOWER(u.email)))
+       LEFT JOIN `users` u ON (t.customer_id = u.id OR ((t.customer_id IS NULL OR t.customer_id = '') AND LENGTH(COALESCE(t.customer_email, '')) > 0 AND LOWER(t.customer_email) = LOWER(u.email)))
        WHERE t.\`vendor_id\` IN (${placeholders})
        ORDER BY t.\`created_at\` DESC`,
       vendorIds
@@ -232,22 +232,22 @@ export class ChatService {
     const custEmail = customerData?.customerEmail ? customerData.customerEmail.trim() : '';
     const custAvatar = customerData?.customerAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80';
 
-    // 1. Match existing thread ONLY by authenticated customerId or non-empty normalized email (never by display name!)
-    if (custId || custEmail) {
-      const lookupSql = custId && custEmail
-        ? 'SELECT * FROM `chat_threads` WHERE `vendor_id` = ? AND (`customer_id` = ? OR (LENGTH(COALESCE(`customer_email`, "")) > 0 AND LOWER(`customer_email`) = LOWER(?))) LIMIT 1'
-        : custId
-        ? 'SELECT * FROM `chat_threads` WHERE `vendor_id` = ? AND `customer_id` = ? LIMIT 1'
-        : 'SELECT * FROM `chat_threads` WHERE `vendor_id` = ? AND LENGTH(COALESCE(`customer_email`, "")) > 0 AND LOWER(`customer_email`) = LOWER(?) LIMIT 1';
-      const lookupParams = custId && custEmail
-        ? [vendorId, custId, custEmail]
-        : [vendorId, custId || custEmail];
-      const existing = await this.db.query(lookupSql, lookupParams);
+    // Reuse a customer's thread by account ID, or match a legacy thread without an ID by non-empty email.
+    // Names are not unique, so never use them to identify a customer.
+    if (custId) {
+      const existing = await this.db.query(
+        `SELECT * FROM `chat_threads` WHERE `vendor_id` = ? AND (
+           `customer_id` = ?
+           OR ((`customer_id` IS NULL OR `customer_id` = '') AND LENGTH(COALESCE(`customer_email`, '')) > 0 AND ? != '' AND LOWER(`customer_email`) = LOWER(?))
+         ) ORDER BY (`customer_id` = ?) DESC LIMIT 1`,
+        [vendorId, custId, custEmail, custEmail, custId]
+      );
       if (existing.length > 0) {
-        const updateAvatarClause = custAvatar ? ', `customer_avatar` = ?' : '';
-        const params = custAvatar
-          ? [custId || existing[0].customer_id, custName, custPhone, custEmail, custAvatar, existing[0].id]
-          : [custId || existing[0].customer_id, custName, custPhone, custEmail, existing[0].id];
+        // Update customer details if they changed
+        const updateAvatarClause = customerData?.customerAvatar ? ', `customer_avatar` = ?' : '';
+        const params = customerData?.customerAvatar
+          ? [custId, custName, custPhone, custEmail, custAvatar, existing[0].id]
+          : [custId, custName, custPhone, custEmail, existing[0].id];
         await this.db.query(
           `UPDATE \`chat_threads\` SET \`customer_id\` = ?, \`customer_name\` = ?, \`customer_phone\` = ?, \`customer_email\` = ?${updateAvatarClause} WHERE \`id\` = ?`,
           params
@@ -255,7 +255,7 @@ export class ChatService {
         const refreshed = await this.db.query(
           `SELECT t.*, u.avatar AS live_customer_avatar
            FROM \`chat_threads\` t
-           LEFT JOIN \`users\` u ON (t.customer_id = u.id OR (t.customer_id IS NULL AND LENGTH(COALESCE(t.customer_email, '')) > 0 AND LOWER(t.customer_email) = LOWER(u.email)))
+           LEFT JOIN `users` u ON (t.customer_id = u.id OR ((t.customer_id IS NULL OR t.customer_id = '') AND LENGTH(COALESCE(t.customer_email, '')) > 0 AND LOWER(t.customer_email) = LOWER(u.email)))
            WHERE t.\`id\` = ? LIMIT 1`,
           [existing[0].id]
         );
@@ -305,7 +305,7 @@ export class ChatService {
     const created = await this.db.query(
       `SELECT t.*, u.avatar AS live_customer_avatar
        FROM \`chat_threads\` t
-       LEFT JOIN \`users\` u ON (t.customer_id = u.id OR (t.customer_id IS NULL AND LENGTH(COALESCE(t.customer_email, '')) > 0 AND LOWER(t.customer_email) = LOWER(u.email)))
+       LEFT JOIN `users` u ON (t.customer_id = u.id OR ((t.customer_id IS NULL OR t.customer_id = '') AND LENGTH(COALESCE(t.customer_email, '')) > 0 AND LOWER(t.customer_email) = LOWER(u.email)))
        WHERE t.\`id\` = ? LIMIT 1`,
       [id]
     );

@@ -56,6 +56,20 @@ function getAuthToken(endpoint = '', preferredPortal?: 'customer' | 'vendor' | '
   if (portal === 'vendor') {
     return localStorage.getItem('planzoo_vendor_token') || localStorage.getItem('planzo_vendor_token');
   }
+
+  if (preferredPortal === 'customer') {
+    return localStorage.getItem('planzoo_token') || localStorage.getItem('planzo_token');
+  }
+
+  const pathname = window.location.pathname || '';
+  if (pathname.startsWith('/admin') || endpoint.includes('admin=true') || endpoint.includes('/vendors/admin')) {
+    return localStorage.getItem('planzoo_admin_token');
+  }
+  if (pathname.startsWith('/vendor-dashboard') || pathname === '/vendor' || pathname.startsWith('/vendor/')) {
+    return localStorage.getItem('planzoo_vendor_token');
+  }
+
+
   return localStorage.getItem('planzoo_token') || localStorage.getItem('planzo_token');
 }
 
