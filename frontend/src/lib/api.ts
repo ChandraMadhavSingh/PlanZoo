@@ -48,7 +48,7 @@ function getAuthToken(endpoint = '', preferredPortal?: 'customer' | 'vendor' | '
   if (pathname.startsWith('/admin') || endpoint.includes('admin=true') || endpoint.includes('/vendors/admin')) {
     return localStorage.getItem('planzoo_admin_token');
   }
-  if (pathname.startsWith('/vendor-dashboard') || pathname.startsWith('/vendor')) {
+  if (pathname.startsWith('/vendor-dashboard') || pathname === '/vendor' || pathname.startsWith('/vendor/')) {
     return localStorage.getItem('planzoo_vendor_token');
   }
 
