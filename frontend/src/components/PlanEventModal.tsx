@@ -23,16 +23,7 @@ interface PlanEventModalProps {
   onClose: () => void;
 }
 
-const DEFAULT_EVENT_TYPES = [
-  { name: 'Wedding', guestCount: 250, budget: 1500000 },
-  { name: 'Sangeet / Cocktail', guestCount: 200, budget: 800000 },
-  { name: 'Reception', guestCount: 300, budget: 1200000 },
-  { name: 'Birthday Party', guestCount: 80, budget: 150000 },
-  { name: 'Anniversary', guestCount: 100, budget: 250000 },
-  { name: 'Corporate Gala', guestCount: 300, budget: 1000000 },
-  { name: 'Baby Shower', guestCount: 60, budget: 120000 },
-  { name: 'Engagement', guestCount: 150, budget: 500000 },
-];
+const DEFAULT_EVENT_TYPES: Array<{ name: string; guestCount: number; budget: number }> = [];
 
 export default function PlanEventModal({ onClose }: PlanEventModalProps) {
   const router = useRouter();

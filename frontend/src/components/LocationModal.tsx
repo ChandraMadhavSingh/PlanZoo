@@ -31,16 +31,7 @@ interface LocationModalProps {
   onClose: () => void;
 }
 
-const DEFAULT_POPULAR_LOCATIONS = [
-  { pincode: '490023', city: 'Bhilai', state: 'Chhattisgarh' },
-  { pincode: '492001', city: 'Raipur', state: 'Chhattisgarh' },
-  { pincode: '400001', city: 'Mumbai', state: 'Maharashtra' },
-  { pincode: '110001', city: 'Delhi NCR', state: 'Delhi' },
-  { pincode: '560001', city: 'Bengaluru', state: 'Karnataka' },
-  { pincode: '302001', city: 'Jaipur', state: 'Rajasthan' },
-  { pincode: '403001', city: 'Panaji', state: 'Goa' },
-  { pincode: '313001', city: 'Udaipur', state: 'Rajasthan' },
-];
+const DEFAULT_POPULAR_LOCATIONS: Array<{ pincode: string; city: string; state: string }> = [];
 
 export default function LocationModal({
   currentPincode,

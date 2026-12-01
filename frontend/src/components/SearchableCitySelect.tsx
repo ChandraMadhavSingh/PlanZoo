@@ -15,24 +15,7 @@ export interface SearchableCitySelectProps {
   style?: React.CSSProperties;
 }
 
-const FALLBACK_POPULAR_CITIES = [
-  'Mumbai',
-  'Delhi NCR',
-  'Bengaluru',
-  'Hyderabad',
-  'Jaipur',
-  'Pune',
-  'Kolkata',
-  'Chennai',
-  'Bhilai',
-  'Raipur',
-  'Goa',
-  'Udaipur',
-  'Ahmedabad',
-  'Chandigarh',
-  'Surat',
-  'Lucknow',
-];
+const FALLBACK_POPULAR_CITIES: string[] = [];
 
 export default function SearchableCitySelect({
   value,
