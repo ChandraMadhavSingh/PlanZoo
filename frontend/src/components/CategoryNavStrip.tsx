@@ -301,7 +301,7 @@ function CategoryNavStripContent({
     }
   }, [customCategories, isHidden]);
 
-  const categories = customCategories || dbCategories || defaultCategories;
+  const categories = customCategories || dbCategories || [];
 
   // Derive active category from current URL searchParams and pathname
   const derivedActiveId = useMemo(() => {

@@ -1289,6 +1289,7 @@ return (await this.getPackage(vendorId, id))!;
       };
     }
 
+    const placeholders = targetIds.map(() => '?').join(',');
     const totalRows: any = await this.db.query(
       `SELECT COUNT(*) as count FROM \`vendor_leads\` WHERE vendor_id IN (${placeholders})`,
       targetIds
@@ -1303,7 +1304,6 @@ return (await this.getPackage(vendorId, id))!;
       targetIds
     );
 
-    const placeholders = targetIds.map(() => '?').join(',');
     const monthTypeRows: any = await this.db.query(
       `SELECT type, COUNT(*) as count FROM \`vendor_leads\` 
        WHERE vendor_id IN (${placeholders}) 
