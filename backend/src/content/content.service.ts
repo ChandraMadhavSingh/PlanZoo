@@ -147,9 +147,9 @@ export class ContentService {
           c.icon,
           c.display_order,
           c.is_active,
-          COALESCE(ct.id, REPLACE(c.id, 'cat-', '')) AS id,
-          COALESCE(ct.icon_type, ct.id, REPLACE(c.id, 'cat-', '')) AS icon_type,
-          COALESCE(ct.banner_badge, '') AS banner_badge
+          COALESCE(ANY_VALUE(ct.id), REPLACE(c.id, 'cat-', '')) AS id,
+          COALESCE(ANY_VALUE(ct.icon_type), ANY_VALUE(ct.id), REPLACE(c.id, 'cat-', '')) AS icon_type,
+          COALESCE(ANY_VALUE(ct.banner_badge), '') AS banner_badge
         FROM \`categories\` c
         LEFT JOIN \`category_tabs\` ct 
           ON (ct.category_filter = c.id OR ct.category_id = c.slug OR ct.id = c.slug OR ct.id = REPLACE(c.id, 'cat-', ''))

@@ -130,7 +130,7 @@ export class LocationsService {
 
   async getCityNames(): Promise<string[]> {
     const rows = await this.db.query(
-      'SELECT DISTINCT `name` FROM `cities` WHERE `is_active` = 1 ORDER BY `display_order` ASC, `name` ASC'
+      'SELECT `name` FROM `cities` WHERE `is_active` = 1 GROUP BY `name` ORDER BY MIN(`display_order`) ASC, `name` ASC'
     );
     return rows.map((r: any) => r.name);
   }
