@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Param, Query, Body, Req, UseGuards, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Query, Body, Req, UseGuards, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { VendorsService } from './vendors.service';
 import { AuthGuard, OptionalAuthGuard } from '../auth/auth.guard';
@@ -183,7 +183,10 @@ export class VendorsController {
           visitorName: actor.name || body?.visitorName,
           ipAddress: req?.ip || body?.ipAddress || null,
         }
-      : { ...(body || {}), ipAddress: req?.ip || null };
+      : { ipAddress: req?.ip || null };
+    if (!(await this.vendorsService.vendorExists(vendorId))) {
+      throw new NotFoundException('Vendor not found.');
+    }
     const data = await this.vendorsService.recordVisit(vendorId, payload);
     return {
       success: !data.ignored,
@@ -217,7 +220,16 @@ export class VendorsController {
           customerEmail: actor.email || body?.customerEmail || null,
           customerPhone: actor.phone || body?.customerPhone || null,
         }
-      : (body || {});
+      : null;
+    if (!payload) {
+      return { success: false, message: 'Lead not recorded: please log in first.', data: { ignored: true } };
+    }
+    if (!(await this.vendorsService.vendorExists(vendorId))) {
+      throw new NotFoundException('Vendor not found.');
+    }
+    if (!['chat', 'whatsapp', 'call'].includes(payload.type)) {
+      payload.type = 'chat';
+    }
     const data = await this.vendorsService.recordLead(vendorId, payload);
     return {
       success: true,

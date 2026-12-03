@@ -1,11 +1,21 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, Req, UseGuards, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ReviewsService } from './reviews.service';
+import { AuthService } from '../auth/auth.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { AuthenticatedUser } from '../auth/auth.decorators';
 
 @Controller('reviews')
 export class ReviewsController {
-  constructor(private readonly reviewsService: ReviewsService) {}
+  constructor(
+    private readonly reviewsService: ReviewsService,
+    private readonly authService: AuthService,
+  ) {}
+
+  // Reviewer account IDs are internal and must not be public.
+  private publicView<T extends { userId?: string }>(r: T): T {
+    const { userId, ...rest } = r as any;
+    return rest as T;
+  }
 
   @Get()
   async getAll(@Query('vendorId') vendorId?: string) {
@@ -13,13 +23,13 @@ export class ReviewsController {
       const data = await this.reviewsService.findByVendor(vendorId);
       return {
         success: true,
-        data,
+        data: data.map((r) => this.publicView(r)),
       };
     }
     const data = await this.reviewsService.findAll();
     return {
       success: true,
-      data,
+      data: data.map((r) => this.publicView(r)),
     };
   }
 
@@ -31,6 +41,24 @@ export class ReviewsController {
     if (!vendorId) {
       throw new BadRequestException('vendorId is required.');
     }
+    if (!(await this.reviewsService.vendorExists(vendorId))) {
+      throw new NotFoundException('Vendor not found.');
+    }
+    if (actor.role !== 'admin') {
+      if (actor.role === 'vendor' && (await this.authService.isVendorOwner(vendorId, actor))) {
+        throw new ForbiddenException('You cannot review your own listing.');
+      }
+      if (await this.reviewsService.userHasReviewed(vendorId, actor.id)) {
+        throw new BadRequestException('You have already reviewed this vendor. Edit your existing review instead.');
+      }
+    }
+    const rating = Number(body?.rating);
+    if (!Number.isFinite(rating)) {
+      throw new BadRequestException('rating must be a number between 1 and 5.');
+    }
+    if (body?.comment !== undefined && (typeof body.comment !== 'string' || body.comment.length > 2000)) {
+      throw new BadRequestException('comment must be text of at most 2000 characters.');
+    }
     const safePayload: any = {
       vendorId,
       rating: body?.rating,
@@ -38,9 +66,9 @@ export class ReviewsController {
       comment: body?.comment,
       eventType: body?.eventType,
       eventDate: body?.eventDate,
-      photos: Array.isArray(body?.photos) ? body.photos : [],
+      photos: Array.isArray(body?.photos) ? body.photos.slice(0, 5).filter((x: any) => typeof x === 'string' && x.length < 2000000) : [],
       userId: actor.id,
-      customerName: body?.customerName || actor.name,
+      customerName: actor.role === 'admin' ? (body?.customerName || actor.name) : actor.name,
       customerAvatar: body?.customerAvatar,
       // Only administrators can explicitly attach the verifiedBooking flag on creation
       verifiedBooking: actor.role === 'admin' ? Boolean(body?.verifiedBooking) : false,
@@ -49,7 +77,7 @@ export class ReviewsController {
     return {
       success: true,
       message: 'Review saved in MySQL database successfully',
-      data: review,
+      data: this.publicView(review),
     };
   }
 
@@ -64,12 +92,12 @@ export class ReviewsController {
     }
     const safeBody = actor.role === 'admin'
       ? body
-      : { rating: body.rating, comment: body.comment, eventType: body.eventType };
+      : { rating: body?.rating, comment: typeof body?.comment === 'string' ? body.comment.slice(0, 2000) : undefined, eventType: body?.eventType };
     const updated = await this.reviewsService.update(id, safeBody);
     return {
       success: true,
       message: 'Review updated successfully in database',
-      data: updated,
+      data: updated ? this.publicView(updated) : updated,
     };
   }
 

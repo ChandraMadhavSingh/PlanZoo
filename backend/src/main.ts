@@ -84,6 +84,11 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.enableShutdownHooks();
+  // Behind Nginx / an AWS load balancer, use the real client IP for rate limiting.
+  const proxyHops = Number(process.env.TRUST_PROXY ?? (isProd ? 1 : 0));
+  if (proxyHops > 0) {
+    app.getHttpAdapter().getInstance().set('trust proxy', proxyHops);
+  }
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.useGlobalPipes(new ValidationPipe({ transform: true, forbidUnknownValues: false }));
 

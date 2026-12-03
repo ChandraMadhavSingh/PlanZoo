@@ -40,7 +40,7 @@ function resolvePortal(endpoint = '', preferredPortal?: 'customer' | 'vendor' | 
   if (pathname.startsWith('/admin') || endpoint.includes('admin=true') || endpoint.includes('/vendors/admin')) {
     return 'admin';
   }
-  if (pathname.startsWith('/vendor-dashboard') || pathname.startsWith('/vendor')) {
+  if (pathname.startsWith('/vendor-dashboard') || pathname === '/vendor' || pathname.startsWith('/vendor/')) {
     return 'vendor';
   }
   return 'customer';

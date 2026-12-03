@@ -60,6 +60,11 @@ export class ChatService {
     };
   }
 
+  async vendorExists(vendorId: string): Promise<boolean> {
+    const rows = await this.db.query('SELECT `id` FROM `vendors` WHERE `id` = ? LIMIT 1', [String(vendorId || '')]);
+    return rows.length > 0;
+  }
+
   async getThreadRow(threadId: string): Promise<any | null> {
     const rows = await this.db.query('SELECT * FROM `chat_threads` WHERE `id` = ? LIMIT 1', [threadId]);
     return rows && rows.length > 0 ? rows[0] : null;

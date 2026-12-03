@@ -8,6 +8,9 @@ import { generateId } from '../common/id.util';
 const SAFE_USER_COLUMNS =
   '`id`, `name`, `email`, `role`, `active_portal`, `phone`, `avatar`, `address`, `city`, `saved_coupons`, `preferences`, `status`, `is_suspended`, `suspended_at`, `suspension_reason`, `token_version`, `updated_at`';
 
+// Escape LIKE wildcards so '_' and '%' typed by a user match literally.
+const escapeLike = (v: string) => v.replace(/[\\%_]/g, (c) => '\\' + c);
+
 @Injectable()
 export class UsersService {
   private readonly logger = new Logger(UsersService.name);
@@ -88,7 +91,7 @@ export class UsersService {
     } else {
       rows = await this.db.query(
         'SELECT id FROM `users` WHERE LOWER(`email`) = ? OR `phone` LIKE ? OR LOWER(`name`) = ? LIMIT 1',
-        [trimmed.toLowerCase(), `%${trimmed}%`, trimmed.toLowerCase()]
+        [trimmed.toLowerCase(), `%${escapeLike(trimmed)}%`, trimmed.toLowerCase()]
       );
     }
 
@@ -192,7 +195,7 @@ export class UsersService {
     } else {
       rows = await this.db.query(
         'SELECT * FROM `users` WHERE LOWER(`email`) = ? OR `phone` LIKE ? OR `id` = ? LIMIT 1',
-        [rawIdentifier.toLowerCase(), `%${rawIdentifier}%`, rawIdentifier]
+        [rawIdentifier.toLowerCase(), `%${escapeLike(rawIdentifier)}%`, rawIdentifier]
       );
     }
 
@@ -263,6 +266,9 @@ export class UsersService {
     }
 
     const email = data.email.trim().toLowerCase();
+    if (email.length > 191 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      throw new BadRequestException('Please enter a valid email address.');
+    }
     const existing = await this.db.query('SELECT id FROM `users` WHERE LOWER(`email`) = ? LIMIT 1', [email]);
     if (existing.length > 0) {
       throw new BadRequestException('An account with this email already exists. Please log in.');

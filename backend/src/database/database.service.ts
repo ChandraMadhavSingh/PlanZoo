@@ -25,6 +25,17 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  // Set DB_SSL=true on AWS RDS. Optionally DB_SSL_CA=/path/to/global-bundle.pem to verify the server.
+  private sslOptions(): mysql.SslOptions | undefined {
+    const flag = String(process.env.DB_SSL || '').toLowerCase();
+    if (flag !== 'true' && flag !== '1') return undefined;
+    const caPath = process.env.DB_SSL_CA;
+    if (caPath) {
+      return { ca: require('fs').readFileSync(caPath, 'utf8'), rejectUnauthorized: true };
+    }
+    return { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false' };
+  }
+
   private async initPool() {
     const dbName = (process.env.DB_NAME || 'planzoo').replace(/`/g, '');
     // 1. Ensure database exists
@@ -33,9 +44,15 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       port: Number(process.env.DB_PORT) || 3306,
       user: process.env.DB_USER || 'root',
       password: process.env.DB_PASSWORD || '',
+      ssl: this.sslOptions(),
     });
 
-    await rootConn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
+    try {
+      await rootConn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
+    } catch (e) {
+      // A dedicated least-privilege DB user cannot create databases; the database must already exist.
+      this.logger.warn('Could not create database (assuming it already exists): ' + e);
+    }
     try {
       await rootConn.query('SET GLOBAL max_allowed_packet = 67108864;');
     } catch (e) {
@@ -50,6 +67,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       user: process.env.DB_USER || 'root',
       password: process.env.DB_PASSWORD || '',
       database: dbName,
+      ssl: this.sslOptions(),
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0,
@@ -359,11 +377,9 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       this.logger.warn('Package migration notice:' + (e?.message || e));
     }
 
-    // Ensure events, event_tasks, event_types, payment_transactions and bookings tables are permanently dropped
-    await this.pool.query('DROP TABLE IF EXISTS `payment_transactions`, `event_tasks`, `events`, `event_types`, `bookings`;');
-
-    // Ensure legacy quotes table is dropped
-    await this.pool.query('DROP TABLE IF EXISTS `quotes`;');
+    // Legacy tables (events, event_tasks, event_types, payment_transactions, bookings, quotes, wishlist)
+    // are no longer used by the app. They used to be dropped on every start; that is unsafe on a
+    // production database, so they are now left alone. Drop them manually once if desired.
 
     // Reviews table
     await this.pool.query(`
@@ -418,8 +434,6 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     } catch {}
 
 
-    // Ensure wishlist table is dropped
-    await this.pool.query('DROP TABLE IF EXISTS `wishlist`;');
 
     // Notifications table
     await this.pool.query(`

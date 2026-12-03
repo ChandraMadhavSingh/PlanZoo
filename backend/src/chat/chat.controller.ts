@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query, Req, UseGuards, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Req, UseGuards, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { ChatService } from './chat.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { Roles, AuthenticatedUser } from '../auth/auth.decorators';
@@ -107,20 +107,61 @@ export class ChatController {
     const { roleInThread } = await this.verifyThreadAccess(threadId, actor);
     const sender: 'customer' | 'vendor' | 'system' =
       roleInThread === 'admin'
-        ? (body.sender || 'system')
+        ? (['customer', 'vendor', 'system'].includes(body?.sender) ? body.sender : 'system')
         : roleInThread === 'vendor'
         ? 'vendor'
         : 'customer';
 
+    const text = typeof body?.text === 'string' ? body.text.trim() : '';
+    if (text.length > 5000) {
+      throw new BadRequestException('Message is too long.');
+    }
+    // Only the vendor side (or admin) may attach cards; customers cannot forge them.
+    let packageCard: any = undefined;
+    let paymentCard: any = undefined;
+    if (roleInThread !== 'customer') {
+      const pc = body?.packageCard;
+      if (pc && typeof pc === 'object') {
+        const price = Number(pc.price);
+        packageCard = {
+          packageName: String(pc.packageName || '').slice(0, 120),
+          price: Number.isFinite(price) && price >= 0 ? price : 0,
+          features: Array.isArray(pc.features) ? pc.features.slice(0, 20).map((f: any) => String(f).slice(0, 200)) : [],
+        };
+      }
+      const pay = body?.paymentCard;
+      if (pay && typeof pay === 'object') {
+        const amount = Number(pay.amount);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) {
+          throw new BadRequestException('Payment request amount must be between 1 and 10,000,000.');
+        }
+        paymentCard = {
+          referenceId: pay.referenceId ? String(pay.referenceId).slice(0, 64) : undefined,
+          amount,
+          reason: String(pay.reason || '').slice(0, 200),
+          paid: false,
+        };
+      }
+    }
+    const attachments = Array.isArray(body?.attachments)
+      ? body.attachments
+          .slice(0, 10)
+          .filter((a: any) => a && typeof a.url === 'string' && /^(https:\/\/|data:image\/(png|jpe?g|webp|gif);base64,)/i.test(a.url))
+          .map((a: any) => ({ type: a.type === 'image' ? 'image' : 'file', url: a.url, name: String(a.name || 'file').slice(0, 200) }))
+      : undefined;
+    if (!text && !(attachments && attachments.length) && !packageCard && !paymentCard) {
+      throw new BadRequestException('Message cannot be empty.');
+    }
+
     const msg = await this.chatService.sendMessage(
       threadId,
-      body.text,
+      text,
       sender,
       {
         senderName: roleInThread === 'admin' ? body.senderName : undefined,
-        attachments: body.attachments,
-        packageCard: body.packageCard,
-        paymentCard: body.paymentCard,
+        attachments,
+        packageCard,
+        paymentCard,
       }
     );
     return {
@@ -153,6 +194,12 @@ export class ChatController {
   @Post('connect/:vendorId')
   async connectWithVendor(@Req() req: any, @Param('vendorId') vendorId: string, @Body() body?: any) {
     const actor = req.user as AuthenticatedUser;
+    if (!(await this.chatService.vendorExists(vendorId))) {
+      throw new NotFoundException('Vendor not found.');
+    }
+    if (actor.role === 'vendor' && (await this.authService.isVendorOwner(vendorId, actor))) {
+      throw new BadRequestException('You cannot start a chat with your own listing.');
+    }
     const thread = await this.chatService.getOrCreateThreadByVendor(vendorId, {
       customerId: actor.id,
       customerName: actor.name || 'Customer',

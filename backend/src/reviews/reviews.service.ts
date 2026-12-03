@@ -34,6 +34,16 @@ export class ReviewsService {
     };
   }
 
+  async vendorExists(vendorId: string): Promise<boolean> {
+    const rows = await this.db.query('SELECT `id` FROM `vendors` WHERE `id` = ? LIMIT 1', [vendorId]);
+    return rows.length > 0;
+  }
+
+  async userHasReviewed(vendorId: string, userId: string): Promise<boolean> {
+    const rows = await this.db.query('SELECT `id` FROM `reviews` WHERE `vendor_id` = ? AND `user_id` = ? LIMIT 1', [vendorId, userId]);
+    return rows.length > 0;
+  }
+
   async findByVendor(vendorId: string): Promise<Review[]> {
     const rows = await this.db.query('SELECT * FROM `reviews` WHERE `vendor_id` = ? ORDER BY `created_at` DESC', [vendorId]);
     return rows.map((r) => this.mapRow(r));
