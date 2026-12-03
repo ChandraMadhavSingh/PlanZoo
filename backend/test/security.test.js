@@ -96,6 +96,8 @@ test('ReviewsController + ReviewsService block non-admin verifiedBooking spoofin
       return await fn(mockConn);
     },
     async query(sql) {
+      if (/FROM `vendors` WHERE `id`/i.test(sql)) return [{ id: 'ven-1' }];
+      if (/FROM `reviews` WHERE `vendor_id` = \? AND `user_id`/i.test(sql)) return [];
       if (/SELECT \* FROM `reviews` WHERE `id`/i.test(sql)) {
         return [
           {
@@ -120,7 +122,7 @@ test('ReviewsController + ReviewsService block non-admin verifiedBooking spoofin
   };
 
   const service = new ReviewsService(mockDb);
-  const controller = new ReviewsController(service);
+  const controller = new ReviewsController(service, { isVendorOwner: async () => false });
 
   await assert.rejects(
     () => controller.create({ user: { id: 'cust-1', role: 'customer', name: 'Customer' } }, { comment: 'No vendor' }),
@@ -201,21 +203,21 @@ test('VendorsService.update blocks unsubscribed isLive activation and non-admin 
   const vendorsService = new VendorsService(mockDb, mockAuth);
   const vendorActor = { id: 'ven-user-1', role: 'vendor', email: 'ven@example.com' };
 
-  // Unsubscribed vendor tries to force isLive=true and overwrite suspension_reason
-  await vendorsService.update(
-    'ven-1',
-    { isLive: true, suspension_reason: 'Cleared myself' },
-    vendorActor,
+  // Unsubscribed vendor tries to force isLive=true: the request is rejected outright
+  await assert.rejects(
+    () => vendorsService.update('ven-1', { isLive: true, suspension_reason: 'Cleared myself' }, vendorActor),
+    BadRequestException,
   );
-  // isLive is index 23, suspensionReason is index 29 in UPDATE vendors query params
-  assert.equal(savedParams[23], 0, 'Unsubscribed vendor cannot force isLive=1');
+  // Without the go-live attempt, the update goes through but still cannot overwrite suspension_reason
+  await vendorsService.update('ven-1', { suspension_reason: 'Cleared myself' }, vendorActor);
+  assert.equal(savedParams[23], 0, 'Unsubscribed vendor stays not live');
   assert.equal(savedParams[29], 'Admin note', 'Non-admin cannot overwrite suspension_reason');
 
   // Subscribed active non-suspended vendor CAN set isLive=true
   const futureDate = new Date(Date.now() + 86400000).toISOString();
-  currentRow = buildVendorRow('active', futureDate);
+  currentRow = { ...buildVendorRow('active', futureDate), verified: 1 };
   await vendorsService.update('ven-1', { isLive: true }, vendorActor);
-  assert.equal(savedParams[23], 1, 'Subscribed active vendor can toggle isLive=1');
+  assert.equal(savedParams[23], 1, 'Approved, subscribed vendor can toggle isLive=1');
 });
 
 test('AuthService refuses weak or placeholder AUTH_SECRET in NODE_ENV=production', async () => {

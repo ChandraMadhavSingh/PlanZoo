@@ -231,7 +231,7 @@ export class VendorsService {
       video: parseJson(r.portfolio, {})?.videoUrl || (Array.isArray(parseJson(r.portfolio, {})?.videos) ? parseJson(r.portfolio, {})?.videos[0] : '') || '',
       availability: Array.isArray(parseJson(r.availability, [])) ? parseJson(r.availability, []) : [],
       contactEmail: isPrivileged ? (r.contact_email || '') : '',
-      contactPhone: isPrivileged ? (r.contact_phone || '') : '',
+      contactPhone: isAuthenticated ? (r.contact_phone || '') : '',
       verificationStatus: r.verification_status || (Boolean(r.verified) ? 'VERIFIED' : 'PENDING'),
       serviceStatus: (r.service_status || (r.is_suspended ? 'suspended' : 'active')) as 'active' | 'suspended',
       isSuspended: Boolean(r.is_suspended || r.service_status === 'suspended'),
@@ -1158,6 +1158,11 @@ return (await this.getPackage(vendorId, id))!;
   // ============================================================
   // VENDOR VISIT COUNT & VISITOR ANALYTICS
   // ============================================================
+
+  async vendorExists(vendorId: string): Promise<boolean> {
+    const rows: any[] = await this.db.query('SELECT `id` FROM `vendors` WHERE `id` = ? LIMIT 1', [String(vendorId || '')]);
+    return rows.length > 0;
+  }
 
   async recordVisit(vendorId: string, data: any) {
   // Strictly ignore visits from unauthenticated visitors (without login)

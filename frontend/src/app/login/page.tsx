@@ -372,7 +372,7 @@ function LoginContent() {
                   href="#forgot-password"
                   onClick={(e) => {
                     e.preventDefault();
-                    setInfoMessage('If this account is registered, a password assistance link has been dispatched.');
+                    setInfoMessage('Self-service password reset is not available yet. Please contact PlanZoo support to reset your password.');
                   }}
                   style={{
                     fontSize: '13px',
