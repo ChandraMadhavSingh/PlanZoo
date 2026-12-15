@@ -453,7 +453,7 @@ return vendor;
         'SELECT DISTINCT `city` FROM `vendors` WHERE `city` IS NOT NULL AND `city` != ""'
       ),
       this.db.query(
-        'SELECT DISTINCT `name` FROM `cities` WHERE `is_active` = 1 ORDER BY `is_popular` DESC, `name` ASC'
+        'SELECT `name` FROM `cities` WHERE `is_active` = 1 GROUP BY `name` ORDER BY MAX(`is_popular`) DESC, `name` ASC'
       ),
     ]);
     const vCities = vendorCityRows.map((r: any) => r.city?.trim()).filter(Boolean);
