@@ -140,4 +140,6 @@ async function bootstrap() {
 
 bootstrap().catch((err) => {
   new Logger('Bootstrap').error('Fatal bootstrap error:', err);
+  // Exit non-zero so systemd / PM2 / Docker see the failure and restart or alert.
+  process.exit(1);
 });
