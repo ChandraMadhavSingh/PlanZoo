@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import MobileNav from '@/components/MobileNav';
+import BackendHealthGate from '@/components/BackendHealthGate';
 import { AuthProvider } from '@/lib/auth';
 import { LanguageProvider } from '@/lib/language';
 
@@ -36,9 +37,11 @@ export default function RootLayout({
       <body suppressHydrationWarning className="font-sans">
         <LanguageProvider>
           <AuthProvider>
-            <Navbar />
-            <main>{children}</main>
-            <MobileNav />
+            <BackendHealthGate>
+              <Navbar />
+              <main>{children}</main>
+              <MobileNav />
+            </BackendHealthGate>
           </AuthProvider>
         </LanguageProvider>
       </body>

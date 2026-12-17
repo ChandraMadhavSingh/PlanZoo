@@ -177,11 +177,11 @@ export function getLocalityByCoordsOrPincode(lat: number, lng: number, pin?: str
 }
 
 export const DEFAULT_DELIVERY_LOCATION: DeliveryLocation = {
-  pincode: '490020',
-  city: 'Bhilai',
-  state: 'Chhattisgarh',
-  area: 'Kohka',
-  displayName: 'Kohka, Bhilai (490020)',
+  pincode: '',
+  city: '',
+  state: '',
+  area: '',
+  displayName: 'Select Location',
 };
 
 /**

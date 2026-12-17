@@ -379,7 +379,7 @@ export default function GlobalOmniSearch({
       };
     });
 
-    return [...STATIC_CATALOG, ...categoryItems, ...subcategoryItems, ...vendorItems];
+    return [...categoryItems, ...subcategoryItems, ...vendorItems];
   }, [liveVendors, liveCategories]);
 
   // Filtered results based on search query

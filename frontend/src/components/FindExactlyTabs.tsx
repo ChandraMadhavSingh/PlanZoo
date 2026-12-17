@@ -102,39 +102,23 @@ export const PLANZOO_CATEGORY_TABS: PlanZooCategoryTab[] = [
 
 export default function FindExactlyTabs() {
   const { t } = useLanguage();
-  const [tabs, setTabs] = useState<PlanZooCategoryTab[]>(PLANZOO_CATEGORY_TABS);
+  const [tabs, setTabs] = useState<PlanZooCategoryTab[]>([]);
 
   useEffect(() => {
-    // 1. Fetch dynamic categories tabs from backend
-    api.getCategoryTabs().then((data) => {
-      if (data && data.length > 0) {
+    api.getCategories().then((cats) => {
+      if (cats && cats.length > 0) {
         setTabs(
-          data.map((item) => ({
-            id: item.id,
-            name: item.name,
-            href: item.href || `/explore?category=${item.category_filter || 'cat-' + item.id}&catId=${item.id}`,
-            catFilter: item.category_filter || `cat-${item.id}`,
-            catId: item.category_id || item.id,
-          }))
+          cats.map((c) => {
+            const tabId = c.slug || c.id.replace(/^cat-/, '');
+            return {
+              id: tabId,
+              name: c.name,
+              href: `/explore?category=${c.id}&catId=${tabId}`,
+              catFilter: c.id,
+              catId: tabId,
+            };
+          })
         );
-      } else {
-        // Fallback: fetch master categories directly from DB
-        api.getCategories().then((cats) => {
-          if (cats && cats.length > 0) {
-            setTabs(
-              cats.map((c) => {
-                const tabId = c.slug || c.id.replace(/^cat-/, '');
-                return {
-                  id: tabId,
-                  name: c.name,
-                  href: `/explore?category=${c.id}&catId=${tabId}`,
-                  catFilter: c.id,
-                  catId: tabId,
-                };
-              })
-            );
-          }
-        }).catch(() => {});
       }
     }).catch(() => {});
   }, []);
