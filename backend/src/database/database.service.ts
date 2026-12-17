@@ -754,6 +754,8 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
 
     // Widen columns that are too small for login tokens and uploaded images
     await this.pool.query('ALTER TABLE `users` MODIFY COLUMN `active_portal_token` TEXT, MODIFY COLUMN `avatar` LONGTEXT');
+    // Older versions stored raw login tokens here. They are never read back, so wipe any that are not a SHA-256 fingerprint.
+    await this.pool.query('UPDATE `users` SET `active_portal_token` = NULL WHERE `active_portal_token` IS NOT NULL AND CHAR_LENGTH(`active_portal_token`) <> 64');
     await this.pool.query('ALTER TABLE `chat_threads` MODIFY COLUMN `vendor_logo` LONGTEXT, MODIFY COLUMN `customer_avatar` LONGTEXT');
 
     // Seed subscription plans if empty
