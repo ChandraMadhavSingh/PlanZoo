@@ -725,6 +725,15 @@ return (await this.findById(id, actor))!;
   const amenities = data.amenities !== undefined ? (Array.isArray(data.amenities) ? data.amenities : []) : current.amenities;
   const contactEmail = data.contactEmail !== undefined ? data.contactEmail : current.contactEmail;
   const contactPhone = data.contactPhone !== undefined ? data.contactPhone : current.contactPhone;
+  // If a verified vendor changes who/what was approved (business name, owner, phone, email),
+  // the approval no longer applies: it goes back to PENDING and the listing is taken offline until an admin re-approves.
+  const norm = (x: any) => String(x ?? '').trim().toLowerCase();
+  const identityChanged = !isAdminActor && Boolean(current.verified) && (
+    norm(name) !== norm(current.name) ||
+    norm(contactPhone) !== norm(current.contactPhone) ||
+    norm(contactEmail) !== norm(current.contactEmail) ||
+    norm(businessOwner) !== norm((current as any).businessOwner)
+  );
   const requestedIsLive = data.isLive !== undefined
     ? (data.isLive ? 1 : 0)
     : (data.is_live !== undefined
@@ -751,7 +760,7 @@ const pincode = data.pincode !== undefined ? (data.pincode ? String(data.pincode
 
 const verified = isAdminActor && data.verified !== undefined
   ? (data.verified ? 1 : 0)
-  : (current.verified ? 1 : 0);
+  : (identityChanged ? 0 : (current.verified ? 1 : 0));
 
 const badge = isAdminActor && data.badge !== undefined
   ? data.badge
@@ -759,7 +768,7 @@ const badge = isAdminActor && data.badge !== undefined
 
 const verificationStatus = isAdminActor && data.verificationStatus !== undefined
   ? data.verificationStatus
-  : (current.verificationStatus || (verified ? 'VERIFIED' : 'PENDING'));
+  : (identityChanged ? 'PENDING' : (current.verificationStatus || (verified ? 'VERIFIED' : 'PENDING')));
 
 const isSuspended = isAdminActor
   ? (data.isSuspended !== undefined
@@ -770,7 +779,7 @@ const isSuspended = isAdminActor
   : (current.isSuspended ? 1 : 0);
 
 // Non-admin vendors can only keep/set isLive=1 when not suspended AND holding an active unexpired subscription
-const isLive = this.resolveEffectiveIsLive(current, requestedIsLive, isSuspended, isAdminActor);
+const isLive = identityChanged ? 0 : this.resolveEffectiveIsLive(current, requestedIsLive, isSuspended, isAdminActor);
 
 const serviceStatus = isAdminActor
   ? (data.serviceStatus !== undefined

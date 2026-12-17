@@ -111,6 +111,8 @@ export class UsersService {
       const cleanEmail = (email || '').trim().toLowerCase();
       const phoneDigits = (phone || '').replace(/\D/g, '');
       const clean10 = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : '';
+      // Never store the raw login token: keep only a SHA-256 fingerprint.
+      const tokenFingerprint = token ? crypto.createHash('sha256').update(token).digest('hex') : null;
 
       if (cleanEmail && clean10) {
         await this.db.query(
@@ -118,19 +120,19 @@ export class UsersService {
            WHERE LOWER(\`email\`) = ? 
               OR REPLACE(REPLACE(REPLACE(REPLACE(\`phone\`, ' ', ''), '-', ''), '+91', ''), '+', '') = ?
               OR \`phone\` LIKE ?`,
-          [portal, token || null, cleanEmail, clean10, `%${clean10}%`]
+          [portal, tokenFingerprint, cleanEmail, clean10, `%${clean10}%`]
         );
       } else if (cleanEmail) {
         await this.db.query(
           'UPDATE `users` SET `active_portal` = ?, `active_portal_token` = ? WHERE LOWER(`email`) = ?',
-          [portal, token || null, cleanEmail]
+          [portal, tokenFingerprint, cleanEmail]
         );
       } else if (clean10) {
         await this.db.query(
           `UPDATE \`users\` SET \`active_portal\` = ?, \`active_portal_token\` = ?
            WHERE REPLACE(REPLACE(REPLACE(REPLACE(\`phone\`, ' ', ''), '-', ''), '+91', ''), '+', '') = ?
               OR \`phone\` LIKE ?`,
-          [portal, token || null, clean10, `%${clean10}%`]
+          [portal, tokenFingerprint, clean10, `%${clean10}%`]
         );
       }
     } catch (err) {
@@ -242,7 +244,7 @@ export class UsersService {
       await this.setExclusivePortal(userRow.email, userRow.phone, portal, token);
     }
     userRow.active_portal = portal;
-    userRow.active_portal_token = token;
+    userRow.active_portal_token = null;
 
     const user = this.mapUser(userRow);
     return {
