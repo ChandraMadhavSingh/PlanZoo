@@ -138,7 +138,7 @@ export class ContentService {
 
   async getCategoryTabs(): Promise<CategoryTabItem[]> {
     try {
-      // Query categories table as the master source of truth, joined with category_tabs metadata
+      // Query categories table directly as the master source of truth
       const rows = await this.db.query<any>(`
         SELECT 
           c.id AS cat_id,
@@ -147,14 +147,9 @@ export class ContentService {
           c.icon,
           c.display_order,
           c.is_active,
-          COALESCE(ANY_VALUE(ct.id), REPLACE(c.id, 'cat-', '')) AS id,
-          COALESCE(ANY_VALUE(ct.icon_type), ANY_VALUE(ct.id), REPLACE(c.id, 'cat-', '')) AS icon_type,
-          COALESCE(ANY_VALUE(ct.banner_badge), '') AS banner_badge
+          REPLACE(c.id, 'cat-', '') AS id
         FROM \`categories\` c
-        LEFT JOIN \`category_tabs\` ct 
-          ON (ct.category_filter = c.id OR ct.category_id = c.slug OR ct.id = c.slug OR ct.id = REPLACE(c.id, 'cat-', ''))
         WHERE c.is_active = 1
-        GROUP BY c.id
         ORDER BY c.display_order ASC, c.name ASC
       `);
 
